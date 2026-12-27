@@ -278,6 +278,114 @@ static u32 evict_gamepak_page(void);
 char backup_id[16];
 static void load_backup_id(void);
 
+typedef enum
+{
+  SAVE_OVERRIDE_AUTO = 0,
+  SAVE_OVERRIDE_SRAM,
+  SAVE_OVERRIDE_EEPROM_512,
+  SAVE_OVERRIDE_EEPROM_8K,
+  SAVE_OVERRIDE_FLASH_64K,
+  SAVE_OVERRIDE_FLASH_128K,
+  SAVE_OVERRIDE_NONE
+} SAVE_TYPE_OVERRIDE;
+
+static SAVE_TYPE_OVERRIDE save_type_override = SAVE_OVERRIDE_AUTO;
+
+static SAVE_TYPE_OVERRIDE parse_save_type_override(const char *raw_value)
+{
+  char buf[32];
+  size_t len;
+
+  if (!raw_value)
+    return SAVE_OVERRIDE_AUTO;
+
+  while (*raw_value == ' ' || *raw_value == '\t')
+    raw_value++;
+
+  strncpy(buf, raw_value, sizeof(buf) - 1);
+  buf[sizeof(buf) - 1] = 0;
+  len = strlen(buf);
+  while (len > 0 && (buf[len - 1] == ' ' || buf[len - 1] == '\t' || buf[len - 1] == '\r' || buf[len - 1] == '\n'))
+    buf[--len] = 0;
+
+  if (!strcasecmp(buf, "sram"))
+    return SAVE_OVERRIDE_SRAM;
+  if (!strcasecmp(buf, "eeprom_512"))
+    return SAVE_OVERRIDE_EEPROM_512;
+  if (!strcasecmp(buf, "eeprom_8k"))
+    return SAVE_OVERRIDE_EEPROM_8K;
+  if (!strcasecmp(buf, "flash_64k"))
+    return SAVE_OVERRIDE_FLASH_64K;
+  if (!strcasecmp(buf, "flash_128k"))
+    return SAVE_OVERRIDE_FLASH_128K;
+  if (!strcasecmp(buf, "none"))
+    return SAVE_OVERRIDE_NONE;
+
+  return SAVE_OVERRIDE_AUTO;
+}
+
+static void apply_save_type_override(void)
+{
+  switch (save_type_override)
+  {
+    case SAVE_OVERRIDE_SRAM:
+      backup_type = BACKUP_SRAM;
+      strcpy(backup_id, "SRAM_CFG");
+      break;
+    case SAVE_OVERRIDE_EEPROM_512:
+      backup_type = BACKUP_EEPROM;
+      eeprom_size = EEPROM_512_BYTE;
+      strcpy(backup_id, "EEP512_CFG");
+      break;
+    case SAVE_OVERRIDE_EEPROM_8K:
+      backup_type = BACKUP_EEPROM;
+      eeprom_size = EEPROM_8_KBYTE;
+      strcpy(backup_id, "EEP8K_CFG");
+      break;
+    case SAVE_OVERRIDE_FLASH_64K:
+      backup_type = BACKUP_FLASH;
+      flash_size = FLASH_SIZE_64KB;
+      flash_device_id = FLASH_DEVICE_PANASONIC_64KB;
+      flash_manufacturer_id = FLASH_MANUFACTURER_PANASONIC;
+      strcpy(backup_id, "FL64K_CFG");
+      break;
+    case SAVE_OVERRIDE_FLASH_128K:
+      backup_type = BACKUP_FLASH;
+      flash_size = FLASH_SIZE_128KB;
+      flash_device_id = FLASH_DEVICE_SANYO_128KB;
+      flash_manufacturer_id = FLASH_MANUFACTURER_SANYO;
+      strcpy(backup_id, "FL128K_CFG");
+      break;
+    case SAVE_OVERRIDE_NONE:
+      backup_type = BACKUP_NONE;
+      strcpy(backup_id, "NONE_CFG");
+      break;
+    case SAVE_OVERRIDE_AUTO:
+    default:
+      break;
+  }
+}
+
+void get_backup_type_label(char *out_buf, size_t out_size);
+void get_backup_type_label(char *out_buf, size_t out_size)
+{
+  const char *base = "NONE";
+  if (!out_buf || out_size == 0)
+    return;
+
+  if (backup_type == BACKUP_SRAM)
+    base = "SRAM";
+  else if (backup_type == BACKUP_EEPROM)
+    base = (eeprom_size == EEPROM_512_BYTE) ? "EEPROM 512B" : "EEPROM 8K";
+  else if (backup_type == BACKUP_FLASH)
+    base = (flash_size == FLASH_SIZE_128KB) ? "FLASH 128K" : "FLASH 64K";
+
+  if (save_type_override != SAVE_OVERRIDE_AUTO)
+    snprintf(out_buf, out_size, "%s [cfg]", base);
+  else
+    snprintf(out_buf, out_size, "%s", base);
+}
+
 char backup_filename[MAX_FILE];
 static u32 save_backup(char *name);
 
@@ -3242,6 +3350,7 @@ static s32 load_game_config(char *gamepak_title, char *gamepak_code, char *gamep
     idle_loop_target_pc[i] = 0xFFFFFFFF;
 
   iwram_stack_optimize = 1;
+  save_type_override = SAVE_OVERRIDE_AUTO;
 
   bios.rom[0x39] = 0x00;
   bios.rom[0x2C] = 0x00;
@@ -3305,26 +3414,10 @@ static s32 load_game_config(char *gamepak_title, char *gamepak_code, char *gamep
             {
               iwram_stack_optimize = 0;
             }
-/*
-            if (!strcasecmp(current_variable, "flash_rom_type") && !strcasecmp(current_value, "128KB"))
-            {
-              flash_device_id = FLASH_DEVICE_MACRONIX_128KB;
-            }
-
-            // DBZLGCYGOKU2 のプロテクト回避
-            // EEPROM_V124で特殊な物(現在判別不可) で指定すれば動作可
             if (!strcasecmp(current_variable, "save_type"))
             {
-              if (!strcasecmp(current_value, "sram"))
-                backup_type = BACKUP_SRAM;
-              else
-              if (!strcasecmp(current_value, "flash"))
-                backup_type = BACKUP_FLASH;
-              else
-              if (!strcasecmp(current_value, "eeprom"))
-                backup_type = BACKUP_EEPROM;
+              save_type_override = parse_save_type_override(current_value);
             }
-*/
             if (!strcasecmp(current_variable, "bios_rom_hack_39") &&
                 !strcasecmp(current_value, "yes"))
             {
@@ -3460,7 +3553,10 @@ s32 load_gamepak(char *name)
     load_game_config(game_title, game_code, maker_code);
     load_game_config_file();
 
-	load_backup_id();
+    if (save_type_override != SAVE_OVERRIDE_AUTO)
+      apply_save_type_override();
+    else
+      load_backup_id();
     change_ext(gamepak_filename, backup_filename, ".sav");
     load_backup(backup_filename);
 
