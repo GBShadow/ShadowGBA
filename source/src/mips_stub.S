@@ -41,6 +41,7 @@
 .global execute_read_spsr
 
 .global execute_swi
+.global execute_swi_hle
 .global execute_spsr_restore
 .global execute_store_cpsr
 .global execute_store_spsr
@@ -3232,6 +3233,92 @@ execute_swi:
   restore_registers_0             # restore registers 1/2
   jr $ra                          # return
   restore_registers_1             # restore registers 2/2
+
+
+# Switch into SWI (or dispatch clean-room HLE SWI when hle_bios_is_active())
+# $4: next pc (pc + 4 ARM, pc + 2 Thumb)
+# $5: swi_num (0x00..0xF8)
+
+execute_swi_hle:
+  addiu $sp, $sp, -16             # 16-byte aligned frame
+  sw $ra, 0($sp)                  # save return address
+  sw $4,  4($sp)                  # save next_pc
+  sw $5,  8($sp)                  # save swi_num
+
+  save_registers_0                # save ARM regs 1/2
+  jal hle_bios_is_active          # $2 = 1 if HLE BIOS active
+  save_registers_1                # restore $gp (delay)
+
+  bne $2, $0, 1f                  # HLE path when active
+  nop
+
+  # External BIOS path: exact legacy execute_swi behavior
+  lw $4, 4($sp)                   # restore next_pc
+  lw $2, REG_CPSR($16)            # load CPSR
+  lui $1, %hi(SUPERVISOR_LR)
+  sw $4, %lo(SUPERVISOR_LR)($1)   # store next PC in supervisor LR
+  collapse_flags_body             # insert flags into $2
+  lui $5, %hi(SUPERVISOR_SPSR)
+  sw $2, %lo(SUPERVISOR_SPSR)($5) # save CPSR in supervisor SPSR
+  ins $2, $0, 0, 8                # zero bottom 8 bits of CPSR
+  ori $2, 0x93                    # supervisor mode & disable IRQ
+  sw $2, REG_CPSR($16)            # write back CPSR
+  jal set_cpu_mode                # set CPU mode to supervisor
+  addiu $4, $0, 3                 # MODE_SUPERVISOR (delay)
+  b 2f
+  nop
+
+1:
+  # HLE BIOS path: keep caller CPSR I-bit intact so halt wakes on IE & IF
+  lw $4, 8($sp)                   # arg0 = swi_num
+  jal hle_bios_exec_swi           # updates reg[0..12] in memory
+  nop
+
+  lw $1, CPU_HALT_STATE($16)      # check if SWI 0x02/0x04/0x05 halted CPU
+  beq $1, $0, 3f                  # CPU_ACTIVE == 0 -> skip update_gba
+  nop
+
+  lw $4, 4($sp)                   # next_pc
+  sw $4, REG_PC($16)
+  sw $0, CHANGED_PC_STATUS($16)
+  lw $2, REG_CPSR($16)
+  collapse_flags_body
+  jal update_gba
+  sw $2, REG_CPSR($16)            # store CPSR (delay)
+
+  lw $1, CHANGED_PC_STATUS($16)
+  addu $17, $2, $0                # $17 = new cycle count
+  bne $1, $0, 4f                  # IRQ fired: jump directly to new PC
+  nop
+
+3:
+  # Fallback 0x08 (movs pc, lr) restores caller CPSR (incl. T bit) and next_pc
+  lw $4, 4($sp)
+  lw $2, REG_CPSR($16)
+  lui $1, %hi(SUPERVISOR_LR)
+  sw $4, %lo(SUPERVISOR_LR)($1)
+  collapse_flags_body
+  lui $5, %hi(SUPERVISOR_SPSR)
+  sw $2, %lo(SUPERVISOR_SPSR)($5)
+  ins $2, $0, 0, 8
+  ori $2, 0x93
+  sw $2, REG_CPSR($16)
+  jal set_cpu_mode
+  addiu $4, $0, 3
+  b 2f
+  nop
+
+2:
+  lw $ra, 0($sp)
+  addiu $sp, $sp, 16
+  restore_registers_0
+  jr $ra
+  restore_registers_1
+
+4:
+  addiu $sp, $sp, 16
+  j lookup_pc_changed
+  nop
 
 
 # $4: pc to restore to
