@@ -39,6 +39,7 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 
 | ID | Título | Severidade | Status | Arquivo |
 | :--- | :--- | :--- | :--- | :--- |
+| `DEB-TEC-001` | [Débito Técnico: Validação em hardware real PSP e 2x PPSSPP do Link Cable Ad-Hoc](./debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) | **media** | `aberto` | `0001-validacao-adhoc-link-psp-e-ppsspp.md` |
 
 ---
 
