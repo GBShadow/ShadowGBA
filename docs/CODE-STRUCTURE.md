@@ -22,16 +22,20 @@ ShadowGBA/
 ├── source/
 │   ├── Makefile               # Makefile principal (gera Target TempGBA / EBOOT.PBP)
 │   ├── res/
-│   │   └── ICON0.png          # Ícone legado do upstream usado atualmente pelo Makefile
+│   │   ├── ICON0.png          # Ícone ShadowGBA empacotado no EBOOT.PBP
+│   │   ├── PIC0.PNG           # Logo flutuante XMB (310×180 RGBA)
+│   │   └── PIC1.PNG           # Fundo XMB (480×272)
 │   ├── src/
-│   │   ├── main.c / main.h    # Inicialização, loop principal e orquestração
+│   │   ├── main.c / main.h    # Inicialização, loop principal, constantes de escala e auto-save
 │   │   ├── cpu.*              # Núcleo de emulação ARM7TDMI / MIPS
-│   │   ├── memory.*           # Mapeamento de memória GBA e savestates
-│   │   ├── video.*            # Renderização via PSP GU (escala, filtro, frameskip)
+│   │   ├── memory.*           # Mapeamento de memória GBA, savestates e override save_type
+│   │   ├── video.*            # Renderização via PSP GU (100%/150%/Fit GU/16:9 GU) e helpers CPU
 │   │   ├── sound.*            # Saída de áudio via pspsound / pspaudio
 │   │   ├── input.*            # Mapeamento de botões e analógico do PSP
-│   │   ├── gui.*              # Interface do menu, browser de ROMs e configurações
-│   │   ├── cheats.c           # Sistema de cheats (importado do gpSP kai)
+│   │   ├── gui.*              # UI Pixel GBA, Game Library com capas, menus e configurações
+│   │   ├── cover.*            # Carregamento de capas PNG (`covers/<rom>.png`) via stb_image.h
+│   │   ├── no_cover_art.h     # Bitmap COLOR15 estático de fallback (124×84)
+│   │   ├── cheats.*           # Cheats estendidos (64B, D/E completos, DEADFACE, 8a* L+R)
 │   │   ├── mh_print.*         # Renderização de fonte/texto
 │   │   ├── ch_print.*         # Suporte a caracteres chineses
 │   │   ├── zip.* / png.*      # Leitura de arquivos compactados e PNG
@@ -59,5 +63,5 @@ ShadowGBA/
 ## 🔒 Fronteiras e Invariantes
 
 1. **Core vs Interface:** Mudanças visuais (novo tema *Pixel GBA*, paleta dark, placeholders de capa e dicas de botões `○`/`×`/`△`/`□`) devem permanecer confinadas em `gui.*`, renderização de texto/UI e recursos em `res/` — sem introduzir regressões em `cpu.*`, `memory.*`, `sound.*` ou `video.*`.
-2. **Warnings como erro:** `source/Makefile` compila com `-Wall -Wundef -Wpointer-arith -Wbad-function-cast -Wwrite-strings -Wmissing-prototypes -Wsign-compare -Werror`. Mantenha o código limpo e com protótipos corretos.
-3. **Alinhamento de assets PSP:** Antes de integrar as artes de `docs/assets/` ao `EBOOT.PBP`, valide dimensões e formatos exatos exigidos pelo XMB do PSP (detalhados em [`docs/DESIGN.md`](./DESIGN.md)).
+2. **Compilação moderna (`pspdev/pspdev:latest`):** `source/Makefile` compila com GCC 15.2.0 usando `-fcommon` (sem `-Werror` devido a warnings legados de `sprintf`). Novos códigos devem compilar limpos e ter testes unitários C em host com `gcc -Wall -Wextra -Werror` quando aplicável.
+3. **Alinhamento de assets PSP:** As artes integradas em `source/res/` (`ICON0.png`, `PIC0.PNG`, `PIC1.PNG`) devem respeitar as dimensões do XMB detalhadas em [`docs/DESIGN.md`](./DESIGN.md).

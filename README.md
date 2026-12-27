@@ -19,10 +19,16 @@
 **ShadowGBA** é um fork privado em desenvolvimento baseado no **TempGBA4PSP-mod** (`TempGBA4PSP-26731020` com melhorias do `gpSP kai` e `TempGBA-mod-dstwo-26750220`). O objetivo é manter a base consolidada de emulação para PSP e evoluir a experiência visual e a usabilidade com foco em legibilidade na tela nativa de `480×272`.
 
 ### Status Atual
-- Fork criado com histórico completo do upstream (`upstream` → `phoe-nix/TempGBA4PSP-mod`).
-- Identidade visual **ShadowGBA**, kit de artes PSP (`EBOOT.PBP`) e protótipos das 5 telas **Pixel GBA** prontos.
-- Governança do repositório e `agent-memory` inicializados (`AGENTS.md`, `docs/`, `scripts/sync_docs.py`).
-- **Próxima etapa:** integrar as artes ao `source/Makefile` / `source/res/` e implementar a nova UI em `source/src/gui.*`.
+- Fork criado com histórico completo do upstream (`upstream` → `phoe-nix/TempGBA4PSP-mod`), mantido **privado** com branch principal `main`.
+- Build moderno em Docker (`pspdev/pspdev:latest`, GCC 15.2.0) via `scripts/build-psp.ps1` e testes em **PPSSPP 2.0.2** via `scripts/run-ppsspp.ps1`.
+- **Features já implementadas e mescladas em `main`:**
+  - **`pixel-gba-ui`** — tema **Pixel GBA**, artes `ICON0`/`PIC0`/`PIC1` empacotadas no `EBOOT.PBP`, Game Library em 2 colunas e badges `DIR`/`GBA`.
+  - **`game-covers`** (PR #1) — carregamento automático de capas em `covers/<rom>.png` via `stb_image.h` com fallback para `NO_COVER.PNG`.
+  - **`auto-save-state`** (PR #2) — auto-save state configurável (`Off` / `5`..`60 min`, mínimo **5 min**) em `<rom>_auto.svs` + `Load Auto-Save` e `Return to game` como 1ª opção do menu em jogo.
+  - **`fullscreen-16-9`** (PR #3) — modos de escala `Fit GU` (`408×272` 3:2) e `16:9 GU` (`480×272` tela cheia) via GPU.
+  - **`cheats-extended`** (PR #4) — nomes até 64 bytes, parser seguro (`MAX_CHEAT_LINES = 128`), comparadores `==/!=/<=/>=` em `0xD`/`0xE`, `DEADFACE` por bloco e códigos de botão `0x8a*` (`L + R`).
+  - **`save-type-override`** (PR #5) — override `save_type` por jogo em `game_config.txt` (`auto`, `sram`, `eeprom_512`, `eeprom_8k`, `flash_64k`, `flash_128k`, `none`).
+- **Próxima etapa:** especificação do **Link Cable via PSP Ad-Hoc** (`.specs/features/adhoc-link/`).
 
 ---
 
