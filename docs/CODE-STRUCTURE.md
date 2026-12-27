@@ -36,6 +36,13 @@ ShadowGBA/
 │   │   ├── cover.*            # Carregamento de capas PNG (`covers/<rom>.png`) via stb_image.h
 │   │   ├── no_cover_art.h     # Bitmap COLOR15 estático de fallback (124×84)
 │   │   ├── cheats.*           # Cheats estendidos (64B, D/E completos, DEADFACE, 8a* L+R)
+│   │   ├── adhoc_log.*        # Logger persistente Ad-Hoc (rotação 256 KB + ring buffer)
+│   │   ├── adhoc_link.*       # Protocolo SGBA (CRC16), FSM 2P e troca SIO 16b/32b
+│   │   ├── adhoc_psp.*        # Backend real PSP Wi-Fi Ad-Hoc (sceNetAdhoc*, sceWlan*)
+│   │   ├── solar.*            # Sensor solar simulado para Boktai 1/2/3 (GPIO 0x80000C4)
+│   │   ├── rom_patch.*        # Soft-patching em RAM (IPS, BPS e UPS com CRC32)
+│   │   ├── rewind.*           # Ring buffer de rewind comprimido em RAM (zlib, 2 MB)
+│   │   ├── hle_bios.*         # HLE BIOS clean-room (vetores ARM + SWIs essenciais)
 │   │   ├── mh_print.*         # Renderização de fonte/texto
 │   │   ├── ch_print.*         # Suporte a caracteres chineses
 │   │   ├── zip.* / png.*      # Leitura de arquivos compactados e PNG
