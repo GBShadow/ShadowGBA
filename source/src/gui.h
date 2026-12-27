@@ -28,6 +28,10 @@ extern char dir_state[MAX_PATH];
 extern char dir_cfg[MAX_PATH];
 extern char dir_snap[MAX_PATH];
 extern char dir_cheat[MAX_PATH];
+extern u32  option_autosave_interval;
+
+void reset_autosave_timer(void);
+void autosave_tick(void);
 
 s32 load_file(const char **wildcards, char *result, char *default_dir_name);
 

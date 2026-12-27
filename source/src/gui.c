@@ -22,8 +22,9 @@
 #include "cover.h"
 
 #define GPSP_CONFIG_FILENAME  "tempgba.cfg"
-#define GPSP_CONFIG_NUM       (15 + 16) // options + game pad config
-#define GPSP_GAME_CONFIG_NUM  (7 + 16)
+#define GPSP_LEGACY_CONFIG_NUM (15 + 16)
+#define GPSP_CONFIG_NUM        (16 + 16) // options + game pad config + auto-save
+#define GPSP_GAME_CONFIG_NUM   (7 + 16)
 
 /* Pixel GBA Design Tokens (COLOR15 = BGR555) */
 #define COLOR_PIXEL_GROUND    COLOR15( 0,  1,  3) /* #050d18 */
@@ -303,6 +304,83 @@ u32 ALIGN_DATA gamepad_config_line_to_button[] =
 };
 
 u32 savestate_slot = 0;
+u32 option_autosave_interval = 0; /* index: 0=Off, 1=5m, 2=10m, 3=15m, 4=20m, 5=30m, 6=60m */
+static const u32 autosave_minutes_table[7] = { 0, 5, 10, 15, 20, 30, 60 };
+static const char *autosave_options[7] = { "Off", "5 min", "10 min", "15 min", "20 min", "30 min", "60 min" };
+static u32 autosave_frame_counter = 0;
+
+static u32 clamp_autosave_index(u32 raw_val)
+{
+  if (raw_val == 0)
+    return 0;
+  if (raw_val >= 7)
+    return 6;
+  return raw_val;
+}
+
+static int get_autosave_filename(char *out, size_t out_size)
+{
+  const char *slash;
+  const char *base_name;
+  const char *dot;
+  char stem[MAX_PATH];
+  const char *dir;
+  size_t len;
+  int n;
+
+  if (gamepak_filename[0] == '\0')
+    return 0;
+
+  slash = strrchr(gamepak_filename, '/');
+  base_name = slash ? (slash + 1) : gamepak_filename;
+  dot = strrchr(base_name, '.');
+  len = (dot != NULL && dot > base_name) ? (size_t)(dot - base_name) : strlen(base_name);
+  if (len == 0 || len >= sizeof(stem))
+    return 0;
+
+  memcpy(stem, base_name, len);
+  stem[len] = '\0';
+
+  dir = (dir_state[0] != '\0') ? dir_state : main_path;
+  if (dir[0] != '\0' && dir[strlen(dir) - 1] == '/')
+    n = snprintf(out, out_size, "%s%s_auto.svs", dir, stem);
+  else
+    n = snprintf(out, out_size, "%s/%s_auto.svs", dir, stem);
+
+  return (n > 0 && (size_t)n < out_size);
+}
+
+void reset_autosave_timer(void)
+{
+  autosave_frame_counter = 0;
+}
+
+void autosave_tick(void)
+{
+  u32 idx = clamp_autosave_index(option_autosave_interval);
+  u32 minutes;
+  u32 target_frames;
+  char auto_path[MAX_PATH];
+
+  if (idx == 0 || gamepak_filename[0] == '\0')
+    return;
+
+  minutes = autosave_minutes_table[idx];
+  if (minutes < 5)
+    minutes = 5;
+
+  target_frames = minutes * 60u * 60u;
+  autosave_frame_counter++;
+  if (autosave_frame_counter >= target_frames)
+  {
+    /* Reset before saving so failures never retry every frame */
+    autosave_frame_counter = 0;
+    if (get_autosave_filename(auto_path, sizeof(auto_path)))
+    {
+      save_state(auto_path, NULL);
+    }
+  }
+}
 
 
 void _flush_cache(void);
@@ -1194,6 +1272,8 @@ u32 menu(void)
   auto void menu_select_savestate(void);
   auto void menu_save_state(void);
   auto void menu_load_state(void);
+  auto void menu_load_autosave(void);
+  auto void menu_autosave_changed(void);
   auto void menu_load_state_file(void);
 
   auto void menu_default(void);
@@ -1396,9 +1476,44 @@ u32 menu(void)
     {
       get_savestate_filename(savestate_slot, filename_buffer);
       load_state(filename_buffer);
+      reset_autosave_timer();
 
       return_value = 1;
       repeat = 0;
+    }
+  }
+
+  void menu_autosave_changed(void)
+  {
+    option_autosave_interval = clamp_autosave_index(option_autosave_interval);
+    reset_autosave_timer();
+    save_config_file();
+  }
+
+  void menu_load_autosave(void)
+  {
+    if (!first_load)
+    {
+      char auto_path[MAX_PATH];
+      SceUID fd;
+      if (get_autosave_filename(auto_path, sizeof(auto_path)))
+      {
+        fd = sceIoOpen(auto_path, PSP_O_RDONLY, 0);
+        if (fd >= 0)
+        {
+          sceIoClose(fd);
+          load_state(auto_path);
+          reset_autosave_timer();
+          return_value = 1;
+          repeat = 0;
+          return;
+        }
+      }
+      pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
+      pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
+      print_string("No auto-save found", 174, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+      flip_screen_cpu(1);
+      sceKernelDelayThread(900000);
     }
   }
 
@@ -1713,7 +1828,9 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_8], yes_no_options, &option_boot_mode, 2, MSG_OPTION_MENU_HELP_8, 11),
 
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_9], update_backup_options, &option_update_backup, 2, MSG_OPTION_MENU_HELP_9, 12), 
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_9], update_backup_options, &option_update_backup, 2, MSG_OPTION_MENU_HELP_9, 12),
+
+    STRING_SELECTION_ACTION_OPTION(menu_autosave_changed, NULL, "Auto-save: %s", autosave_options, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 13),
 
     STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 4, MSG_OPTION_MENU_HELP_10, 14), 
 
@@ -1808,6 +1925,8 @@ u32 menu(void)
     NUMERIC_SELECTION_ACTION_OPTION(menu_save_state, NULL, MSG[MSG_MAIN_MENU_1], &savestate_slot, 10, MSG_MAIN_MENU_HELP_1, 1),
 
     ACTION_SUBMENU_OPTION(&savestate_menu, menu_init, MSG[MSG_MAIN_MENU_2], MSG_MAIN_MENU_HELP_2, 2),
+
+    ACTION_OPTION(menu_load_autosave, NULL, "Load Auto-Save", MSG_MAIN_MENU_HELP_0, 3),
 
     STRING_SELECTION_ACTION_OPTION(menu_screen_capture, NULL, MSG[MSG_MAIN_MENU_3], image_format_options, &option_screen_capture_format, 2, MSG_MAIN_MENU_HELP_3, 4),
 
@@ -2374,6 +2493,8 @@ s32 save_config_file(void)
       file_options[15 + i] = gamepad_config_map[i];
     }
 
+    file_options[31] = clamp_autosave_index(option_autosave_interval);
+
     FILE_WRITE_ARRAY(config_file, file_options);
     FILE_CLOSE(config_file);
 
@@ -2469,8 +2590,8 @@ s32 load_config_file(void)
   {
     u32 file_size = file_length(config_path);
 
-    // Sanity check: File size must be the right size
-    if (file_size == (GPSP_CONFIG_NUM * 4))
+    // Sanity check: Accept both new config size and legacy config size
+    if ((file_size == (GPSP_CONFIG_NUM * 4)) || (file_size == (GPSP_LEGACY_CONFIG_NUM * 4)))
     {
       u32 i;
       u32 file_options[file_size / 4];
@@ -2501,6 +2622,11 @@ s32 load_config_file(void)
         if (gamepad_config_map[i] == BUTTON_ID_MENU)
           menu_button = i;
       }
+
+      if (file_size == (GPSP_CONFIG_NUM * 4))
+        option_autosave_interval = clamp_autosave_index(file_options[31]);
+      else
+        option_autosave_interval = 0;
 
       if ((enable_home_menu == 0) && (menu_button == -1))
         gamepad_config_map[0] = BUTTON_ID_MENU;
