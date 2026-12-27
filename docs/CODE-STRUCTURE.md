@@ -21,7 +21,8 @@ ShadowGBA/
 ├── AGENTS.md                  # Governança para agentes de IA e bloco agent-memory
 ├── .github/workflows/
 │   └── build-psp.yml          # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip na release nightly
-├── .specs/features/           # Specs, designs, tasks e validações de todas as features (17 specs)
+├── .specs/features/           # Specs, designs, tasks e validações de todas as features (18 specs)
+├── tools/scraper/             # App companheiro multiplataforma (Svelte 5 + Vite + Node.js/TS, ScreenScraper + TheGamesDB)
 ├── source/
 │   ├── Makefile               # Makefile principal (Target TempGBA / EBOOT.PBP; -O3 em video/sound/speed_ctrl)
 │   ├── res/
@@ -37,6 +38,7 @@ ShadowGBA/
 │   │   ├── input.*            # Mapeamento de botões/analógico e bloqueio de Fast-Forward em Ad-Hoc
 │   │   ├── gui.*              # UI Pixel GBA, tempgba.cfg (40 words, scale % 6), badges [LINK ON], MEM:K e Speed & Audio
 │   │   ├── cover.*            # Carregamento de capas PNG (`covers/<rom>.png`) via stb_image.h
+│   │   ├── metadata.*         # Parser leve e cache de metadados (`covers/<rom>.txt`, wrap 3 linhas)
 │   │   ├── no_cover_art.h     # Bitmap COLOR15 estático de fallback (124×84)
 │   │   ├── cheats.*           # Cheats estendidos (64B, D/E completos, DEADFACE, 8a* L+R)
 │   │   ├── adhoc_log.*        # Logger persistente Ad-Hoc (rotação 256 KB + ring buffer)
