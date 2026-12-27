@@ -241,6 +241,7 @@ void memory_term(void);
 
 void update_backup(void);
 void update_backup_immediately(void);
+void get_backup_type_label(char *out_buf, size_t out_size);
 
 extern u8 *write_mem_ptr;
 

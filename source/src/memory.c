@@ -2406,6 +2406,15 @@ CPU_ALERT_TYPE write_rtc(u32 address, u32 value)
     // Bit 1: IO, input/output command data
     // Bit 2: CS, select input/output? If high make I/O write only
     case 0xC4:
+      if (solar_is_enabled())
+      {
+        u16 out_val;
+        solar_write_gpio((u16)value);
+        out_val = solar_read_data((u16)value);
+        WRITE_RTC_REGISTER(0, out_val);
+        break;
+      }
+
       if (rtc_state == RTC_DISABLED)
         rtc_state = RTC_IDLE;
 
@@ -3581,6 +3590,25 @@ s32 load_gamepak(char *name)
 
   if (file_size > 0)
   {
+    if (gamepak_file_large == -1 && gamepak_rom != NULL)
+    {
+      size_t patched_size = (size_t)file_size;
+      char patch_path[MAX_PATH];
+      int prc = rom_patch_auto_apply(name, gamepak_rom, &patched_size,
+                                     (size_t)gamepak_ram_buffer_size,
+                                     patch_path, sizeof(patch_path));
+      if (prc == ROM_PATCH_OK)
+      {
+        file_size = (s32)patched_size;
+        adhoc_log_write(ADHOC_SEV_INF, "PATCH", "IDLE", "applied %s (%lu bytes)",
+                        patch_path, (unsigned long)patched_size);
+      }
+      else if (prc < 0)
+      {
+        adhoc_log_write(ADHOC_SEV_WRN, "PATCH", "IDLE", "patch rejected err=%d", prc);
+      }
+    }
+
     gamepak_size = (file_size + 0x7FFF) & ~0x7FFF;
 
     char *p = strrchr(name, '/');
@@ -3599,6 +3627,7 @@ s32 load_gamepak(char *name)
     game_title[12] = 0;
     game_code[4] = 0;
     maker_code[2] = 0;
+    solar_reset(game_code);
 	//load_backup_id();//up order to fix no game_code
     load_game_config(game_title, game_code, maker_code);
     load_game_config_file();

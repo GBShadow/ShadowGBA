@@ -305,6 +305,7 @@ u32 ALIGN_DATA gamepad_config_line_to_button[] =
 
 u32 savestate_slot = 0;
 u32 option_autosave_interval = 0; /* index: 0=Off, 1=5m, 2=10m, 3=15m, 4=20m, 5=30m, 6=60m */
+u32 option_solar_level = SOLAR_DEFAULT_LEVEL; /* 0..10 (Boktai) */
 u32 option_link_debug_overlay = 0;
 u32 option_link_log_level = 1; /* 0=Off, 1=Info, 2=Verbose */
 
@@ -1320,6 +1321,7 @@ u32 menu(void)
   auto void menu_load_state(void);
   auto void menu_load_autosave(void);
   auto void menu_autosave_changed(void);
+  auto void menu_solar_changed(void);
   auto void menu_load_state_file(void);
 
   auto void menu_link_host(void);
@@ -1569,6 +1571,12 @@ u32 menu(void)
       flip_screen_cpu(1);
       sceKernelDelayThread(900000);
     }
+  }
+
+  void menu_solar_changed(void)
+  {
+    solar_set_level((int)option_solar_level);
+    option_solar_level = (u32)solar_get_level();
   }
 
   void menu_link_room_changed(void)
@@ -1849,6 +1857,15 @@ u32 menu(void)
 
     if (menu_main_option_num != current_option_num)
       menu_main_option_num = current_option_num;
+
+    if (!first_load)
+    {
+      char save_label[32];
+      char save_line[48];
+      get_backup_type_label(save_label, sizeof(save_label));
+      snprintf(save_line, sizeof(save_line), "Save: %s", save_label);
+      print_string(save_line, 12, 236, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    }
   }
 
   void draw_analog_pad_range(void)
@@ -1971,7 +1988,9 @@ u32 menu(void)
 
     STRING_SELECTION_ACTION_OPTION(menu_autosave_changed, NULL, "Auto-save: %s", autosave_options, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 13),
 
-    STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 4, MSG_OPTION_MENU_HELP_10, 14), 
+    STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 4, MSG_OPTION_MENU_HELP_10, 14),
+
+    NUMERIC_SELECTION_ACTION_OPTION(menu_solar_changed, NULL, "Solar level: %d", &option_solar_level, 11, MSG_OPTION_MENU_HELP_9, 15),
 
     ACTION_OPTION(menu_default, NULL, MSG[MSG_OPTION_MENU_DEFAULT], MSG_OPTION_MENU_HELP_DEFAULT, 16),
 

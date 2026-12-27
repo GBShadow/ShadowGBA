@@ -168,5 +168,7 @@ typedef u32 FIXED08_24;
 #include "adhoc_log.h"
 #include "adhoc_link.h"
 #include "adhoc_psp.h"
+#include "solar.h"
+#include "rom_patch.h"
 
 #endif /* COMMON_H */
