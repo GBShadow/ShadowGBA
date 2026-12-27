@@ -23,30 +23,44 @@
 CHEAT_TYPE ALIGN_DATA cheats[MAX_CHEATS];
 u32 num_cheats = 0;
 
-static void decrypt_gsa_code(int *address_ptr, int *value_ptr,
- CHEAT_VARIANT_ENUM cheat_variant);
+static const u32 ALIGN_DATA default_seeds_v1[4]
+ = {0x09f4fbbd, 0x9681884a, 0x352027e9, 0xf3dee5a7};
+static const u32 ALIGN_DATA default_seeds_v3[4]
+ = {0x7aa9648f, 0x7fae6994, 0xc0efaad5, 0x42712c57};
+
+static void decrypt_gsa_code_with_seeds(int *address_ptr, int *value_ptr,
+ const u32 seeds[4]);
 static void process_cheat_gs1(CHEAT_TYPE *cheat);
 static void process_cheat_gs3(CHEAT_TYPE *cheat);
 
+static u32 cheat_compare16(u16 mem_val, u16 cmp_val, u32 cond)
+{
+  switch(cond)
+  {
+    case 0: return mem_val == cmp_val;
+    case 1: return mem_val != cmp_val;
+    case 2: return mem_val <= cmp_val;
+    case 3: return mem_val >= cmp_val;
+    default: return 0;
+  }
+}
 
-static void decrypt_gsa_code(int *address_ptr, int *value_ptr,
- CHEAT_VARIANT_ENUM cheat_variant)
+static void apply_deadface_seed(u32 seeds[4], u32 seed_param)
+{
+  u32 low = seed_param & 0xFFFF;
+  seeds[0] ^= low;
+  seeds[1] ^= (low << 16);
+  seeds[2] ^= low;
+  seeds[3] ^= (low << 16);
+}
+
+static void decrypt_gsa_code_with_seeds(int *address_ptr, int *value_ptr,
+ const u32 seeds[4])
 {
   u32 i;
-  u32 address = *address_ptr;
-  u32 value = *value_ptr;
+  u32 address = (u32)*address_ptr;
+  u32 value = (u32)*value_ptr;
   u32 r = 0xc6ef3720;
-
-  const u32 ALIGN_DATA seeds_v1[4]
-   = {0x09f4fbbd, 0x9681884a, 0x352027e9, 0xf3dee5a7};
-  const u32 ALIGN_DATA seeds_v3[4]
-   = {0x7aa9648f, 0x7fae6994, 0xc0efaad5, 0x42712c57};
-  u32 *seeds;
-
-  if(cheat_variant == CHEAT_TYPE_GAMESHARK_V1)
-    seeds = (u32 *)seeds_v1;
-  else
-    seeds = (u32 *)seeds_v3;
 
   for(i = 0; i < 32; i++)
   {
@@ -57,8 +71,8 @@ static void decrypt_gsa_code(int *address_ptr, int *value_ptr,
     r -= 0x9e3779b9;
   }
 
-  *address_ptr = address;
-  *value_ptr = value;
+  *address_ptr = (int)address;
+  *value_ptr = (int)value;
 }
 
 void add_cheats(char *cheats_filename)
@@ -134,7 +148,19 @@ void add_cheats(char *cheats_filename)
 
       if(current_cheat_variant != CHEAT_TYPE_INVALID)
       {
-        strncpy(cheats[num_cheats].cheat_name, name_ptr, CHEAT_NAME_LENGTH - 1);
+        u32 active_seeds[4];
+        const u32 *base_seeds = (current_cheat_variant == CHEAT_TYPE_GAMESHARK_V1)
+          ? default_seeds_v1 : default_seeds_v3;
+        memcpy(active_seeds, base_seeds, sizeof(active_seeds));
+
+        if(name_ptr != NULL)
+        {
+          strncpy(cheats[num_cheats].cheat_name, name_ptr, CHEAT_NAME_LENGTH - 1);
+        }
+        else
+        {
+          cheats[num_cheats].cheat_name[0] = 0;
+        }
         cheats[num_cheats].cheat_name[CHEAT_NAME_LENGTH - 1] = 0;
         cheat_name_length = strlen(cheats[num_cheats].cheat_name);
         if(cheat_name_length &&
@@ -162,14 +188,29 @@ void add_cheats(char *cheats_filename)
             break;
           }
 
-          sscanf(current_line, "%08x %08x", &address, &value);
+          if(sscanf(current_line, "%08x %08x", &address, &value) != 2)
+          {
+            continue;
+          }
 
           if((current_cheat_variant != CHEAT_TYPE_DIRECT_V1) &&
              (current_cheat_variant != CHEAT_TYPE_DIRECT_V3))
-            decrypt_gsa_code(&address, &value, current_cheat_variant);
+          {
+            if((u32)address == 0xDEADFACEu)
+            {
+              apply_deadface_seed(active_seeds, (u32)value);
+              continue;
+            }
+            decrypt_gsa_code_with_seeds(&address, &value, active_seeds);
+          }
 
-          cheat_code_ptr[0] = address;
-          cheat_code_ptr[1] = value;
+          if(num_cheat_lines >= MAX_CHEAT_LINES)
+          {
+            continue;
+          }
+
+          cheat_code_ptr[0] = (u32)address;
+          cheat_code_ptr[1] = (u32)value;
 
           cheat_code_ptr += 2;
           num_cheat_lines++;
@@ -246,27 +287,54 @@ static void process_cheat_gs1(CHEAT_TYPE *cheat)
         }
         break;
 
-      // GS button down not supported yet
+      // GS button trigger (8a1/8a2/8a4) mapped to L+R on PSP
       case 0x8:
-        break;
-
-      // Reencryption (DEADFACE) not supported yet
-      case 0xD:
-        if(read_memory16(address) != (value & 0xFFFF))
+      {
+        u32 sub_op = (address >> 24) & 0x0F;
+        u32 width = (address >> 20) & 0x0F;
+        u32 target = address & 0x000FFFFF;
+        if(sub_op == 0x0A && get_pad_input(PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER) == (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER))
         {
-          code_ptr += 2;
-          i++;
+          u32 full_addr = (0x0A000000u) | target;
+          if(width == 1)
+            write_memory8(full_addr, value & 0xFF);
+          else if(width == 2)
+            write_memory16(full_addr, value & 0xFFFF);
+          else if(width == 4)
+            write_memory32(full_addr, value);
         }
         break;
+      }
 
-      case 0xE:
-        if(read_memory16(value & 0xFFFFFFF) != (address & 0xFFFF))
+      // Conditional 16-bit compare (0:==, 1:!=, 2:<=, 3:>=), skip next line if false
+      case 0xD:
+      {
+        u32 cond = (value >> 16) & 0x0F;
+        if(!cheat_compare16(read_memory16(address), (u16)(value & 0xFFFF), cond))
         {
-          u32 skip = ((address >> 16) & 0x03);
+          if(i + 1 < cheat->num_cheat_lines)
+          {
+            code_ptr += 2;
+            i++;
+          }
+        }
+        break;
+      }
+
+      // Multi-line conditional 16-bit compare (0:==, 1:!=, 2:<=, 3:>=)
+      case 0xE:
+      {
+        u32 cond = (value >> 28) & 0x0F;
+        u32 skip = (address >> 16) & 0xFF;
+        if(!cheat_compare16(read_memory16(value & 0x0FFFFFFF), (u16)(address & 0xFFFF), cond))
+        {
+          if(i + skip >= cheat->num_cheat_lines)
+            skip = cheat->num_cheat_lines - i - 1;
           code_ptr += skip * 2;
           i += skip;
         }
         break;
+      }
 
       // Hook routine not supported yet (not important??)
       case 0x0F:
@@ -398,6 +466,24 @@ static void process_cheat_gs3(CHEAT_TYPE *cheat)
             break;
         }
         break;
+
+      // Basic GS v3 IF conditional (bounded skip)
+      case 0xD:
+      case 0xE:
+      {
+        u32 cond = (cheat_opcode == 0xD) ? ((value >> 16) & 0x0F) : ((value >> 28) & 0x0F);
+        u32 target = (cheat_opcode == 0xD) ? address : (value & 0x0FFFFFFF);
+        u16 cmp = (u16)((cheat_opcode == 0xD) ? (value & 0xFFFF) : (address & 0xFFFF));
+        u32 skip = (cheat_opcode == 0xD) ? 1 : ((address >> 16) & 0xFF);
+        if(!cheat_compare16(read_memory16(target), cmp, cond))
+        {
+          if(i + skip >= cheat->num_cheat_lines)
+            skip = cheat->num_cheat_lines - i - 1;
+          code_ptr += skip * 2;
+          i += skip;
+        }
+        break;
+      }
     }
   }
 }
