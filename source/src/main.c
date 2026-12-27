@@ -726,13 +726,30 @@ static void load_bios_file(void)
 {
   char filename[MAX_FILE];
 
+  if (option_bios_mode == BIOS_MODE_HLE)
+  {
+    hle_bios_init(1);
+    hle_bios_install_vectors(bios.rom, GBA_BIOS_SIZE);
+    adhoc_log_write(ADHOC_SEV_INF, "BIOS", "IDLE", "Using HLE BIOS (forced)");
+    return;
+  }
+
   sprintf(filename, "%sgba_bios.bin", main_path);
 
   if (load_bios(filename) < 0)
   {
-    error_msg(MSG[MSG_ERR_BIOS_NONE], CONFIRMATION_QUIT);
-    quit();
+    if (option_bios_mode == BIOS_MODE_EXTERNAL)
+    {
+      error_msg(MSG[MSG_ERR_BIOS_NONE], CONFIRMATION_QUIT);
+      quit();
+    }
+    hle_bios_init(1);
+    hle_bios_install_vectors(bios.rom, GBA_BIOS_SIZE);
+    adhoc_log_write(ADHOC_SEV_WRN, "BIOS", "IDLE", "gba_bios.bin missing/invalid, using HLE BIOS");
+    return;
   }
+
+  hle_bios_init(0);
 }
 
 static void setup_main(void)
@@ -873,6 +890,7 @@ void reset_gba(void)
   reset_sound();
   reset_autosave_timer();
   rewind_clear();
+  hle_bios_reset();
   adhoc_link_disconnect("reset_or_rom_load");
 }
 

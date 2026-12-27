@@ -177,5 +177,6 @@ typedef u32 FIXED08_24;
 #include "solar.h"
 #include "rom_patch.h"
 #include "rewind.h"
+#include "hle_bios.h"
 
 #endif /* COMMON_H */
