@@ -306,6 +306,7 @@ u32 ALIGN_DATA gamepad_config_line_to_button[] =
 u32 savestate_slot = 0;
 u32 option_autosave_interval = 0; /* index: 0=Off, 1=5m, 2=10m, 3=15m, 4=20m, 5=30m, 6=60m */
 u32 option_rewind_mode = 0;       /* 0=Off, 1=1s, 2=2s */
+u32 option_bios_mode = BIOS_MODE_AUTO; /* 0=Auto, 1=External, 2=HLE */
 u32 option_solar_level = SOLAR_DEFAULT_LEVEL; /* 0..10 (Boktai) */
 u32 option_link_debug_overlay = 0;
 u32 option_link_log_level = 1; /* 0=Off, 1=Info, 2=Verbose */
@@ -1314,6 +1315,13 @@ u32 menu(void)
     MSG[MSG_AUTO]
   };
 
+  const char *bios_mode_options[] =
+  {
+    "Auto",
+    "External",
+    "HLE"
+  };
+
   const char *rewind_options[] =
   {
     "Off",
@@ -2086,6 +2094,8 @@ u32 menu(void)
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_5], clock_speed_options, &option_clock_speed, 4, MSG_OPTION_MENU_HELP_5, 7), 
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_6], sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 8),
+
+    STRING_SELECTION_OPTION(NULL, "BIOS mode: %s", bios_mode_options, &option_bios_mode, 3, MSG_OPTION_MENU_HELP_8, 9),
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_7], stack_optimize_options, &option_stack_optimize, 2, MSG_OPTION_MENU_HELP_7, 10),
 

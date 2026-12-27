@@ -30,6 +30,7 @@ extern char dir_snap[MAX_PATH];
 extern char dir_cheat[MAX_PATH];
 extern u32  option_autosave_interval;
 extern u32  option_rewind_mode;
+extern u32  option_bios_mode;
 extern u32  option_link_debug_overlay;
 extern u32  option_link_log_level;
 

@@ -3660,13 +3660,40 @@ s32 load_bios(char *name)
 
   if (FILE_CHECK_VALID(bios_file))
   {
-    FILE_READ(bios_file, bios.rom, 0x4000);
+    int bytes_read = FILE_READ(bios_file, bios.rom, 0x4000);
     FILE_CLOSE(bios_file);
 
-    return 0;
+    if (bytes_read == 0x4000)
+      return 0;
   }
 
   return -1;
+}
+
+static uint8_t  hb_r8(void *c, uint32_t a) { (void)c; return (uint8_t)read_memory8(a); }
+static uint16_t hb_r16(void *c, uint32_t a) { (void)c; return (uint16_t)read_memory16(a); }
+static uint32_t hb_r32(void *c, uint32_t a) { (void)c; return (uint32_t)read_memory32(a); }
+static void hb_w8(void *c, uint32_t a, uint8_t v) { (void)c; write_memory8(a, v); }
+static void hb_w16(void *c, uint32_t a, uint16_t v) { (void)c; write_memory16(a, v); }
+static void hb_w32(void *c, uint32_t a, uint32_t v) { (void)c; write_memory32(a, v); }
+static void hb_halt(void *c, uint32_t irq_mask, int discard_old)
+{
+  (void)c;
+  if (discard_old)
+    pIO_REG(REG_IF) &= (u16)~irq_mask;
+  pIO_REG(REG_HALTCNT) = 0;
+}
+static void hb_unimpl(void *c, uint8_t swi_num, uint32_t pc)
+{
+  (void)c;
+  adhoc_log_write(ADHOC_SEV_WRN, "BIOS", "HLE",
+                  "unimplemented SWI 0x%02X pc=0x%08X", swi_num, (unsigned int)pc);
+}
+
+int hle_bios_exec_swi(u8 swi_num)
+{
+  BiosMemOps ops = { NULL, hb_r8, hb_r16, hb_r32, hb_w8, hb_w16, hb_w32, hb_halt, NULL, NULL, hb_unimpl };
+  return hle_bios_dispatch_swi(swi_num, (uint32_t *)reg, &ops);
 }
 
 

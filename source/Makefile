@@ -27,6 +27,7 @@ COMMON_FILE = \
  adhoc_log.h adhoc_link.h adhoc_psp.h \
  solar.h rom_patch.h \
  rewind.h \
+ hle_bios.h \
  ku_bridge.h exception.h ch_print.h
 
 MAINOBJS = \
@@ -34,6 +35,7 @@ MAINOBJS = \
  adhoc_log.o adhoc_link.o adhoc_psp.o \
  solar.o rom_patch.o \
  rewind.o \
+ hle_bios.o \
  mips_stub.o \
  ku_bridge.o exception.o cheats.o ch_print.o
 
