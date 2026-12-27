@@ -1213,10 +1213,42 @@ static SIO_MODE_TYPE sio_mode(u16 reg_sio_cnt, u16 reg_rcnt)
   return GP;
 }
 
+void adhoc_memory_on_multi_complete(uint16_t multi0, uint16_t multi1,
+                                    uint16_t multi2, uint16_t multi3,
+                                    uint16_t new_siocnt, int raise_irq);
+void adhoc_memory_on_multi_complete(uint16_t multi0, uint16_t multi1,
+                                    uint16_t multi2, uint16_t multi3,
+                                    uint16_t new_siocnt, int raise_irq)
+{
+  pIO_REG(REG_SIOMULTI0) = multi0;
+  pIO_REG(REG_SIOMULTI1) = multi1;
+  pIO_REG(REG_SIOMULTI2) = multi2;
+  pIO_REG(REG_SIOMULTI3) = multi3;
+  pIO_REG(REG_SIOCNT) = new_siocnt;
+  if (raise_irq)
+    pIO_REG(REG_IF) |= IRQ_SERIAL;
+}
+
+void adhoc_memory_on_sio32_complete(uint32_t data32, uint16_t new_siocnt, int raise_irq);
+void adhoc_memory_on_sio32_complete(uint32_t data32, uint16_t new_siocnt, int raise_irq)
+{
+  ADDRESS32(io_registers, 0x120) = data32;
+  pIO_REG(REG_SIOCNT) = new_siocnt;
+  if (raise_irq)
+    pIO_REG(REG_IF) |= IRQ_SERIAL;
+}
+
 static CPU_ALERT_TYPE sio_control(u32 value)
 {
   SIO_MODE_TYPE mode = sio_mode(value, pIO_REG(REG_RCNT));
   CPU_ALERT_TYPE alert = CPU_ALERT_NONE;
+
+  if (adhoc_link_is_connected())
+  {
+    pIO_REG(REG_SIOCNT) = value;
+    adhoc_link_on_sio_write(0x128u, value, 16);
+    return CPU_ALERT_NONE;
+  }
 
   switch (mode)
   {
@@ -1842,6 +1874,20 @@ CPU_ALERT_TYPE write_io_register16(u32 address, u32 value)
     case 0x128:
       return sio_control(value);
 
+    // SIOMLT_SEND
+    case 0x12A:
+      pIO_REG(REG_SIOMLT_SEND) = value;
+      if (adhoc_link_is_connected())
+        adhoc_link_on_sio_write(0x12Au, value, 16);
+      break;
+
+    // RCNT
+    case 0x134:
+      pIO_REG(REG_RCNT) = value;
+      if (adhoc_link_is_connected())
+        adhoc_link_on_sio_write(0x134u, value, 16);
+      break;
+
     // P1
     case 0x130:
       /* Read only */
@@ -1949,6 +1995,10 @@ CPU_ALERT_TYPE write_io_register32(u32 address, u32 value)
 
     // SIO Data (Normal-32bit Mode)
     case 0x120:
+      ADDRESS32(io_registers, address) = value;
+      if (adhoc_link_is_connected())
+        adhoc_link_on_sio_write(0x120u, value, 32);
+      break;
     // SIO JOY Bus
     case 0x150: case 0x154:
       ADDRESS32(io_registers, address) = value;
