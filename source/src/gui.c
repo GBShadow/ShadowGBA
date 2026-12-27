@@ -1188,7 +1188,9 @@ u32 menu(void)
     MSG[MSG_SCN_SCALED_NONE],
     MSG[MSG_SCN_SCALED_X15_GU],
     MSG[MSG_SCN_SCALED_X15_SW],
-    MSG[MSG_SCN_SCALED_USER]
+    MSG[MSG_SCN_SCALED_USER],
+    "Fit GU",
+    "16:9 GU"
   };
 
   const char *frameskip_options[] =
@@ -1808,7 +1810,7 @@ u32 menu(void)
   // Marker for help information, don't go past this mark (except \n)------*
   MenuOptionType emulator_options[] =
   {
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_0], scale_options, &option_screen_scale, 4, MSG_OPTION_MENU_HELP_0, 0),
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_0], scale_options, &option_screen_scale, 6, MSG_OPTION_MENU_HELP_0, 0),
 
     NUMERIC_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_1], &option_screen_mag, 201, MSG_OPTION_MENU_HELP_1, 1),
 
