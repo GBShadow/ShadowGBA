@@ -13,11 +13,17 @@ Repositório configurado com persistência e governança do agent-memory (stack:
 ## 🚀 Comandos Operacionais
 
 ```bash
-# Compilar o EBOOT.PBP (requer PSPSDK configurado no PATH)
-cd source && make
+# Compilar o EBOOT.PBP via Docker (pspdev/pspdev) — requer Docker Desktop ativo
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1
 
-# Limpar artefatos de build
-cd source && make clean
+# Limpar artefatos de build via Docker
+powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1 -Clean
+
+# Executar EBOOT.PBP no PPSSPP instalado no Windows
+powershell -ExecutionPolicy Bypass -File scripts/run-ppsspp.ps1
+
+# Compilar diretamente com PSPSDK local (se disponível no PATH)
+cd source && make
 
 # Compilar módulos PRX auxiliares (se alterados)
 cd source/prx/ku_bridge && make

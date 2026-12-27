@@ -1,0 +1,27 @@
+# PSP build artifacts
+*.o
+*.elf
+*.ELF
+*.prx
+*.PRX
+*.pbp
+*.PBP
+*.sfo
+*.SFO
+build/
+dist/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.tmp
+.vscode/
+.idea/
+
+# Local secrets / overrides
+.env
+.env.*
+*.local

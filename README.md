@@ -72,9 +72,24 @@ ShadowGBA/
 
 ---
 
-## Como Compilar (PSP)
+## Como Compilar e Testar (PSP + PPSSPP)
 
-É necessário ter o **PSPSDK** instalado e `psp-config` disponível no `PATH`:
+### Opção 1 — Docker (`pspdev`) + PPSSPP (Recomendado no Windows)
+
+1. Certifique-se de que o **Docker Desktop** está em execução.
+2. Compile o `EBOOT.PBP`:
+   ```powershell
+   .\scripts\build-psp.ps1
+   ```
+   *(Para limpar artefatos: `.\scripts\build-psp.ps1 -Clean`)*
+3. Abra o `EBOOT.PBP` no **PPSSPP** (instalado via `winget install --id PPSSPPTeam.PPSSPP --exact`):
+   ```powershell
+   .\scripts\run-ppsspp.ps1
+   ```
+
+### Opção 2 — PSPSDK Local
+
+Se tiver o **PSPSDK** instalado e `psp-config` disponível no `PATH`:
 
 ```bash
 cd source
@@ -82,6 +97,8 @@ make
 ```
 
 O build gera o executável `EBOOT.PBP` (alvo `TempGBA`). Veja detalhes em [`source/Makefile`](source/Makefile) e [`docs/CODE-STRUCTURE.md`](docs/CODE-STRUCTURE.md).
+
+> **Nota de validação:** O **PPSSPP** é ótimo para testar UI (`480×272`), navegação, `ICON0`/`PIC0`/`PIC1` e menus; para validação final de performance, memória e `ku_bridge` em kernel mode, teste também em hardware real de PSP.
 
 ---
 

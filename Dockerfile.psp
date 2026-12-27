@@ -1,0 +1,9 @@
+# Ambiente reproduzivel de build PSP para ShadowGBA
+# Uso:
+#   docker build -f Dockerfile.psp -t shadowgba-pspdev .
+#   docker run --rm -v "${PWD}:/workspace" -w /workspace/source shadowgba-pspdev make
+FROM pspdev/pspdev:latest
+
+WORKDIR /workspace/source
+
+CMD ["make"]
