@@ -20,7 +20,10 @@
 #define ADHOC_WOULD_BLOCK_1    ((int32_t)0x80410709u)
 #define ADHOC_WOULD_BLOCK_2    ((int32_t)0x80410002u)
 #define ADHOC_MOD_ALREADY_LOAD ((int32_t)0x80110802u)
+#define ADHOC_CTL_BUSY         ((int32_t)0x80410B10u)
 #define ADHOC_CTL_CONNECTED    (1)
+#define ADHOC_CTL_SCANNING     (2)
+#define ADHOC_CTL_GAMEMODE     (3)
 #define ADHOC_PRODUCT_ID       "ULUS99999"
 
 /* Provided by memory.c */
@@ -42,13 +45,14 @@ typedef struct
   int           is_host;
   int           join_issued;
   int           has_peer;
+  uint32_t      scan_poll_div;
   char          room_code[ADHOC_ROOM_CODE_MAX + 1];
   unsigned char my_mac[6];
   unsigned char peer_mac[6];
   uint64_t      rtc_freq;
 } PspAdhocState;
 
-static PspAdhocState g_psp = { 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, {0}, {0}, {0}, 0 };
+static PspAdhocState g_psp = { 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, {0}, {0}, {0}, 0 };
 
 static uint32_t psp_now_ms(void *ctx)
 {
@@ -143,6 +147,7 @@ static int psp_init(void *ctx, const char *room_code, int is_host)
   st->is_host = is_host ? 1 : 0;
   st->join_issued = 0;
   st->has_peer = 0;
+  st->scan_poll_div = 0;
   st->pdp_id = -1;
   memcpy(st->room_code, room_code, ADHOC_ROOM_CODE_MAX + 1);
 
@@ -204,12 +209,19 @@ static int psp_init(void *ctx, const char *room_code, int is_host)
   }
   st->stage_adhocctl = 1;
 
-  ret = sceNetGetLocalEtherAddr(st->my_mac);
+  ret = sceWlanGetEtherAddr(st->my_mac);
   if (ret < 0)
   {
-    adhoc_log_sce_error("sceNetGetLocalEtherAddr", "INIT", ret);
-    psp_shutdown(ctx);
-    return ret;
+    adhoc_log_write(ADHOC_SEV_WRN, "PSP", "INIT",
+                    "sceWlanGetEtherAddr failed ret=0x%08X, trying sceNetGetLocalEtherAddr",
+                    (unsigned int)ret);
+    ret = sceNetGetLocalEtherAddr(st->my_mac);
+    if (ret < 0)
+    {
+      adhoc_log_sce_error("sceNetGetLocalEtherAddr", "INIT", ret);
+      psp_shutdown(ctx);
+      return ret;
+    }
   }
   format_mac(st->my_mac, mac_str, sizeof(mac_str));
   adhoc_log_write(ADHOC_SEV_INF, "PSP", "INIT",
@@ -297,6 +309,10 @@ static int psp_poll_peer(void *ctx)
     int len = (int)sizeof(scans);
     SceNetAdhocctlScanInfo *s;
 
+    /* Wait until adhocctl finishes scanning before calling Join */
+    if (ctl_state == ADHOC_CTL_SCANNING)
+      return 0;
+
     memset(scans, 0, sizeof(scans));
     ret = sceNetAdhocctlGetScanInfo(&len, scans);
     if (ret == 0 && len > 0)
@@ -305,7 +321,19 @@ static int psp_poll_peer(void *ctx)
       {
         if (strncmp(s->name, st->room_code, 8) == 0)
         {
+          if ((++st->scan_poll_div % 30u) == 1u)
+          {
+            adhoc_log_write(ADHOC_SEV_INF, "PSP", "SCAN",
+                            "found room=%.8s ch=%d ctl_state=%d", s->name, s->channel, ctl_state);
+          }
           ret = sceNetAdhocctlJoin(s);
+          if (ret == ADHOC_CTL_BUSY)
+          {
+            if ((st->scan_poll_div % 60u) == 1u)
+              adhoc_log_write(ADHOC_SEV_WRN, "PSP", "SCAN",
+                              "sceNetAdhocctlJoin 0x80410B10 ctl_state=%d", ctl_state);
+            return 0;
+          }
           if (ret < 0)
           {
             adhoc_log_sce_error("sceNetAdhocctlJoin", "SCAN", ret);
@@ -319,8 +347,13 @@ static int psp_poll_peer(void *ctx)
         }
       }
     }
-    /* Re-trigger scan if room not seen yet */
-    (void)sceNetAdhocctlScan();
+    /* Re-trigger scan only ~once per second instead of every frame */
+    if ((++st->scan_poll_div % 60u) == 0u)
+    {
+      ret = sceNetAdhocctlScan();
+      if (ret < 0 && ret != ADHOC_CTL_BUSY)
+        adhoc_log_sce_error("sceNetAdhocctlScan", "SCAN", ret);
+    }
   }
 
   return 0;
@@ -351,7 +384,7 @@ static int psp_recv(void *ctx, void *buf, uint32_t max_len)
     return 0;
 
   ret = sceNetAdhocPdpRecv(st->pdp_id, src_mac, &src_port, buf, &data_len, 0, 1);
-  if (ret == ADHOC_WOULD_BLOCK_1 || ret == ADHOC_WOULD_BLOCK_2 || ret == 0)
+  if (ret == ADHOC_WOULD_BLOCK_1 || ret == ADHOC_WOULD_BLOCK_2)
     return 0;
   if (ret < 0)
     return ret;
