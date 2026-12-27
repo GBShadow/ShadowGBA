@@ -165,5 +165,8 @@ typedef u32 FIXED08_24;
 
 #include "ku_bridge.h"
 #include "exception.h"
+#include "adhoc_log.h"
+#include "adhoc_link.h"
+#include "adhoc_psp.h"
 
 #endif /* COMMON_H */

@@ -579,6 +579,8 @@ static void synchronize(void)
   skip_next_frame = 0;
   virtual_frame_count++;
   autosave_tick();
+  adhoc_link_poll();
+  draw_link_debug_overlay();
 
   if (real_frame_count >= virtual_frame_count)
   {
@@ -788,6 +790,7 @@ int user_main(int argc, char *argv[])
   const char *file_ext[] = { ".zip", ".gba", ".bin", ".agb", ".gbz", NULL };
 
   setup_main();
+  adhoc_psp_bootstrap(main_path);
 
   gamepak_filename[0] = 0;
 
@@ -844,6 +847,7 @@ void quit(void)
 {
   update_backup_immediately();
   save_config_file();
+  adhoc_psp_shutdown();
 
   sound_term();
   memory_term();
@@ -866,6 +870,7 @@ void reset_gba(void)
   init_main();
   reset_sound();
   reset_autosave_timer();
+  adhoc_link_disconnect("reset_or_rom_load");
 }
 
 

@@ -28,7 +28,8 @@
   - **`fullscreen-16-9`** (PR #3) — modos de escala `Fit GU` (`408×272` 3:2) e `16:9 GU` (`480×272` tela cheia) via GPU.
   - **`cheats-extended`** (PR #4) — nomes até 64 bytes, parser seguro (`MAX_CHEAT_LINES = 128`), comparadores `==/!=/<=/>=` em `0xD`/`0xE`, `DEADFACE` por bloco e códigos de botão `0x8a*` (`L + R`).
   - **`save-type-override`** (PR #5) — override `save_type` por jogo em `game_config.txt` (`auto`, `sram`, `eeprom_512`, `eeprom_8k`, `flash_64k`, `flash_128k`, `none`).
-- **Próxima etapa:** especificação do **Link Cable via PSP Ad-Hoc** (`.specs/features/adhoc-link/`).
+  - **`adhoc-link`** (PR #6) — Link Cable 2P via PSP Ad-Hoc (`Host`/`Join`, `MULTIPLAYER` 16-bit + `NORMAL32`, `CRC16`, `PING`/`PONG` RTT), logger persistente com rotação (`adhoc_debug.log`, 256 KB) e `Debug Overlay` em tela.
+- **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em 2× PPSSPP e hardware real PSP (coletando `adhoc_debug.log`).
 
 ---
 

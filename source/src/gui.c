@@ -305,6 +305,33 @@ u32 ALIGN_DATA gamepad_config_line_to_button[] =
 
 u32 savestate_slot = 0;
 u32 option_autosave_interval = 0; /* index: 0=Off, 1=5m, 2=10m, 3=15m, 4=20m, 5=30m, 6=60m */
+u32 option_link_debug_overlay = 0;
+u32 option_link_log_level = 1; /* 0=Off, 1=Info, 2=Verbose */
+
+void draw_link_debug_overlay(void)
+{
+  AdhocLinkStatus st;
+  AdhocLogSnapshot snap;
+  char line[96];
+
+  if (!option_link_debug_overlay)
+    return;
+
+  adhoc_link_get_status(&st);
+  adhoc_log_get_snapshot(&snap);
+
+  pixel_fill_rect(0, 260, 480, 272, COLOR_PIXEL_GROUND);
+  snprintf(line, sizeof(line),
+           "LNK:%s %s RTT:%lums TX:%lu RX:%lu E:%lu SCE:%08lX",
+           adhoc_link_state_name(st.state),
+           st.is_host ? "H" : "J",
+           (unsigned long)st.rtt_ms,
+           (unsigned long)st.tx_packets,
+           (unsigned long)st.rx_packets,
+           (unsigned long)snap.err_count,
+           (unsigned long)snap.last_sce_code);
+  print_string(line, 4, 262, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+}
 static const u32 autosave_minutes_table[7] = { 0, 5, 10, 15, 20, 30, 60 };
 static const char *autosave_options[7] = { "Off", "5 min", "10 min", "15 min", "20 min", "30 min", "60 min" };
 static u32 autosave_frame_counter = 0;
@@ -1212,6 +1239,23 @@ u32 menu(void)
     MSG[MSG_AUTO]
   };
 
+  const char *link_log_options[] =
+  {
+    "Off",
+    "Info",
+    "Verbose"
+  };
+
+  const char *link_room_options[] =
+  {
+    "SHADOW01",
+    "SHADOW02",
+    "SHADOW03",
+    "SHADOW04"
+  };
+
+  static u32 option_link_room_idx = 0;
+
   const char *language_option[] =
   {
     MSG[MSG_LANG_JAPANESE],
@@ -1277,6 +1321,14 @@ u32 menu(void)
   auto void menu_load_autosave(void);
   auto void menu_autosave_changed(void);
   auto void menu_load_state_file(void);
+
+  auto void menu_link_host(void);
+  auto void menu_link_join(void);
+  auto void menu_link_disconnect(void);
+  auto void menu_link_room_changed(void);
+  auto void menu_link_log_changed(void);
+  auto void menu_link_clear_log(void);
+  auto void submenu_link(void);
 
   auto void menu_default(void);
   auto void menu_load_cheat_file(void);
@@ -1517,6 +1569,91 @@ u32 menu(void)
       flip_screen_cpu(1);
       sceKernelDelayThread(900000);
     }
+  }
+
+  void menu_link_room_changed(void)
+  {
+    if (option_link_room_idx >= 4)
+      option_link_room_idx = 0;
+    adhoc_link_set_room_code(link_room_options[option_link_room_idx]);
+  }
+
+  void menu_link_log_changed(void)
+  {
+    if (option_link_log_level > 2)
+      option_link_log_level = 1;
+    adhoc_log_set_level((AdhocLogLevel)option_link_log_level);
+  }
+
+  void menu_link_host(void)
+  {
+    int ret = adhoc_link_start_host(link_room_options[option_link_room_idx]);
+    pixel_fill_rect(96, 108, 384, 152, COLOR_PIXEL_GROUND2);
+    pixel_draw_rect(96, 108, 384, 152, COLOR_PIXEL_ACCENT);
+    print_string(ret == 0 ? "Hosting Ad-Hoc room..." : "Host failed (see log)",
+                 124, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+    flip_screen_cpu(1);
+    sceKernelDelayThread(900000);
+  }
+
+  void menu_link_join(void)
+  {
+    int ret = adhoc_link_start_join(link_room_options[option_link_room_idx]);
+    pixel_fill_rect(96, 108, 384, 152, COLOR_PIXEL_GROUND2);
+    pixel_draw_rect(96, 108, 384, 152, COLOR_PIXEL_ACCENT);
+    print_string(ret == 0 ? "Scanning Ad-Hoc room..." : "Join failed (see log)",
+                 120, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+    flip_screen_cpu(1);
+    sceKernelDelayThread(900000);
+  }
+
+  void menu_link_disconnect(void)
+  {
+    adhoc_link_disconnect("user_menu");
+    pixel_fill_rect(120, 108, 360, 152, COLOR_PIXEL_GROUND2);
+    pixel_draw_rect(120, 108, 360, 152, COLOR_PIXEL_ACCENT);
+    print_string("Link disconnected", 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+    flip_screen_cpu(1);
+    sceKernelDelayThread(700000);
+  }
+
+  void menu_link_clear_log(void)
+  {
+    adhoc_log_clear();
+    pixel_fill_rect(120, 108, 360, 152, COLOR_PIXEL_GROUND2);
+    pixel_draw_rect(120, 108, 360, 152, COLOR_PIXEL_ACCENT);
+    print_string("adhoc_debug.log cleared", 148, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+    flip_screen_cpu(1);
+    sceKernelDelayThread(700000);
+  }
+
+  void submenu_link(void)
+  {
+    AdhocLinkStatus st;
+    AdhocLogSnapshot snap;
+    char status_line[80];
+    char err_line[80];
+
+    draw_pixel_topbar("Link Cable (Ad-Hoc 2P)");
+    adhoc_link_get_status(&st);
+    adhoc_log_get_snapshot(&snap);
+
+    snprintf(status_line, sizeof(status_line),
+             "State:%s Role:%s Room:%s RTT:%lums TX:%lu RX:%lu ERR:%lu",
+             adhoc_link_state_name(st.state),
+             st.is_host ? "HOST" : "JOIN",
+             st.room_code,
+             (unsigned long)st.rtt_ms,
+             (unsigned long)st.tx_packets,
+             (unsigned long)st.rx_packets,
+             (unsigned long)snap.err_count);
+    print_string(status_line, 12, 224, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+
+    snprintf(err_line, sizeof(err_line),
+             "Last sce err: 0x%08lX (%s)",
+             (unsigned long)snap.last_sce_code,
+             snap.last_sce_api[0] ? snap.last_sce_api : "none");
+    print_string(err_line, 12, 236, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
 
   void menu_select_savestate(void)
@@ -1920,6 +2057,20 @@ u32 menu(void)
 
   MAKE_MENU(analog_config, submenu_analog, NULL);
 
+  MenuOptionType link_options[] =
+  {
+    ACTION_OPTION(menu_link_host, NULL, "Host Room", MSG_MAIN_MENU_HELP_4, 0),
+    ACTION_OPTION(menu_link_join, NULL, "Join Room", MSG_MAIN_MENU_HELP_4, 1),
+    ACTION_OPTION(menu_link_disconnect, NULL, "Disconnect", MSG_MAIN_MENU_HELP_4, 2),
+    STRING_SELECTION_ACTION_OPTION(menu_link_room_changed, NULL, "Room: %s", link_room_options, &option_link_room_idx, 4, MSG_MAIN_MENU_HELP_4, 4),
+    STRING_SELECTION_ACTION_OPTION(menu_link_log_changed, NULL, "Log level: %s", link_log_options, &option_link_log_level, 3, MSG_MAIN_MENU_HELP_4, 5),
+    STRING_SELECTION_OPTION(NULL, "Debug overlay: %s", on_off_options, &option_link_debug_overlay, 2, MSG_MAIN_MENU_HELP_4, 6),
+    ACTION_OPTION(menu_link_clear_log, NULL, "Clear debug log", MSG_MAIN_MENU_HELP_4, 8),
+    ACTION_SUBMENU_OPTION(NULL, menu_init, "Back", MSG_MAIN_MENU_HELP_4, 10)
+  };
+
+  MAKE_MENU(link, submenu_link, NULL);
+
   MenuOptionType main_options[] =
   {
     ACTION_OPTION(menu_exit, NULL, MSG[MSG_MAIN_MENU_9], MSG_MAIN_MENU_HELP_9, 0),
@@ -1941,6 +2092,8 @@ u32 menu(void)
     SUBMENU_OPTION(&analog_config_menu, MSG[MSG_MAIN_MENU_6], MSG_MAIN_MENU_HELP_6, 10),
 
     SUBMENU_OPTION(&cheats_misc_menu, MSG[MSG_MAIN_MENU_CHEAT], MSG_MAIN_MENU_HELP_CHEAT, 11),
+
+    SUBMENU_OPTION(&link_menu, "Link Cable (Ad-Hoc)", MSG_MAIN_MENU_HELP_4, 12),
 
     ACTION_OPTION(menu_load_file, NULL, MSG[MSG_MAIN_MENU_7], MSG_MAIN_MENU_HELP_7, 13),
 
