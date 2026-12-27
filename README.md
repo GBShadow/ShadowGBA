@@ -28,7 +28,10 @@
   - **`fullscreen-16-9`** (PR #3) — modos de escala `Fit GU` (`408×272` 3:2) e `16:9 GU` (`480×272` tela cheia) via GPU.
   - **`cheats-extended`** (PR #4) — nomes até 64 bytes, parser seguro (`MAX_CHEAT_LINES = 128`), comparadores `==/!=/<=/>=` em `0xD`/`0xE`, `DEADFACE` por bloco e códigos de botão `0x8a*` (`L + R`).
   - **`save-type-override`** (PR #5) — override `save_type` por jogo em `game_config.txt` (`auto`, `sram`, `eeprom_512`, `eeprom_8k`, `flash_64k`, `flash_128k`, `none`).
-  - **`adhoc-link`** (PR #6) — Link Cable 2P via PSP Ad-Hoc (`Host`/`Join`, `MULTIPLAYER` 16-bit + `NORMAL32`, `CRC16`, `PING`/`PONG` RTT), logger persistente com rotação (`adhoc_debug.log`, 256 KB) e `Debug Overlay` em tela.
+  - **`adhoc-link`** (PR #6, PR #7) — Link Cable 2P via PSP Ad-Hoc (`Host`/`Join`, `MULTIPLAYER` 16-bit + `NORMAL32`, `CRC16`, `PING`/`PONG` RTT), logger persistente com rotação (`adhoc_debug.log`, 256 KB) e `Debug Overlay` em tela (validado ao vivo em 2× PPSSPP 2.0.2).
+  - **`save-type-ui`** (PR #8) — exibe `Save: <tipo>` (com indicador `[cfg]`) no menu principal em jogo.
+  - **`boktai-solar-sensor`** (PR #8) — sensor solar simulado (`Solar level: 0..10`) via GPIO `0x80000C4` exclusivo para *Boktai 1/2/3* (`U3I`/`U32`/`U33`).
+  - **`rom-patching`** (PR #8) — soft-patching automático em RAM (`patches/<rom>.bps|.ups|.ips` ou arquivo irmão) com validação CRC32 sem alterar a ROM original.
 - **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em 2× PPSSPP e hardware real PSP (coletando `adhoc_debug.log`).
 
 ---
