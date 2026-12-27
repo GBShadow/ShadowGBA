@@ -50,7 +50,7 @@ void hle_bios_install_vectors(uint8_t *bios_rom, size_t size)
    */
   put_u32_le(bios_rom + 0x00, 0xEA00002Eu); /* b 0xC0 */
   put_u32_le(bios_rom + 0x08, 0xE1B0F00Eu); /* movs pc, lr */
-  put_u32_le(bios_rom + 0x18, 0xEA000034u); /* b 0xD0 */
+  put_u32_le(bios_rom + 0x18, 0xEA00002Cu); /* b 0xD0 */
 
   /* 0xC0: jump to cartridge entry point 0x08000000 */
   put_u32_le(bios_rom + 0xC0, 0xE3A00302u); /* mov r0, #0x08000000 */
@@ -59,7 +59,7 @@ void hle_bios_install_vectors(uint8_t *bios_rom, size_t size)
   /* 0xD0: minimal IRQ handler calling [0x03007FFC] and returning via subs pc,lr,#4 */
   put_u32_le(bios_rom + 0xD0, 0xE92D500Fu); /* stmdb sp!, {r0-r3, r12, lr} */
   put_u32_le(bios_rom + 0xD4, 0xE3A00301u); /* mov r0, #0x04000000 */
-  put_u32_le(bios_rom + 0xD8, 0xE28FE004u); /* add lr, pc, #4 */
+  put_u32_le(bios_rom + 0xD8, 0xE28FE000u); /* add lr, pc, #0 (0xE0) */
   put_u32_le(bios_rom + 0xDC, 0xE510F004u); /* ldr pc, [r0, #-4] (0x03FFFFFC) */
   put_u32_le(bios_rom + 0xE0, 0xE8BD500Fu); /* ldmia sp!, {r0-r3, r12, lr} */
   put_u32_le(bios_rom + 0xE4, 0xE25EF004u); /* subs pc, lr, #4 */
