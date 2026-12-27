@@ -163,9 +163,9 @@ T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] In-Game Menu centralizado acima do rodapé sem colisão
-- [ ] Settings exibe seções organizadas com destaque âmbar e rodapé `○ Edit`, `× Back`
-- [ ] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
+- [x] In-Game Menu centralizado acima do rodapé sem colisão
+- [x] Settings exibe seções organizadas com destaque âmbar e rodapé `○ Edit`, `× Back`
+- [x] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
 
 **Tests**: none
 **Gate**: quick

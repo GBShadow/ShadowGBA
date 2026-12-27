@@ -1870,30 +1870,40 @@ u32 menu(void)
 
   while (repeat)
   {
-    clear_screen(COLOR15_TO_32(COLOR_BG));
+    clear_screen(COLOR15_TO_32(COLOR_PIXEL_GROUND));
+    draw_pixel_topbar("Menu");
 
     if ((counter % 30) == 0)
-	{
-	  if (option_language == 0)
-      update_status_string(time_str, batt_str, &color_batt_life);
-	  else
-      update_status_string_gbk(time_str, batt_str, &color_batt_life);
-	}
+    {
+      if (option_language == 0)
+        update_status_string(time_str, batt_str, &color_batt_life);
+      else
+        update_status_string_gbk(time_str, batt_str, &color_batt_life);
+    }
     counter++;
-	if (option_language == 0)
-    print_string(time_str, TIME_STATUS_POS_X, 2, COLOR_HELP_TEXT, BG_NO_FILL);
-	else
-    print_string_gbk(time_str, TIME_STATUS_POS_X, 2, COLOR_HELP_TEXT, BG_NO_FILL);
 
-	if (option_language == 0)
-    print_string(batt_str, BATT_STATUS_POS_X, 2, color_batt_life, BG_NO_FILL);
-	else
-	print_string_gbk(batt_str, BATT_STATUS_POS_X, 2, color_batt_life, BG_NO_FILL);
+    /* Left menu panel + divider */
+    draw_box_fill(0, PIXEL_TOPBAR_H, PIXEL_LIST_W - 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_GROUND2);
+    draw_box_fill(PIXEL_LIST_W, PIXEL_TOPBAR_H, PIXEL_LIST_W + 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_BORDER);
 
-    print_string(game_title, 228, 28, COLOR_INACTIVE_ITEM, BG_NO_FILL);
+    /* Right preview frame */
+    print_string(game_title, 228, 30, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+    draw_box_line(SCREEN_IMAGE_POS_X - 2, SCREEN_IMAGE_POS_Y - 2,
+                  SCREEN_IMAGE_POS_X + GBA_SCREEN_WIDTH + 1, SCREEN_IMAGE_POS_Y + GBA_SCREEN_HEIGHT + 1,
+                  COLOR_PIXEL_BORDER);
     blit_to_screen(screen_image_ptr, GBA_SCREEN_WIDTH, GBA_SCREEN_HEIGHT, SCREEN_IMAGE_POS_X, SCREEN_IMAGE_POS_Y);
 
-    //print_string(backup_id, 228, 208, COLOR_INACTIVE_ITEM, BG_NO_FILL);
+    /* Time & battery under preview */
+    if (option_language == 0)
+    {
+      print_string(time_str, 228, 226, COLOR_PIXEL_MUTED, BG_NO_FILL);
+      print_string(batt_str, 368, 226, color_batt_life, BG_NO_FILL);
+    }
+    else
+    {
+      print_string_gbk(time_str, 228, 226, COLOR_PIXEL_MUTED, BG_NO_FILL);
+      print_string_gbk(batt_str, 368, 226, color_batt_life, BG_NO_FILL);
+    }
 
     if (current_menu->init_function != NULL)
     {
@@ -1904,6 +1914,9 @@ u32 menu(void)
 
     for (i = 0; i < current_menu->num_options; i++, display_option++)
     {
+      u16 row_y = (u16)((display_option->line_number * FONTHEIGHT) + 28);
+      int is_focused = (display_option == current_option);
+
       if (display_option->option_type & NUMBER_SELECTION_OPTION)
       {
         sprintf(line_buffer, display_option->display_string, *(display_option->current_option));
@@ -1915,21 +1928,28 @@ u32 menu(void)
         else
           strcpy(line_buffer, display_option->display_string);
       }
-/*file charset*/
-		if (option_language == 0)
-			print_string(line_buffer, MENU_LIST_POS_X, (display_option->line_number * FONTHEIGHT) + 28, (display_option == current_option) ? COLOR_ACTIVE_ITEM : COLOR_INACTIVE_ITEM, BG_NO_FILL);
-		else
-			print_string_gbk(line_buffer, MENU_LIST_POS_X, (display_option->line_number * FONTHEIGHT) + 28, (display_option == current_option) ? COLOR_ACTIVE_ITEM : COLOR_INACTIVE_ITEM, BG_NO_FILL);
+
+      if (is_focused && row_y + FONTHEIGHT < PIXEL_FOOTER_Y)
+      {
+        draw_box_fill(0, row_y - 1, PIXEL_LIST_W - 1, row_y + FONTHEIGHT - 1, COLOR_PIXEL_ACCENT);
+        draw_box_fill(0, row_y - 1, 2, row_y + FONTHEIGHT - 1, COLOR_PIXEL_INK);
+      }
+
+      if (row_y + FONTHEIGHT <= PIXEL_FOOTER_Y)
+      {
+        u16 fg = is_focused ? COLOR_PIXEL_FOCUS_FG : COLOR_PIXEL_INK;
+        if (option_language == 0)
+          print_string(line_buffer, MENU_LIST_POS_X - 4, row_y, fg, BG_NO_FILL);
+        else
+          print_string_gbk(line_buffer, MENU_LIST_POS_X - 4, row_y, fg, BG_NO_FILL);
+      }
     }
 
-	if (option_language == 0)
-		print_string(MSG[current_option->help_string], 30, 258, COLOR_HELP_TEXT, BG_NO_FILL);
-	else
-		print_string_gbk(MSG[current_option->help_string], 30, 258, COLOR_HELP_TEXT, BG_NO_FILL);
+    draw_pixel_footer(FOOTER_MODE_MENU, "");
 
     // PSP controller - hold
     if (get_pad_input(PSP_CTRL_HOLD) != 0)
-      print_string(FONT_KEY_ICON, 6, 258, COLOR15_YELLOW, BG_NO_FILL);
+      print_string(FONT_KEY_ICON, 462, PIXEL_FOOTER_Y + 6, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 
     __draw_volume_status(1);
     flip_screen(1);
