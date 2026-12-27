@@ -3230,8 +3230,22 @@ void init_video(int devkit_version)
   load_volume_icon(devkit_version);
 }
 
+#define GBA_TEXTURE_WRITEBACK_BYTES (GBA_LINE_SIZE * GBA_SCREEN_HEIGHT * sizeof(u16))
+
+static int gu_pending_sync = 0;
+
+static inline void video_gu_sync_if_pending(void)
+{
+  if (gu_pending_sync)
+  {
+    sceGuSync(0, GU_SYNC_FINISH);
+    gu_pending_sync = 0;
+  }
+}
+
 void video_term(void)
 {
+  video_gu_sync_if_pending();
   sceGuDisplay(GU_FALSE);
   sceGuTerm();
 }
@@ -3246,6 +3260,7 @@ void flip_screen(u32 vsync)
 
 void flip_screen_cpu(u32 vsync)
 {
+  video_gu_sync_if_pending();
   if (vsync != 0) sceDisplayWaitVblankStart();
 
   sceKernelDcacheWritebackAll();
@@ -3322,14 +3337,15 @@ static void generate_display_list(float mag)
 
 static void bitbilt_gu(void)
 {
-  sceKernelDcacheWritebackAll();
+  video_gu_sync_if_pending();
+  sceKernelDcacheWritebackRange(screen_texture, GBA_TEXTURE_WRITEBACK_BYTES);
 
   sceGuStart(GU_DIRECT, display_list);
 
   sceGuCallList(display_list_0);
 
   sceGuFinish();
-  sceGuSync(0, GU_SYNC_FINISH);
+  gu_pending_sync = 1;
 }
 
 
@@ -3341,7 +3357,8 @@ static void bitbilt_sw(void)
   u16 *vptr, *vptr0;
   u16 *d, *d0;
 
-  sceKernelDcacheWritebackAll();
+  video_gu_sync_if_pending();
+  sceKernelDcacheWritebackRange(screen_texture, GBA_TEXTURE_WRITEBACK_BYTES);
 
   sceGuStart(GU_DIRECT, display_list);
 
@@ -3390,6 +3407,7 @@ void video_resolution_large(void)
 
 void video_resolution_small(void)
 {
+  video_gu_sync_if_pending();
   set_gba_resolution();
 
   sceGuStart(GU_DIRECT, display_list);
@@ -3449,6 +3467,7 @@ static void set_gba_resolution(void)
 
 void clear_screen(u32 color)
 {
+  video_gu_sync_if_pending();
   sceGuStart(GU_DIRECT, display_list);
 
   sceGuClearColor(color);
@@ -3549,6 +3568,7 @@ void draw_box_line(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
 {
   VertexLineCol16 *vertices;
 
+  video_gu_sync_if_pending();
   sceGuStart(GU_DIRECT, display_list);
 
   sceGuDisable(GU_TEXTURE_2D);
@@ -3592,6 +3612,7 @@ void draw_box_fill(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
 {
   VertexLineCol16 *vertices;
 
+  video_gu_sync_if_pending();
   sceGuStart(GU_DIRECT, display_list);
 
   sceGuDisable(GU_TEXTURE_2D);
@@ -3631,6 +3652,7 @@ void draw_box_alpha(u16 x1, u16 y1, u16 x2, u16 y2, u32 color)
 {
   VertexLineCol32 *vertices;
 
+  video_gu_sync_if_pending();
   sceGuStart(GU_DIRECT, display_list);
 
   sceGuDisable(GU_TEXTURE_2D);
@@ -3672,6 +3694,7 @@ void draw_hline(u16 sx, u16 ex, u16 y, u16 color)
 {
   VertexLineCol16 *vertices;
 
+  video_gu_sync_if_pending();
   sceGuStart(GU_DIRECT, display_list);
 
   sceGuDisable(GU_TEXTURE_2D);
@@ -3703,6 +3726,7 @@ void draw_vline(u16 x, u16 sy, u16 ey, u16 color)
 {
   VertexLineCol16 *vertices;
 
+  video_gu_sync_if_pending();
   sceGuStart(GU_DIRECT, display_list);
 
   sceGuDisable(GU_TEXTURE_2D);
@@ -3877,6 +3901,7 @@ static void draw_volume(int volume)
 {
   Vertex *vertices, *vertices_tmp;
 
+  video_gu_sync_if_pending();
   sceKernelDcacheWritebackAll();
 
   sceGuStart(GU_DIRECT, display_list);
