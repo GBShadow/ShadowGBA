@@ -514,7 +514,10 @@ static void synchronize(void)
 {
   static s32 fps = 60;
   static s32 frames_drawn = 60;
+  static SpeedPacerState turbo_pacer = {0, 0};
+  static int turbo_muted_audio = 0;
 
+  int turbo_active = (!synchronize_flag && speed_ctrl_is_turbo_allowed(adhoc_link_is_connected()));
   u32 used_frameskip_type  = option_frameskip_type;
   u32 used_frameskip_value = option_frameskip_value;
 
@@ -522,7 +525,7 @@ static void synchronize(void)
 
   if (frames == 60)
   {
-    fps = 3600 / vblank_count;
+    fps = speed_ctrl_calc_fps(vblank_count, fps);
     frames_drawn = 60 - interval_skipped_frames;
 
     vblank_count = 0;
@@ -542,38 +545,63 @@ static void synchronize(void)
       print_string_gbk(MSG[MSG_GBA_SLEEP_MODE], X_POS_CENTER, 130, COLOR15_WHITE, BG_NO_FILL);
     }
 
-    // PSP controller - hold
-    if (get_pad_input(PSP_CTRL_HOLD) != 0)
+    // PSP controller - hold (skip redundant poll during turbo)
+    if (!turbo_active && get_pad_input(PSP_CTRL_HOLD) != 0)
       print_string(FONT_KEY_ICON, 6, 258, COLOR15_YELLOW, BG_NO_FILL);
 
     // fps
     if (psp_fps_debug != 0)
     {
-      char print_buffer[16];
-      sprintf(print_buffer, "%02d(%02d)", fps, frames_drawn);
-//    sprintf(print_buffer, "%02d(%02d)", fps % 100, frames_drawn);
+      char print_buffer[24];
+      if (turbo_active)
+        sprintf(print_buffer, "%02d(%02d)%s", (int)fps, (int)frames_drawn, speed_ctrl_hud_tag(option_turbo_speed));
+      else
+        sprintf(print_buffer, "%02d(%02d)", (int)fps, (int)frames_drawn);
       print_string(print_buffer, 0, 0, COLOR15_WHITE, COLOR15_BLACK);
     }
   }
 
-  if (!synchronize_flag)
+  if (turbo_active)
   {
+    if (option_turbo_mute && !turbo_muted_audio)
+    {
+      sound_pause = 1;
+      turbo_muted_audio = 1;
+    }
     if (psp_fps_debug != 0)
-	{
-		if (option_language == 0)
-			print_string(MSG[MSG_TURBO], 0, 12, COLOR15_WHITE, COLOR15_BLACK);
-		else
-			print_string_gbk(MSG[MSG_TURBO], 0, 12, COLOR15_WHITE, COLOR15_BLACK);
-	}
-	else
-	{
-		if (option_language == 0)
-		print_string(MSG[MSG_TURBO], 0, 0, COLOR15_WHITE, COLOR15_BLACK);
-		else
-		print_string_gbk(MSG[MSG_TURBO], 0, 0, COLOR15_WHITE, COLOR15_BLACK);
-	}
+    {
+      if (option_language == 0)
+        print_string(MSG[MSG_TURBO], 0, 12, COLOR15_WHITE, COLOR15_BLACK);
+      else
+        print_string_gbk(MSG[MSG_TURBO], 0, 12, COLOR15_WHITE, COLOR15_BLACK);
+    }
+    else
+    {
+      if (option_language == 0)
+        print_string(MSG[MSG_TURBO], 0, 0, COLOR15_WHITE, COLOR15_BLACK);
+      else
+        print_string_gbk(MSG[MSG_TURBO], 0, 0, COLOR15_WHITE, COLOR15_BLACK);
+    }
     used_frameskip_type = FRAMESKIP_MANUAL;
-    used_frameskip_value = 4;
+    used_frameskip_value = speed_ctrl_clamp_frameskip(option_turbo_frameskip);
+    if (option_turbo_speed != TURBO_SPEED_MAX)
+    {
+      u64 tick = 0;
+      u32 now_us, wait_us = 0;
+      sceRtcGetCurrentTick(&tick);
+      now_us = (u32)(tick & 0xFFFFFFFFu);
+      if (speed_ctrl_should_wait(&turbo_pacer, now_us, option_turbo_speed, &wait_us) && wait_us > 0u)
+        sceKernelDelayThread(wait_us);
+    }
+  }
+  else
+  {
+    turbo_pacer.initialized = 0;
+    if (turbo_muted_audio)
+    {
+      sound_pause = 0;
+      turbo_muted_audio = 0;
+    }
   }
 
   skip_next_frame = 0;

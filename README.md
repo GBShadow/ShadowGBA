@@ -16,10 +16,10 @@
 
 ## Sobre o Projeto
 
-**ShadowGBA** é um fork privado em desenvolvimento baseado no **TempGBA4PSP-mod** (`TempGBA4PSP-26731020` com melhorias do `gpSP kai` e `TempGBA-mod-dstwo-26750220`). O objetivo é manter a base consolidada de emulação para PSP e evoluir a experiência visual e a usabilidade com foco em legibilidade na tela nativa de `480×272`.
+**ShadowGBA** é um fork em desenvolvimento baseado no **TempGBA4PSP-mod** (`TempGBA4PSP-26731020` com melhorias do `gpSP kai` e `TempGBA-mod-dstwo-26750220`). O objetivo é manter a base consolidada de emulação para PSP e evoluir a experiência visual, a performance e a usabilidade com foco em legibilidade na tela nativa de `480×272`.
 
 ### Status Atual
-- Fork criado com histórico completo do upstream (`upstream` → `phoe-nix/TempGBA4PSP-mod`), mantido **privado** com branch principal `main`.
+- Fork criado com histórico completo do upstream (`upstream` → `phoe-nix/TempGBA4PSP-mod`), com branch principal `main`.
 - Build moderno em Docker (`pspdev/pspdev:latest`, GCC 15.2.0) via `scripts/build-psp.ps1` e testes em **PPSSPP 2.0.2** via `scripts/run-ppsspp.ps1`.
 - **Features já implementadas e mescladas em `main`:**
   - **`pixel-gba-ui`** — tema **Pixel GBA**, artes `ICON0`/`PIC0`/`PIC1` empacotadas no `EBOOT.PBP`, Game Library em 2 colunas e badges `DIR`/`GBA`.
@@ -34,8 +34,9 @@
   - **`rom-patching`** (PR #8) — soft-patching automático em RAM (`patches/<rom>.bps|.ups|.ips` ou arquivo irmão) com validação CRC32 sem alterar a ROM original.
   - **`rewind`** (PR #9) — rewind opcional em RAM (`Off` / `1s` / `2s`, pool fixo `2 MB` com compressão `zlib`), `Rewind step`, atalho `L + Select` e bloqueio automático em Ad-Hoc.
   - **`hle-bios`** (PR #10) — HLE BIOS clean-room (GBATEK) com fallback `Auto → HLE` quando `gba_bios.bin` está ausente/truncada e seletor `BIOS mode: Auto / External / HLE`.
+  - **`emulation-speed`** (PR #12) — submenu **`Speed & Audio`** com Turbo `Max / 1.5× / 2× / 3×`, `Turbo skip` (`2..9`), `Turbo mute` (auto-mute no fast-forward), guarda Ad-Hoc, **`Emu sound: On / Off`** (libera o canal `sceAudioSRC` para plugins de música do PSP como `music.prx`/`mp3play`) e **`Emu volume: 0..10`** ao vivo.
 - **CI/CD & Download:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP`, empacota a pasta pronta para PSP em **`ShadowGBA-PSP.zip`** (`EBOOT.PBP`, `dir.ini`, `roms/gba/covers`, `patches`, `save`, `state`, `cfg`, `snap`, `cheat`, sem BIOS/ROMs) e publica automaticamente na release **[`nightly`](https://github.com/GBShadow/ShadowGBA/releases/tag/nightly)** a cada push em `main`.
-- **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em 2× PPSSPP e hardware real PSP (coletando `adhoc_debug.log`).
+- **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em hardware real PSP ↔ PSP e jogos reais (coletando `adhoc_debug.log`).
 
 ---
 

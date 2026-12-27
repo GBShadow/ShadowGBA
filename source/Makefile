@@ -28,6 +28,7 @@ COMMON_FILE = \
  solar.h rom_patch.h \
  rewind.h \
  hle_bios.h \
+ speed_ctrl.h \
  ku_bridge.h exception.h ch_print.h
 
 MAINOBJS = \
@@ -36,6 +37,7 @@ MAINOBJS = \
  solar.o rom_patch.o \
  rewind.o \
  hle_bios.o \
+ speed_ctrl.o \
  mips_stub.o \
  ku_bridge.o exception.o cheats.o ch_print.o
 

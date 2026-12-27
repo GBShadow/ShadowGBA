@@ -178,5 +178,6 @@ typedef u32 FIXED08_24;
 #include "rom_patch.h"
 #include "rewind.h"
 #include "hle_bios.h"
+#include "speed_ctrl.h"
 
 #endif /* COMMON_H */

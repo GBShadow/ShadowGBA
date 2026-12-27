@@ -1315,6 +1315,14 @@ u32 menu(void)
     MSG[MSG_AUTO]
   };
 
+  const char *turbo_speed_options[] =
+  {
+    "Max",
+    "1.5x",
+    "2x",
+    "3x"
+  };
+
   const char *bios_mode_options[] =
   {
     "Auto",
@@ -1422,6 +1430,9 @@ u32 menu(void)
   auto void menu_link_log_changed(void);
   auto void menu_link_clear_log(void);
   auto void submenu_link(void);
+  auto void menu_sound_volume_changed(void);
+  auto void menu_turbo_skip_changed(void);
+  auto void submenu_speed(void);
 
   auto void menu_default(void);
   auto void menu_load_cheat_file(void);
@@ -1684,6 +1695,23 @@ u32 menu(void)
     print_string("No rewind snapshot", 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
     flip_screen_cpu(1);
     sceKernelDelayThread(700000);
+  }
+
+  void menu_sound_volume_changed(void)
+  {
+    set_sound_volume();
+  }
+
+  void menu_turbo_skip_changed(void)
+  {
+    option_turbo_frameskip = speed_ctrl_clamp_frameskip(option_turbo_frameskip);
+  }
+
+  void submenu_speed(void)
+  {
+    draw_pixel_topbar("Speed & Audio");
+    print_string("Emu Sound Off releases audio for PSP music plugins",
+                 12, 232, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
 
   void menu_solar_changed(void)
@@ -2207,6 +2235,18 @@ u32 menu(void)
 
   MAKE_MENU(link, submenu_link, NULL);
 
+  MenuOptionType speed_options[] =
+  {
+    STRING_SELECTION_OPTION(NULL, "Turbo speed: %s", turbo_speed_options, &option_turbo_speed, 4, MSG_OPTION_MENU_HELP_9, 0),
+    NUMERIC_SELECTION_ACTION_OPTION(menu_turbo_skip_changed, NULL, "Turbo skip: %d", &option_turbo_frameskip, 10, MSG_OPTION_MENU_HELP_9, 1),
+    STRING_SELECTION_OPTION(NULL, "Turbo mute: %s", on_off_options, &option_turbo_mute, 2, MSG_OPTION_MENU_HELP_9, 2),
+    STRING_SELECTION_OPTION(NULL, "Emu sound: %s", on_off_options, &option_sound_enabled, 2, MSG_OPTION_MENU_HELP_6, 4),
+    STRING_SELECTION_ACTION_OPTION(menu_sound_volume_changed, NULL, "Emu volume: %s", sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 5),
+    ACTION_SUBMENU_OPTION(NULL, menu_init, "Back", MSG_OPTION_MENU_HELP_11, 7)
+  };
+
+  MAKE_MENU(speed, submenu_speed, NULL);
+
   MenuOptionType main_options[] =
   {
     ACTION_OPTION(menu_exit, NULL, MSG[MSG_MAIN_MENU_9], MSG_MAIN_MENU_HELP_9, 0),
@@ -2236,6 +2276,8 @@ u32 menu(void)
     ACTION_OPTION(menu_load_file, NULL, MSG[MSG_MAIN_MENU_7], MSG_MAIN_MENU_HELP_7, 13),
 
     ACTION_OPTION(menu_reset, NULL, MSG[MSG_MAIN_MENU_8], MSG_MAIN_MENU_HELP_8, 14),
+
+    SUBMENU_OPTION(&speed_menu, "Speed & Audio", MSG_OPTION_MENU_HELP_6, 15),
 
     ACTION_OPTION(menu_suspend, NULL, MSG[MSG_MAIN_MENU_10], MSG_MAIN_MENU_HELP_10, 16),
 
