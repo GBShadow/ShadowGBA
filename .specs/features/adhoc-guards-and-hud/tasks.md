@@ -7,7 +7,7 @@ Implement these tasks with the `spec-driven` skill: **activate it by name and fo
 ---
 
 **Design**: `.specs/features/adhoc-guards-and-hud/design.md`
-**Status**: In Progress
+**Status**: Done
 
 ---
 
@@ -126,7 +126,7 @@ T1 → T2 → T3 → T4 → T5
 **Requirement**: LKG-01, LKG-02, LKG-03, LKG-04, LKG-05, LKG-06, LKG-07, LKG-08, LKG-09, LKG-10
 
 **Done when**:
-- [ ] `validate_state.py adhoc-guards-and-hud` retorna `0 error(s)`
+- [x] `validate_state.py adhoc-guards-and-hud` retorna `0 error(s)`
 
 **Tests**: none
 **Gate**: full

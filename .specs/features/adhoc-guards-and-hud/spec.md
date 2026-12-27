@@ -92,16 +92,16 @@ Durante sessões multiplayer Ad-Hoc, `rewind_tick()` e `menu_rewind_step()` aind
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| LKG-01 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Implementing |
-| LKG-02 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Implementing |
-| LKG-03 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Implementing |
-| LKG-04 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Implementing |
-| LKG-05 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Implementing |
-| LKG-06 | P1: Indicador Visual `[LINK ON]` | Tasks | Implementing |
-| LKG-07 | P1: Indicador Visual `[LINK ON]` | Tasks | Implementing |
-| LKG-08 | P1: Indicador Visual `[LINK ON]` | Tasks | Implementing |
-| LKG-09 | P2: Heap e `-O3` Hot-Paths | Tasks | Implementing |
-| LKG-10 | P2: Heap e `-O3` Hot-Paths | Tasks | Implementing |
+| LKG-01 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Verified |
+| LKG-02 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Verified |
+| LKG-03 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Verified |
+| LKG-04 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Verified |
+| LKG-05 | P1: Bloqueio Rewind/FF em Ad-Hoc | Tasks | Verified |
+| LKG-06 | P1: Indicador Visual `[LINK ON]` | Tasks | Verified |
+| LKG-07 | P1: Indicador Visual `[LINK ON]` | Tasks | Verified |
+| LKG-08 | P1: Indicador Visual `[LINK ON]` | Tasks | Verified |
+| LKG-09 | P2: Heap e `-O3` Hot-Paths | Tasks | Verified |
+| LKG-10 | P2: Heap e `-O3` Hot-Paths | Tasks | Verified |
 
 **Coverage:** 10 total, 10 mapped to tasks, 0 unmapped
 
