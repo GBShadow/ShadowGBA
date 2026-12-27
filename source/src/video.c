@@ -3258,16 +3258,14 @@ static void *psp_vram_addr(void *frame, u32 x, u32 y)
 }
 
 
-static void generate_display_list(float mag)
+static void generate_display_list_wh(u32 dw, u32 dh)
 {
-  u32 i, dx, dy, dw, dh;
+  u32 i;
+  s32 dx, dy;
   Vertex *vertices, *vertices_tmp;
 
-  dw = GBA_SCREEN_WIDTH  * mag;
-  dh = GBA_SCREEN_HEIGHT * mag;
-
-  dx = (PSP_SCREEN_WIDTH  - dw) >> 1;
-  dy = (PSP_SCREEN_HEIGHT - dh) >> 1;
+  dx = ((s32)PSP_SCREEN_WIDTH  - (s32)dw) >> 1;
+  dy = ((s32)PSP_SCREEN_HEIGHT - (s32)dh) >> 1;
 
   sceGuStart(GU_CALL, display_list_0);
 
@@ -3285,12 +3283,12 @@ static void generate_display_list(float mag)
     {
       vertices_tmp[0].u = i;
       vertices_tmp[0].v = 0;
-      vertices_tmp[0].x = dx + (i * mag);
+      vertices_tmp[0].x = dx + ((i * dw) / GBA_SCREEN_WIDTH);
       vertices_tmp[0].y = dy;
 
       vertices_tmp[1].u = i + SLICE;
       vertices_tmp[1].v = GBA_SCREEN_HEIGHT;
-      vertices_tmp[1].x = dx + ((i + SLICE) * mag);
+      vertices_tmp[1].x = dx + (((i + SLICE) * dw) / GBA_SCREEN_WIDTH);
       vertices_tmp[1].y = dy + dh;
 
       vertices_tmp += 2;
@@ -3300,7 +3298,7 @@ static void generate_display_list(float mag)
     {
       vertices_tmp[0].u = i;
       vertices_tmp[0].v = 0;
-      vertices_tmp[0].x = dx + (i * mag);
+      vertices_tmp[0].x = dx + ((i * dw) / GBA_SCREEN_WIDTH);
       vertices_tmp[0].y = dy;
 
       vertices_tmp[1].u = GBA_SCREEN_WIDTH;
@@ -3313,6 +3311,13 @@ static void generate_display_list(float mag)
   }
 
   sceGuFinish();
+}
+
+static void generate_display_list(float mag)
+{
+  u32 dw = (u32)(GBA_SCREEN_WIDTH  * mag);
+  u32 dh = (u32)(GBA_SCREEN_HEIGHT * mag);
+  generate_display_list_wh(dw, dh);
 }
 
 static void bitbilt_gu(void)
@@ -3400,15 +3405,17 @@ void video_resolution_small(void)
 
 static void set_gba_resolution(void)
 {
+  clear_screen(COLOR32_BLACK);
+
   switch (option_screen_scale)
   {
     case SCALED_NONE:
-      generate_display_list(1.0);
+      generate_display_list_wh(GBA_SCREEN_WIDTH, GBA_SCREEN_HEIGHT);
       update_screen = bitbilt_gu;
       break;
 
     case SCALED_X15_GU:
-      generate_display_list(1.5);
+      generate_display_list_wh(360, 240);
       update_screen = bitbilt_gu;
       break;
 
@@ -3418,6 +3425,22 @@ static void set_gba_resolution(void)
 
     case SCALED_USER:
       generate_display_list(option_screen_mag / 100.0);
+      update_screen = bitbilt_gu;
+      break;
+
+    case SCALED_FIT_GU:
+      generate_display_list_wh(408, PSP_SCREEN_HEIGHT);
+      update_screen = bitbilt_gu;
+      break;
+
+    case SCALED_FULL_16_9:
+      generate_display_list_wh(PSP_SCREEN_WIDTH, PSP_SCREEN_HEIGHT);
+      update_screen = bitbilt_gu;
+      break;
+
+    default:
+      option_screen_scale = SCALED_X15_GU;
+      generate_display_list_wh(360, 240);
       update_screen = bitbilt_gu;
       break;
   }
