@@ -41,6 +41,19 @@
    - Link com `-lpspwlan -lpspnet_adhoc -lpspnet_adhocctl -lpspnet_adhocmatching -lpsputility` em `source/Makefile:59`.
    - `PSP_BUILD_EXIT=0` → `source/EBOOT.PBP` gerado (`TempGBA.prx`: 5,583,952 bytes).
 
-## Pending Runtime Hardware / Dual-PPSSPP Verification
+## Dual-PPSSPP 2.0.2 Live Test (PRO Built-in Ad-Hoc Server `127.0.0.1`)
 
-Testes ao vivo em **2 instâncias do PPSSPP 2.0.2** e em **PSP físico** (especialmente monitoramento de `PSP_HEAP_SIZE_KB(-800)` em `source/src/main.c:32` via `adhoc_debug.log`) ficam pendentes de execução manual seguindo `.specs/features/adhoc-link/ppsspp-test.md`.
+Executado em 2 instâncias isoladas do `PPSSPP v2.0.2` (`ShadowHost` MAC `02:53:47:42:41:01` + `ShadowJoin` MAC `00:02:02:02:02:02`) usando exatamente `source/src/adhoc_log.c`, `source/src/adhoc_link.c` e `source/src/adhoc_psp.c`:
+
+- **4 bugs reais descobertos e corrigidos durante o teste:**
+  1. `sceNetGetLocalEtherAddr` retornava `0x80410180` no PPSSPP 2.0.2 → corrigido em `adhoc_psp.c` usando `sceWlanGetEtherAddr()` primeiro (com fallback).
+  2. `sceNetAdhocctlJoin` retornava `0x80410B10` (`BUSY`) logo após `Scan` → corrigido respeitando `ADHOC_CTL_SCANNING`, limitando `Scan` a ~1×/s e tentando novamente em `0x80410B10`.
+  3. `PKT_HELLO` era enviado apenas uma vez em `JOIN` → corrigido em `adhoc_link.c` com retry a cada `300 ms` em `LINK_JOINING`.
+  4. `sceNetAdhocPdpRecv()` retorna `0` em **sucesso** (gravando bytes em `*dataLength`), e a condição `|| ret == 0` descartava todos os pacotes recebidos → corrigido em `adhoc_psp.c`.
+- **Evidência final (`adhoc_debug.log` nas duas instâncias):**
+  - Host: `peer found MAC=00:02:02:02:02:02 nick=ShadowJoin` → `HOST -> CONN (peer_hello)` → `MULTI OK m0=0xAAAA m1=0x0000 siocnt=0x600C` (ID=0, IRQ=1) → `PROBE PASS tx=3 rx=3 rtt=17ms`.
+  - Join: `found room=SHADOW01 ch=11` → `peer found MAC=02:53:47:42:41:01 nick=ShadowHost` → `JOIN -> CONN (hello_ack)` → `MULTI OK m0=0xAAAA m1=0x0000 siocnt=0x001C` (ID=1) → `PING`/`PONG` → `peer requested disconnect` → `IDLE`.
+
+## Pending Physical PSP Hardware Verification
+
+O teste em **hardware real PSP ↔ PSP** (principalmente `PSP_HEAP_SIZE_KB(-800)` em `source/src/main.c:32` e jogos reais como *Pokémon* / *Mario Kart*) permanece aberto em `DEB-TEC-001`.

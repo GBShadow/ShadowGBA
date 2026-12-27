@@ -421,6 +421,13 @@ void adhoc_link_ctx_poll(AdhocLinkContext *ctx)
       if (pr > 0 && !ctx->is_host && ctx->state == LINK_SCANNING)
       {
         set_state(ctx, LINK_JOINING, "peer_found");
+        ctx->last_tx_ms = now;
+        (void)send_packet(ctx, PKT_HELLO, 0u, 0u, 0u);
+      }
+      else if (pr > 0 && !ctx->is_host && ctx->state == LINK_JOINING &&
+               (now - ctx->last_tx_ms >= 300u))
+      {
+        ctx->last_tx_ms = now;
         (void)send_packet(ctx, PKT_HELLO, 0u, 0u, 0u);
       }
     }
