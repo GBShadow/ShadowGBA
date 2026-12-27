@@ -344,6 +344,11 @@ u32 update_input(void)
           return 0;
 
         case BUTTON_ID_FASTFORWARD:
+          if (adhoc_link_is_connected())
+          {
+            synchronize_flag = 1;
+            return 0;
+          }
           synchronize_flag ^= 1;
           return 0;
 
