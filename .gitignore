@@ -37,5 +37,6 @@ gba_bios.bin
 *.7z
 source/roms/
 source/GBA/
+source/covers/
 source/dir.ini
 source/tempgba.cfg
