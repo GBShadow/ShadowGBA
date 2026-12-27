@@ -1,5 +1,5 @@
 export interface ProviderConfig {
-  id: 'screenscraper' | 'thegamesdb';
+  id: 'screenscraper' | 'thegamesdb' | 'libretro';
   label: string;
   configured: boolean;
   hasAccount?: boolean;
@@ -31,9 +31,10 @@ export class ScraperStore {
   region = $state<'us' | 'eu' | 'jp' | 'br'>('us');
   overwrite = $state(false);
   exportXml = $state(true);
-  selectedSources = $state<Record<'screenscraper' | 'thegamesdb', boolean>>({
+  selectedSources = $state<Record<'screenscraper' | 'thegamesdb' | 'libretro', boolean>>({
     screenscraper: true,
-    thegamesdb: true
+    thegamesdb: true,
+    libretro: true
   });
   providers = $state<ProviderConfig[]>([]);
   items = $state<RomItem[]>([]);
@@ -55,7 +56,7 @@ export class ScraperStore {
   );
 
   activeSources = $derived(
-    (Object.keys(this.selectedSources) as Array<'screenscraper' | 'thegamesdb'>).filter(
+    (Object.keys(this.selectedSources) as Array<'screenscraper' | 'thegamesdb' | 'libretro'>).filter(
       (k) => this.selectedSources[k]
     )
   );
@@ -117,7 +118,7 @@ export class ScraperStore {
       return;
     }
     if (this.activeSources.length === 0) {
-      this.errorMsg = 'Selecione pelo menos uma fonte (ScreenScraper ou TheGamesDB).';
+      this.errorMsg = 'Selecione pelo menos uma fonte.';
       return;
     }
     const res = await fetch('/api/scrape', {

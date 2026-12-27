@@ -20,6 +20,7 @@ import {
 import { fetchWithRetry } from '../server/providers/base.js';
 import { ScreenScraperProvider } from '../server/providers/screenscraper.js';
 import { TheGamesDbProvider } from '../server/providers/thegamesdb.js';
+import { LibretroThumbnailsProvider, sanitizeLibretroName } from '../server/providers/libretro.js';
 import { runScrapeBatch } from '../server/runner.js';
 
 function makeTinyPng(w: number, h: number): Buffer {
@@ -333,4 +334,38 @@ test('runner fetches missing cover and blank metadata fields from fallback provi
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+test('libretro provider sanitizes reserved chars and falls back across region tags', async () => {
+  assert.equal(sanitizeLibretroName('Tom & Jerry: Infurnal Escape (USA)'), 'Tom _ Jerry_ Infurnal Escape (USA)');
+  const tinyPng = makeTinyPng(64, 64);
+  const seenUrls: string[] = [];
+  const provider = new LibretroThumbnailsProvider();
+  const res = await provider.lookup(
+    {
+      filename: 'Pokemon - Emerald Version (BR).gba',
+      basename: 'Pokemon - Emerald Version (BR)',
+      fullPath: '/tmp/x.gba',
+      size: 16,
+      crc32: '00000000',
+      cleanName: 'Pokemon - Emerald Version',
+      hasCover: false,
+      hasMetadata: false
+    },
+    {
+      region: 'us',
+      retryDelayMs: 5,
+      fetchImpl: async (input) => {
+        const u = String(input);
+        seenUrls.push(u);
+        if (u.includes('USA%2C%20Europe')) {
+          return new Response(new Uint8Array(tinyPng), { status: 200, headers: { 'Content-Type': 'image/png' } });
+        }
+        return new Response('missing', { status: 404 });
+      }
+    }
+  );
+  assert.ok(res && res.coverBuffer && res.coverBuffer.length > 0);
+  assert.equal(res.provider, 'libretro');
+  assert.ok(seenUrls.length >= 2);
 });

@@ -7,6 +7,7 @@ import { loadCredentials, summarizeCredentials, type ScraperCredentials } from '
 import type { ProviderId, RegionCode, ScraperProvider } from './providers/base.js';
 import { ScreenScraperProvider } from './providers/screenscraper.js';
 import { TheGamesDbProvider } from './providers/thegamesdb.js';
+import { LibretroThumbnailsProvider } from './providers/libretro.js';
 import { runScrapeBatch, type ScrapeSummary } from './runner.js';
 import { scanRomDirectory } from './scanner.js';
 
@@ -70,8 +71,11 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
 
   const makeProvider =
     opts.providerFactory ??
-    ((id: ProviderId, c: ScraperCredentials) =>
-      id === 'screenscraper' ? new ScreenScraperProvider(c) : new TheGamesDbProvider(c));
+    ((id: ProviderId, c: ScraperCredentials) => {
+      if (id === 'screenscraper') return new ScreenScraperProvider(c);
+      if (id === 'thegamesdb') return new TheGamesDbProvider(c);
+      return new LibretroThumbnailsProvider();
+    });
 
   let currentSummary: ScrapeSummary = {
     running: false,
@@ -106,6 +110,12 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
               label: 'TheGamesDB',
               configured: credStatus.thegamesdb,
               hint: 'THEGAMESDB_API_KEY'
+            },
+            {
+              id: 'libretro',
+              label: 'Libretro Thumbnails',
+              configured: true,
+              hint: 'Sem conta / zero-config (capas No-Intro, sem metadados de texto)'
             }
           ]
         });
@@ -153,9 +163,9 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
           return;
         }
 
-        const rawSources = Array.isArray(body.sources) ? body.sources : ['screenscraper', 'thegamesdb'];
+        const rawSources = Array.isArray(body.sources) ? body.sources : ['screenscraper', 'thegamesdb', 'libretro'];
         const sourceIds = rawSources.filter(
-          (s): s is ProviderId => s === 'screenscraper' || s === 'thegamesdb'
+          (s): s is ProviderId => s === 'screenscraper' || s === 'thegamesdb' || s === 'libretro'
         );
         if (sourceIds.length === 0) {
           sendJson(res, 400, { error: 'Selecione ao menos uma fonte.' });

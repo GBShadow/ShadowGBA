@@ -6,17 +6,18 @@ Aplicação companheira multiplataforma (**Windows, Linux e macOS**) para escane
 - **Node.js 18+** (sem Python, sem compilação C++ nativa).
 
 ## Como usar (pacote `ShadowGBA-PSP.zip`)
-1. Copie `.env.example` para `.env.local` e preencha suas credenciais gratuitas:
+1. **Sem chave (zero-config):** **Libretro Thumbnails** já vem habilitado e baixa capas oficiais No-Intro diretamente (sem metadados de texto).
+2. *(Opcional, para metadados completos)* Copie `.env.example` para `.env.local` e preencha suas credenciais gratuitas:
    - **ScreenScraper:** `SCREENSCRAPER_DEV_ID`, `SCREENSCRAPER_DEV_PASS`, `SCREENSCRAPER_USER`, `SCREENSCRAPER_PASS`
    - **TheGamesDB:** `THEGAMESDB_API_KEY`
-2. Execute:
+3. Execute:
    - **Windows:** `start-scraper.bat`
    - **Linux / macOS:** `sh start-scraper.sh`
-3. A interface web **Pixel GBA** abre em `http://127.0.0.1:4321`.
+4. A interface web **Pixel GBA** abre em `http://127.0.0.1:4321`.
 
 ## Modo CLI (opcional)
 ```bash
-node dist-server/server/cli.js --dir /caminho/para/roms/gba --sources screenscraper,thegamesdb --region us --export-xml
+node dist-server/server/cli.js --dir /caminho/para/roms/gba --sources screenscraper,thegamesdb,libretro --region us --export-xml
 ```
 
 ## Desenvolvimento (repositório)
