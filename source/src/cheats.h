@@ -21,7 +21,8 @@
 #ifndef CHEATS_H
 #define CHEATS_H
 
-#define CHEAT_NAME_LENGTH (25)//(24*5)
+#define CHEAT_NAME_LENGTH (64)
+#define MAX_CHEAT_LINES (128)
 #define MAX_CHEATS_PAGE 4
 #define MAX_CHEATS (MAX_CHEATS_PAGE * 10)
 
@@ -38,17 +39,17 @@ typedef struct
 {
   char cheat_name[CHEAT_NAME_LENGTH];
   u32 cheat_active;
-  u32 cheat_codes[256];
+  u32 cheat_codes[MAX_CHEAT_LINES * 2];
   u32 num_cheat_lines;
   CHEAT_VARIANT_ENUM cheat_variant;
 } CHEAT_TYPE;
 
-// ƒOƒ[ƒoƒ‹•Ï”éŒ¾
+// ã‚°ãƒ­ãƒ¼ãƒãƒ«å¤‰æ•°å®£è¨€
 
 extern CHEAT_TYPE cheats[MAX_CHEATS];
 extern u32 num_cheats;
 
-// ŠÖ”éŒ¾
+// é–¢æ•°å®£è¨€
 
 void process_cheats(void);
 void add_cheats(char *cheats_filename);

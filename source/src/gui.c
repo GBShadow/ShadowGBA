@@ -1154,7 +1154,7 @@ u32 menu(void)
 
   char line_buffer[80];
 
-  char cheat_format_str[MAX_CHEATS][25*4];// gpsp kai 41*4
+  char cheat_format_str[MAX_CHEATS][128];// expanded for CHEAT_NAME_LENGTH=64
 
   MenuType *current_menu;
   MenuOptionType *current_option;
