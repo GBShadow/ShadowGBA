@@ -29,6 +29,10 @@
 // #define SOUND_FREQUENCY (44100)
 
 extern u32 sound_pause;
+extern u32 option_sound_enabled;
+extern u32 option_turbo_speed;
+extern u32 option_turbo_frameskip;
+extern u32 option_turbo_mute;
 
 extern u32 gbc_sound_update;
 void update_gbc_sound(u32 cpu_ticks);

@@ -25,6 +25,10 @@
 #define RING_BUFFER_SIZE  (65536)
 
 u32 sound_pause = 0;
+u32 option_sound_enabled = 1;                  /* 0=Off (release sceAudioSRC), 1=On */
+u32 option_turbo_speed = TURBO_SPEED_MAX;      /* 0=Max, 1=1.5x, 2=2x, 3=3x */
+u32 option_turbo_frameskip = TURBO_SKIP_DEFAULT; /* 2..9 */
+u32 option_turbo_mute = 1;                     /* 0=Off, 1=On */
 
 u32 gbc_sound_update = 0;
 
@@ -990,6 +994,7 @@ static int sound_update_thread(SceSize args, void *argp)
 {
   u32 buf_idx = 0;
   int output_volume = PSP_AUDIO_VOLUME_MAX;
+  int channel_held = 1;
 
   while (sound_active != 0)
   {
@@ -1000,6 +1005,32 @@ static int sound_update_thread(SceSize args, void *argp)
         sceKernelDelayThread(500 * 1000);
       }
       while (sleep_flag != 0);
+    }
+
+    if (!option_sound_enabled)
+    {
+      if (channel_held)
+      {
+        sceKernelWaitSema(sound_sema, 1, 0);
+        psp_sound_release();
+        sceKernelSignalSema(sound_sema, 1);
+        channel_held = 0;
+      }
+      /* Drain ring buffer cleanly without holding/blocking PSP audio hardware */
+      sound_buffer_base = (sound_buffer_base + SOUND_BUFFER_SIZE) % RING_BUFFER_SIZE;
+      sceKernelDelayThread(4000);
+      continue;
+    }
+
+    if (!channel_held)
+    {
+      if (psp_sound_frequency(SOUND_SAMPLES, SOUND_FREQUENCY) >= 0)
+        channel_held = 1;
+      else
+      {
+        sceKernelDelayThread(10000);
+        continue;
+      }
     }
 
     if (SOUND_BUFFER_LENGTH < SOUND_BUFFER_SIZE)
@@ -1016,15 +1047,18 @@ static int sound_update_thread(SceSize args, void *argp)
     if (output_volume != sound_volume) output_volume = sound_volume;
 
     if (!sound_pause)
+    {
       fill_sound_buffer(psp_sound_buffer[buf_idx], SOUND_BUFFER_SIZE);
+      sceKernelWaitSema(sound_sema, 1, 0);
+      sceAudioSRCOutputBlocking(output_volume, psp_sound_buffer[buf_idx]);
+      sceKernelSignalSema(sound_sema, 1);
+      buf_idx ^= 1;
+    }
     else
-      memset(psp_sound_buffer[buf_idx], 0, SOUND_BUFFER_SIZE * sizeof(s16));
-
-    sceKernelWaitSema(sound_sema, 1, 0);
-    sceAudioSRCOutputBlocking(output_volume, psp_sound_buffer[buf_idx]);
-    sceKernelSignalSema(sound_sema, 1);
-
-    buf_idx ^= 1;
+    {
+      sound_buffer_base = (sound_buffer_base + SOUND_BUFFER_SIZE) % RING_BUFFER_SIZE;
+      sceKernelDelayThread(2000);
+    }
   }
 
   sceKernelExitThread(0);
