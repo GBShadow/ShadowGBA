@@ -20,6 +20,7 @@
 
 #include "common.h"
 #include "cover.h"
+#include "metadata.h"
 
 #define GPSP_CONFIG_FILENAME  "tempgba.cfg"
 #define GPSP_LEGACY_CONFIG_NUM   (15 + 16) /* 31 words */
@@ -955,16 +956,69 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
         {
           int is_dir = (column == DIR_LIST);
           const char *sel_name = is_dir ? dir_list[selection[DIR_LIST]] : file_list[selection[FILE_LIST]];
+          const RomMetadata *meta = metadata_get_for_rom(current_dir_name, sel_name, is_dir);
           draw_selected_cover(current_dir_name, sel_name, is_dir, PIXEL_DETAIL_X + 14, 38);
-          truncate_label(sel_name, name_buf, 34);
+          truncate_label((meta && meta->title[0] != '\0') ? meta->title : sel_name, name_buf, 34);
           print_string(name_buf, PIXEL_DETAIL_X + 14, 134, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 
-          print_string(is_dir ? "Type: Folder" : "Type: GBA ROM", PIXEL_DETAIL_X + 14, 152, COLOR_PIXEL_INK, BG_NO_FILL);
-          truncate_label(current_dir_short, dir_buf, 30);
-          print_string("Dir:", PIXEL_DETAIL_X + 14, 166, COLOR_PIXEL_MUTED, BG_NO_FILL);
-          print_string(dir_buf, PIXEL_DETAIL_X + 42, 166, COLOR_PIXEL_INK, BG_NO_FILL);
-          print_string(is_dir ? "O: Open folder" : "O: Launch game", PIXEL_DETAIL_X + 14, 184, COLOR_PIXEL_MUTED, BG_NO_FILL);
-          print_string("L/R: Switch ROM/DIR", PIXEL_DETAIL_X + 14, 198, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          if (meta)
+          {
+            char line_buf[64];
+            char wrap[META_WRAP_MAX_LINES][44];
+            int wlines = 0;
+            int wi;
+
+            if (meta->year[0] != '\0' && meta->developer[0] != '\0')
+              snprintf(line_buf, sizeof(line_buf), "%s - %s", meta->year, meta->developer);
+            else if (meta->year[0] != '\0')
+              snprintf(line_buf, sizeof(line_buf), "%s", meta->year);
+            else if (meta->developer[0] != '\0')
+              snprintf(line_buf, sizeof(line_buf), "%s", meta->developer);
+            else
+              snprintf(line_buf, sizeof(line_buf), "Type: GBA ROM");
+            truncate_label(line_buf, dir_buf, 38);
+            print_string(dir_buf, PIXEL_DETAIL_X + 14, 150, COLOR_PIXEL_INK, BG_NO_FILL);
+
+            if (meta->genre[0] != '\0')
+              snprintf(line_buf, sizeof(line_buf), "Genre: %s", meta->genre);
+            else
+              line_buf[0] = '\0';
+            if (line_buf[0] != '\0')
+            {
+              truncate_label(line_buf, dir_buf, 38);
+              print_string(dir_buf, PIXEL_DETAIL_X + 14, 162, COLOR_PIXEL_MUTED, BG_NO_FILL);
+            }
+
+            if (meta->players[0] != '\0' && meta->rating[0] != '\0')
+              snprintf(line_buf, sizeof(line_buf), "Players: %s  Score: %s", meta->players, meta->rating);
+            else if (meta->players[0] != '\0')
+              snprintf(line_buf, sizeof(line_buf), "Players: %s", meta->players);
+            else if (meta->rating[0] != '\0')
+              snprintf(line_buf, sizeof(line_buf), "Score: %s", meta->rating);
+            else
+              line_buf[0] = '\0';
+            if (line_buf[0] != '\0')
+            {
+              truncate_label(line_buf, dir_buf, 38);
+              print_string(dir_buf, PIXEL_DETAIL_X + 14, 174, COLOR_PIXEL_INK, BG_NO_FILL);
+            }
+
+            if (meta->description[0] != '\0')
+            {
+              wlines = metadata_wrap_lines(meta->description, META_WRAP_COLS, META_WRAP_MAX_LINES, wrap);
+              for (wi = 0; wi < wlines; wi++)
+                print_string(wrap[wi], PIXEL_DETAIL_X + 14, (u16)(188 + wi * 12), COLOR_PIXEL_MUTED, BG_NO_FILL);
+            }
+          }
+          else
+          {
+            print_string(is_dir ? "Type: Folder" : "Type: GBA ROM", PIXEL_DETAIL_X + 14, 152, COLOR_PIXEL_INK, BG_NO_FILL);
+            truncate_label(current_dir_short, dir_buf, 30);
+            print_string("Dir:", PIXEL_DETAIL_X + 14, 166, COLOR_PIXEL_MUTED, BG_NO_FILL);
+            print_string(dir_buf, PIXEL_DETAIL_X + 42, 166, COLOR_PIXEL_INK, BG_NO_FILL);
+            print_string(is_dir ? "O: Open folder" : "O: Launch game", PIXEL_DETAIL_X + 14, 184, COLOR_PIXEL_MUTED, BG_NO_FILL);
+            print_string("L/R: Switch ROM/DIR", PIXEL_DETAIL_X + 14, 198, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          }
         }
 
         /* Subtle status readout at bottom of right panel */
