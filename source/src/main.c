@@ -579,6 +579,7 @@ static void synchronize(void)
   skip_next_frame = 0;
   virtual_frame_count++;
   autosave_tick();
+  rewind_tick();
   adhoc_link_poll();
   draw_link_debug_overlay();
 
@@ -847,6 +848,7 @@ void quit(void)
 {
   update_backup_immediately();
   save_config_file();
+  rewind_shutdown();
   adhoc_psp_shutdown();
 
   sound_term();
@@ -870,6 +872,7 @@ void reset_gba(void)
   init_main();
   reset_sound();
   reset_autosave_timer();
+  rewind_clear();
   adhoc_link_disconnect("reset_or_rom_load");
 }
 

@@ -393,6 +393,7 @@ static u32 encode_bcd(u8 value);
 
 #define SAVESTATE_SIZE  0x80000 // 512K Byte (524288 Byte)
 u8 *write_mem_ptr;
+const u8 *g_savestate_read_mem_ptr = NULL;
 static void memory_write_mem_savestate(SceUID savestate_file);
 static void memory_read_savestate(SceUID savestate_file);
 
@@ -3698,6 +3699,7 @@ void load_state(char *savestate_filename)
     clear_metadata_area(METADATA_AREA_EWRAM, CLEAR_REASON_LOADING_STATE);
     clear_metadata_area(METADATA_AREA_IWRAM, CLEAR_REASON_LOADING_STATE);
     clear_metadata_area(METADATA_AREA_VRAM,  CLEAR_REASON_LOADING_STATE);
+    rewind_clear();
 
     oam_update = 1;
     gbc_sound_update = 1;
@@ -3740,6 +3742,32 @@ void save_state(char *savestate_filename, u16 *screen_capture)
   scePowerUnlock(0);
 
   free(savestate_write_buffer);
+}
+
+int memory_capture_raw_savestate(u8 *dst, u32 max_len)
+{
+  SceUID savestate_file = -1;
+  if (!dst || max_len < SAVESTATE_SIZE)
+    return -1;
+  memset(dst, 0, SAVESTATE_SIZE);
+  write_mem_ptr = dst;
+  SAVESTATE_BLOCK(write_mem);
+  return SAVESTATE_SIZE;
+}
+
+int memory_restore_raw_savestate(const u8 *src, u32 len)
+{
+  SceUID savestate_file = -1;
+  if (!src || len < SAVESTATE_SIZE)
+    return -1;
+  g_savestate_read_mem_ptr = src;
+  SAVESTATE_BLOCK(read);
+  g_savestate_read_mem_ptr = NULL;
+
+  clear_metadata_area(METADATA_AREA_EWRAM, CLEAR_REASON_LOADING_STATE);
+  clear_metadata_area(METADATA_AREA_IWRAM, CLEAR_REASON_LOADING_STATE);
+  clear_metadata_area(METADATA_AREA_VRAM,  CLEAR_REASON_LOADING_STATE);
+  return 0;
 }
 
 
