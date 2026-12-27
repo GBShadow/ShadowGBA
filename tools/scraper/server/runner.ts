@@ -1,0 +1,177 @@
+import path from 'node:path';
+import { scanRomDirectory, type ScannedRom } from './scanner.js';
+import {
+  formatGamelistXml,
+  formatMetadataTxt,
+  renderCoverPng,
+  writeFileAtomic,
+  type GamelistEntry,
+  type GameMetadata
+} from './writer.js';
+import type { ProviderId, RegionCode, ScraperProvider, ScrapeResult } from './providers/base.js';
+
+export type ItemStatus = 'pending' | 'running' | 'downloaded' | 'skipped' | 'missing' | 'error';
+
+export interface ScrapeItemReport {
+  filename: string;
+  basename: string;
+  crc32: string;
+  status: ItemStatus;
+  provider?: ProviderId;
+  reason?: string;
+  metadata?: GameMetadata;
+  hasCover: boolean;
+  hasMetadata: boolean;
+}
+
+export interface ScrapeSummary {
+  running: boolean;
+  romDir: string;
+  total: number;
+  done: number;
+  downloaded: number;
+  skipped: number;
+  missing: number;
+  failed: number;
+  items: ScrapeItemReport[];
+  xmlExported: boolean;
+}
+
+export interface RunScrapeOptions {
+  romDir: string;
+  providers: ScraperProvider[];
+  region: RegionCode;
+  overwrite: boolean;
+  exportXml: boolean;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  maxRetries?: number;
+  retryDelayMs?: number;
+  onProgress?: (summary: ScrapeSummary) => void;
+}
+
+export function createInitialSummary(romDir: string, roms: ScannedRom[]): ScrapeSummary {
+  return {
+    running: true,
+    romDir,
+    total: roms.length,
+    done: 0,
+    downloaded: 0,
+    skipped: 0,
+    missing: 0,
+    failed: 0,
+    xmlExported: false,
+    items: roms.map((r) => ({
+      filename: r.filename,
+      basename: r.basename,
+      crc32: r.crc32,
+      status: 'pending',
+      hasCover: r.hasCover,
+      hasMetadata: r.hasMetadata
+    }))
+  };
+}
+
+export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSummary> {
+  const romDir = path.resolve(opts.romDir);
+  const coversDir = path.join(romDir, 'covers');
+  const roms = await scanRomDirectory(romDir);
+  const summary = createInitialSummary(romDir, roms);
+  const xmlEntries: GamelistEntry[] = [];
+
+  opts.onProgress?.(structuredClone(summary));
+
+  for (let i = 0; i < roms.length; i++) {
+    const rom = roms[i];
+    const item = summary.items[i];
+
+    if (!opts.overwrite && rom.hasCover && rom.hasMetadata) {
+      item.status = 'skipped';
+      item.reason = 'cover and metadata already exist';
+      summary.skipped++;
+      summary.done++;
+      opts.onProgress?.(structuredClone(summary));
+      continue;
+    }
+
+    item.status = 'running';
+    opts.onProgress?.(structuredClone(summary));
+
+    let matched: ScrapeResult | null = null;
+    const errors: string[] = [];
+    for (const provider of opts.providers) {
+      try {
+        const res = await provider.lookup(rom, {
+          region: opts.region,
+          fetchImpl: opts.fetchImpl,
+          timeoutMs: opts.timeoutMs,
+          maxRetries: opts.maxRetries,
+          retryDelayMs: opts.retryDelayMs
+        });
+        if (res) {
+          matched = res;
+          break;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        errors.push(`${provider.id}: ${msg}`);
+      }
+    }
+
+    if (!matched) {
+      if (errors.length > 0) {
+        item.status = 'error';
+        item.reason = errors.join(' | ');
+        summary.failed++;
+      } else {
+        item.status = 'missing';
+        item.reason = 'not found in enabled sources';
+        summary.missing++;
+      }
+      summary.done++;
+      opts.onProgress?.(structuredClone(summary));
+      continue;
+    }
+
+    try {
+      let wroteCover = rom.hasCover;
+      if (matched.coverBuffer && (opts.overwrite || !rom.hasCover)) {
+        const pngBuf = renderCoverPng(matched.coverBuffer);
+        await writeFileAtomic(path.join(coversDir, `${rom.basename}.png`), pngBuf);
+        wroteCover = true;
+      }
+
+      const txt = formatMetadataTxt(matched.metadata);
+      await writeFileAtomic(path.join(coversDir, `${rom.basename}.txt`), txt);
+
+      item.status = 'downloaded';
+      item.provider = matched.provider;
+      item.metadata = matched.metadata;
+      item.hasCover = wroteCover;
+      item.hasMetadata = true;
+      summary.downloaded++;
+
+      xmlEntries.push({
+        romFilename: rom.filename,
+        coverRelativePath: wroteCover ? `./covers/${rom.basename}.png` : undefined,
+        metadata: matched.metadata
+      });
+    } catch (err) {
+      item.status = 'error';
+      item.reason = err instanceof Error ? err.message : String(err);
+      summary.failed++;
+    }
+
+    summary.done++;
+    opts.onProgress?.(structuredClone(summary));
+  }
+
+  if (opts.exportXml && xmlEntries.length > 0) {
+    await writeFileAtomic(path.join(romDir, 'gamelist.xml'), formatGamelistXml(xmlEntries));
+    summary.xmlExported = true;
+  }
+
+  summary.running = false;
+  opts.onProgress?.(structuredClone(summary));
+  return summary;
+}

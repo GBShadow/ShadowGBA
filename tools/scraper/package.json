@@ -1,0 +1,28 @@
+{
+  "name": "shadowgba-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Companion cross-platform ROM scraper & metadata tool for ShadowGBA (Pixel GBA theme)",
+  "scripts": {
+    "dev": "vite",
+    "build:web": "vite build",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build": "npm run build:web && npm run build:server",
+    "start": "node dist-server/server/index.js",
+    "cli": "node dist-server/server/cli.js",
+    "test": "npm run build:server && node --test dist-server/tests/*.test.js"
+  },
+  "dependencies": {
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/pngjs": "^6.0.5",
+    "svelte": "^5.0.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0"
+  }
+}

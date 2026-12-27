@@ -24,7 +24,12 @@ desktop.ini
 # Local secrets / overrides
 .env
 .env.*
+!.env.example
 *.local
+
+# Node / Companion Scraper build artifacts
+node_modules/
+dist-server/
 
 # Local runtime test files (BIOS, ROMs, saves - never commit)
 gba_bios.bin
