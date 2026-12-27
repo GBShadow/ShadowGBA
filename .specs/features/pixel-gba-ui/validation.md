@@ -50,8 +50,13 @@ pack-pbp EBOOT.PBP PARAM.SFO res/ICON0.png \
 ## Runtime Verification in PPSSPP v2.0.2
 
 1. **Launcher / Identity:** PPSSPP opened `source/EBOOT.PBP`, displayed title **`PPSSPP v2.0.2 - ShadowGBA`**, and rendered the custom **`ICON0.png`** cartridge icon next to **`ShadowGBA`**.
-2. **Startup Flow:** Pressing Cross (`z`) dismissed `"Could not load dir.ini file."` and reached the upstream BIOS check (`"Could not load BIOS image file. Press any button to exit."`).
-3. **Limitation / User Action Needed:** A user-supplied `gba_bios.bin` (`16 KB`, not included or downloaded for copyright reasons) is required next to `source/EBOOT.PBP` to enter the live **Game Library**, **In-Game Menu**, **Save/Load Slots**, and **Settings** screens inside PPSSPP or on real PSP hardware.
+2. **Real Rendering Fix Caught & Verified in PPSSPP:**
+   - Upstream `draw_box_fill`/`draw_box_line` mixed GU hardware draws with CPU VRAM writes (`0x44000000`), hiding `print_string`/`blit_to_screen` under PPSSPP's buffered GPU render target (plus an upstream 1px skew typo `vertices[2].y = y2 + 1` in `video.c:3516`).
+   - Added `pixel_fill_rect`, `pixel_draw_rect`, and `flip_screen_cpu` in `source/src/video.c` (declared in `video.h`) so UI frames render deterministically in painter's order to uncached VRAM (`0x44000000`) with `sceKernelDcacheWritebackAll()` + `sceDisplaySetFrameBuf()`.
+3. **Live Game Library Verified with User BIOS & 10 ROMs:**
+   - Screenshot `ppsspp_live_win.png` confirms **`ShadowGBA`** topbar, amber focus bar with white left accent strip, all 10 real `.gba` ROMs + `DIR ..` with crisp `GBA`/`DIR` badges and zero text overlap (even on ultra-long names like `Castlevania Aria of Sorr...`, `Golden Sun - The Lost Ag...`, `Legend of Zelda, The - A...`), razor-sharp **`NO_COVER.PNG`** (`124×84` `COLOR15` bitmap), and right-panel metadata (`Type: GBA ROM`, `Dir: host0:/roms/gba/`, `O: Launch game`).
+   - User-supplied `gba_bios.bin`, `source/roms/`, and `source/dir.ini` remain strictly gitignored.
+4. **Minor Note:** On 125% Windows DPI scaling, `PrintWindow` captured `781×482` clipping the far right/bottom edge of the PPSSPP window; full `480×272` framebuffer includes topbar title and footer. Next step: verify In-Game Menu, Save/Load Slots, and `OVERWRITE?` visually inside PPSSPP or on real PSP hardware.
 
 ---
 

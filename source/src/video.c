@@ -3244,6 +3244,14 @@ void flip_screen(u32 vsync)
   draw_frame = sceGuSwapBuffers();
 }
 
+void flip_screen_cpu(u32 vsync)
+{
+  if (vsync != 0) sceDisplayWaitVblankStart();
+
+  sceKernelDcacheWritebackAll();
+  sceDisplaySetFrameBuf((void *)((u32)draw_frame | 0x44000000), PSP_LINE_SIZE, PSP_DISPLAY_PIXEL_FORMAT_5551, PSP_DISPLAY_SETBUF_NEXTFRAME);
+}
+
 static void *psp_vram_addr(void *frame, u32 x, u32 y)
 {
   return (void *)(((u32)frame | 0x44000000) + ((x + (y << 9)) << 1));
@@ -3475,9 +3483,10 @@ void blit_to_screen(u16 *src, u16 w, u16 h, u16 dest_x, u16 dest_y)
 {
   u32 x, y;
   u16 *p_src, *p_dest, *p_dest0;
+  u16 *fb = (u16 *)((u32)draw_frame | 0x44000000);
 
   p_src   = src;
-  p_dest0 = (u16 *)psp_vram_addr(draw_frame, dest_x, dest_y);
+  p_dest0 = fb + (dest_y * PSP_LINE_SIZE) + dest_x;
 
   for (y = 0; y < h; y++)
   {
@@ -3488,6 +3497,28 @@ void blit_to_screen(u16 *src, u16 w, u16 h, u16 dest_x, u16 dest_y)
 
     p_dest0 += PSP_LINE_SIZE;
   }
+}
+
+void pixel_fill_rect(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
+{
+  u16 *fb = (u16 *)((u32)draw_frame | 0x44000000);
+  u16 x, y;
+  if (x2 >= PSP_SCREEN_WIDTH) x2 = PSP_SCREEN_WIDTH - 1;
+  if (y2 >= PSP_SCREEN_HEIGHT) y2 = PSP_SCREEN_HEIGHT - 1;
+  for (y = y1; y <= y2; y++)
+  {
+    u16 *row = fb + (y * PSP_LINE_SIZE);
+    for (x = x1; x <= x2; x++)
+      row[x] = color;
+  }
+}
+
+void pixel_draw_rect(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
+{
+  pixel_fill_rect(x1, y1, x2, y1, color);
+  pixel_fill_rect(x1, y2, x2, y2, color);
+  pixel_fill_rect(x1, y1, x1, y2, color);
+  pixel_fill_rect(x2, y1, x2, y2, color);
 }
 
 
@@ -3514,7 +3545,7 @@ void draw_box_line(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
     vertices[1].color = color;
 
     vertices[2].x = x2;
-    vertices[2].y = y2 + 1;
+    vertices[2].y = y2;
     vertices[2].color = color;
 
     vertices[3].x = x1;
@@ -3711,7 +3742,7 @@ void print_string_ext_gbk(const char *str, s16 x, u16 y, u16 fg_color, s16 bg_co
 /******************************************************************************/
 
 /******************************************************************************
-  メインボリューム表示
+  繝｡繧､繝ｳ繝懊Μ繝･繝ｼ繝陦ｨ遉ｺ
 ******************************************************************************/
 
 static void load_volume_icon(int devkit_version)
@@ -3816,7 +3847,7 @@ static void load_volume_icon(int devkit_version)
 }
 
 /*------------------------------------------------------
-  ボリュームを描画 (CFW 3.52以降のユーザーモードのみ)
+  繝懊Μ繝･繝ｼ繝繧呈緒逕ｻ (CFW 3.52莉･髯阪�ｮ繝ｦ繝ｼ繧ｶ繝ｼ繝｢繝ｼ繝峨�ｮ縺ｿ)
 ------------------------------------------------------*/
 
 static void draw_volume(int volume)
@@ -3936,7 +3967,7 @@ static void draw_volume(int volume)
 }
 
 /*------------------------------------------------------
-  メインボリューム表示
+  繝｡繧､繝ｳ繝懊Μ繝･繝ｼ繝陦ｨ遉ｺ
 ------------------------------------------------------*/
 
 int draw_volume_status(int draw)

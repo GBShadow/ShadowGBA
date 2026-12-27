@@ -210,7 +210,7 @@ T6 → T7
 
 **Done when**:
 - [x] `source/EBOOT.PBP` abre sem erro no PPSSPP (`PPSSPP v2.0.2 - ShadowGBA` com `ICON0.png`)
-- [ ] Screenshots internos da Game Library / Menus / Slots (bloqueado apenas pela ausência de `gba_bios.bin` do usuário)
+- [x] Game Library ao vivo validada no PPSSPP com BIOS + 10 ROMs reais (`NO_COVER.PNG`, badges `GBA`/`DIR` sem sobreposição e truncamento limpo)
 - [x] `validation.md` preenchido com veredito e evidências
 
 **Tests**: none

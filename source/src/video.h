@@ -70,6 +70,7 @@ void update_scanline(void);
 void (*update_screen)(void);
 
 void flip_screen(u32 vsync);
+void flip_screen_cpu(u32 vsync);
 
 void video_resolution_large(void);
 void video_resolution_small(void);
@@ -116,6 +117,8 @@ typedef struct
 void draw_box_line(u16 x1, u16 y1, u16 x2, u16 y2, u16 color);
 void draw_box_fill(u16 x1, u16 y1, u16 x2, u16 y2, u16 color);
 void draw_box_alpha(u16 x1, u16 y1, u16 x2, u16 y2, u32 color);
+void pixel_fill_rect(u16 x1, u16 y1, u16 x2, u16 y2, u16 color);
+void pixel_draw_rect(u16 x1, u16 y1, u16 x2, u16 y2, u16 color);
 
 void draw_hline(u16 sx, u16 ex, u16 y, u16 color);
 void draw_vline(u16 x, u16 sy, u16 ey, u16 color);

@@ -348,14 +348,14 @@ static int sort_function(const void *dest_str_ptr, const void *src_str_ptr)
 static void draw_psp_key_icon(u16 x, u16 y, char kind)
 {
   /* 12x12 amber keycap with dark pixel glyph */
-  draw_box_fill(x, y, x + 11, y + 11, COLOR_PIXEL_ACCENT);
-  draw_box_line(x, y, x + 11, y + 11, COLOR_PIXEL_FOCUS_FG);
+  pixel_fill_rect(x, y, x + 11, y + 11, COLOR_PIXEL_ACCENT);
+  pixel_draw_rect(x, y, x + 11, y + 11, COLOR_PIXEL_FOCUS_FG);
 
   if (kind == 'O')
   {
     /* Circle (confirm / select) */
-    draw_box_line(x + 3, y + 3, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
-    draw_box_line(x + 4, y + 3, x + 7, y + 8, COLOR_PIXEL_FOCUS_FG);
+    pixel_draw_rect(x + 3, y + 3, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+    pixel_draw_rect(x + 4, y + 3, x + 7, y + 8, COLOR_PIXEL_FOCUS_FG);
   }
   else if (kind == 'X')
   {
@@ -363,24 +363,24 @@ static void draw_psp_key_icon(u16 x, u16 y, char kind)
     u16 i;
     for (i = 0; i < 6; i++)
     {
-      draw_box_fill(x + 3 + i, y + 3 + i, x + 3 + i, y + 3 + i, COLOR_PIXEL_FOCUS_FG);
-      draw_box_fill(x + 8 - i, y + 3 + i, x + 8 - i, y + 3 + i, COLOR_PIXEL_FOCUS_FG);
+      pixel_fill_rect(x + 3 + i, y + 3 + i, x + 3 + i, y + 3 + i, COLOR_PIXEL_FOCUS_FG);
+      pixel_fill_rect(x + 8 - i, y + 3 + i, x + 8 - i, y + 3 + i, COLOR_PIXEL_FOCUS_FG);
     }
   }
   else if (kind == 'T')
   {
     /* Triangle (Folder) */
-    draw_box_fill(x + 5, y + 3, x + 6, y + 3, COLOR_PIXEL_FOCUS_FG);
-    draw_box_fill(x + 4, y + 4, x + 4, y + 5, COLOR_PIXEL_FOCUS_FG);
-    draw_box_fill(x + 7, y + 4, x + 7, y + 5, COLOR_PIXEL_FOCUS_FG);
-    draw_box_fill(x + 3, y + 6, x + 3, y + 8, COLOR_PIXEL_FOCUS_FG);
-    draw_box_fill(x + 8, y + 6, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
-    draw_box_fill(x + 3, y + 8, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 5, y + 3, x + 6, y + 3, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 4, y + 4, x + 4, y + 5, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 7, y + 4, x + 7, y + 5, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 3, y + 6, x + 3, y + 8, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 8, y + 6, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 3, y + 8, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
   }
   else if (kind == 'S')
   {
     /* Square (Options) */
-    draw_box_line(x + 3, y + 3, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+    pixel_draw_rect(x + 3, y + 3, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
   }
 }
 
@@ -391,8 +391,8 @@ static void draw_pixel_topbar(const char *screen_title)
   if (title_x < 120)
     title_x = 120;
 
-  draw_box_fill(0, 0, PSP_SCREEN_WIDTH - 1, PIXEL_TOPBAR_H - 1, COLOR_PIXEL_GROUND2);
-  draw_box_fill(0, PIXEL_TOPBAR_H - 2, PSP_SCREEN_WIDTH - 1, PIXEL_TOPBAR_H - 1, COLOR_PIXEL_BORDER);
+  pixel_fill_rect(0, 0, PSP_SCREEN_WIDTH - 1, PIXEL_TOPBAR_H - 1, COLOR_PIXEL_GROUND2);
+  pixel_fill_rect(0, PIXEL_TOPBAR_H - 2, PSP_SCREEN_WIDTH - 1, PIXEL_TOPBAR_H - 1, COLOR_PIXEL_BORDER);
   print_string("ShadowGBA", 10, 6, COLOR_PIXEL_ACCENT, BG_NO_FILL);
   print_string(screen_title, title_x, 6, COLOR_PIXEL_INK, BG_NO_FILL);
 }
@@ -403,8 +403,8 @@ static void draw_pixel_footer(int mode, const char *right_text)
   u16 y_icon = PIXEL_FOOTER_Y + 5;
   u16 y_text = PIXEL_FOOTER_Y + 6;
 
-  draw_box_fill(0, PIXEL_FOOTER_Y, PSP_SCREEN_WIDTH - 1, PSP_SCREEN_HEIGHT - 1, COLOR_PIXEL_GROUND2);
-  draw_box_fill(0, PIXEL_FOOTER_Y, PSP_SCREEN_WIDTH - 1, PIXEL_FOOTER_Y + 1, COLOR_PIXEL_BORDER);
+  pixel_fill_rect(0, PIXEL_FOOTER_Y, PSP_SCREEN_WIDTH - 1, PSP_SCREEN_HEIGHT - 1, COLOR_PIXEL_GROUND2);
+  pixel_fill_rect(0, PIXEL_FOOTER_Y, PSP_SCREEN_WIDTH - 1, PIXEL_FOOTER_Y + 1, COLOR_PIXEL_BORDER);
 
   if (mode == FOOTER_MODE_LIBRARY)
   {
@@ -449,7 +449,7 @@ static void draw_pixel_footer(int mode, const char *right_text)
 static void draw_entry_badge(u16 x, u16 y, int is_dir, int is_focused)
 {
   u16 fg = is_focused ? COLOR_PIXEL_FOCUS_FG : COLOR_PIXEL_INK;
-  draw_box_line(x, y, x + PIXEL_BADGE_W - 1, y + 11, fg);
+  pixel_draw_rect(x, y, x + PIXEL_BADGE_W - 1, y + 11, fg);
   print_string(is_dir ? "DIR" : "GBA", x + 4, y + 1, fg, BG_NO_FILL);
 }
 
@@ -458,8 +458,8 @@ static void draw_no_cover_art(u16 x, u16 y)
 #ifdef NO_COVER_ART_H
   blit_to_screen((u16 *)no_cover_pixels, NO_COVER_WIDTH, NO_COVER_HEIGHT, x, y);
 #else
-  draw_box_fill(x, y, x + 123, y + 83, COLOR_PIXEL_GROUND2);
-  draw_box_line(x, y, x + 123, y + 83, COLOR_PIXEL_BORDER);
+  pixel_fill_rect(x, y, x + 123, y + 83, COLOR_PIXEL_GROUND2);
+  pixel_draw_rect(x, y, x + 123, y + 83, COLOR_PIXEL_BORDER);
   print_string("NO COVER", x + 38, y + 36, COLOR_PIXEL_MUTED, BG_NO_FILL);
 #endif
 }
@@ -692,7 +692,7 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
       u32 list_y0 = 32;
       u32 drawn = 0;
 
-      clear_screen(COLOR15_TO_32(COLOR_PIXEL_GROUND));
+      pixel_fill_rect(0, 0, PSP_SCREEN_WIDTH - 1, PSP_SCREEN_HEIGHT - 1, COLOR_PIXEL_GROUND);
       draw_pixel_topbar("Game Library");
 
       if ((counter % 30) == 0)
@@ -705,8 +705,8 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
       counter++;
 
       /* Left column background + divider */
-      draw_box_fill(0, PIXEL_TOPBAR_H, PIXEL_LIST_W - 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_GROUND2);
-      draw_box_fill(PIXEL_LIST_W, PIXEL_TOPBAR_H, PIXEL_LIST_W + 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_BORDER);
+      pixel_fill_rect(0, PIXEL_TOPBAR_H, PIXEL_LIST_W - 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_GROUND2);
+      pixel_fill_rect(PIXEL_LIST_W, PIXEL_TOPBAR_H, PIXEL_LIST_W + 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_BORDER);
 
       sprintf(items_str, "%lu items", (unsigned long)total_items);
 
@@ -716,7 +716,7 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
         print_string("Place .gba files in", 42, 132, COLOR_PIXEL_MUTED, BG_NO_FILL);
         print_string("/roms/gba", 76, 146, COLOR_PIXEL_INK, BG_NO_FILL);
 
-        draw_box_line(264, 72, 434, 198, COLOR_PIXEL_BORDER);
+        pixel_draw_rect(264, 72, 434, 198, COLOR_PIXEL_BORDER);
         print_string("Selected game details", 282, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
         print_string("appear here.", 312, 118, COLOR_PIXEL_MUTED, BG_NO_FILL);
         print_string("Cover art placeholder", 282, 148, COLOR_PIXEL_MUTED, BG_NO_FILL);
@@ -743,8 +743,8 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
 
             if (is_focused)
             {
-              draw_box_fill(0, row_y, PIXEL_LIST_W - 1, row_y + row_h - 1, COLOR_PIXEL_ACCENT);
-              draw_box_fill(0, row_y, 2, row_y + row_h - 1, COLOR_PIXEL_INK);
+              pixel_fill_rect(0, row_y, PIXEL_LIST_W - 1, row_y + row_h - 1, COLOR_PIXEL_ACCENT);
+              pixel_fill_rect(0, row_y, 2, row_y + row_h - 1, COLOR_PIXEL_INK);
             }
             draw_entry_badge(8, row_y + 2, is_dir, is_focused);
             truncate_label(raw_name, name_buf, 27);
@@ -803,7 +803,7 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
       }
 
       __draw_volume_status(1);
-      flip_screen(1);
+      flip_screen_cpu(1);
 
 
       gui_action = get_gui_input();
@@ -1371,17 +1371,17 @@ u32 menu(void)
 
         while (wait_dlg)
         {
-          draw_box_fill(90, 82, 390, 186, COLOR_PIXEL_GROUND2);
-          draw_box_line(90, 82, 390, 186, COLOR_PIXEL_DANGER);
-          draw_box_line(91, 83, 389, 185, COLOR_PIXEL_DANGER);
+          pixel_fill_rect(90, 82, 390, 186, COLOR_PIXEL_GROUND2);
+          pixel_draw_rect(90, 82, 390, 186, COLOR_PIXEL_DANGER);
+          pixel_draw_rect(91, 83, 389, 185, COLOR_PIXEL_DANGER);
           print_string("OVERWRITE?", 108, 98, COLOR_PIXEL_DANGER, BG_NO_FILL);
           sprintf(msg_line, "Slot %d already has a saved state.", (int)savestate_slot);
           print_string(msg_line, 108, 118, COLOR_PIXEL_INK, BG_NO_FILL);
           print_string("Overwrite with current state?", 108, 134, COLOR_PIXEL_MUTED, BG_NO_FILL);
 
-          draw_box_line(208, 156, 282, 174, COLOR_PIXEL_BORDER);
+          pixel_draw_rect(208, 156, 282, 174, COLOR_PIXEL_BORDER);
           print_string("Cancel (X)", 216, 160, COLOR_PIXEL_INK, BG_NO_FILL);
-          draw_box_fill(294, 156, 378, 174, COLOR_PIXEL_DANGER);
+          pixel_fill_rect(294, 156, 378, 174, COLOR_PIXEL_DANGER);
           print_string("Save (O)", 306, 160, COLOR_PIXEL_INK, BG_NO_FILL);
 
           draw_pixel_footer(FOOTER_MODE_SLOTS, "");
@@ -1905,7 +1905,7 @@ u32 menu(void)
 
   while (repeat)
   {
-    clear_screen(COLOR15_TO_32(COLOR_PIXEL_GROUND));
+    pixel_fill_rect(0, 0, PSP_SCREEN_WIDTH - 1, PSP_SCREEN_HEIGHT - 1, COLOR_PIXEL_GROUND);
     draw_pixel_topbar("Menu");
 
     if ((counter % 30) == 0)
@@ -1918,14 +1918,14 @@ u32 menu(void)
     counter++;
 
     /* Left menu panel + divider */
-    draw_box_fill(0, PIXEL_TOPBAR_H, PIXEL_LIST_W - 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_GROUND2);
-    draw_box_fill(PIXEL_LIST_W, PIXEL_TOPBAR_H, PIXEL_LIST_W + 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_BORDER);
+    pixel_fill_rect(0, PIXEL_TOPBAR_H, PIXEL_LIST_W - 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_GROUND2);
+    pixel_fill_rect(PIXEL_LIST_W, PIXEL_TOPBAR_H, PIXEL_LIST_W + 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_BORDER);
 
     /* Right preview frame */
     print_string(game_title, 228, 30, COLOR_PIXEL_ACCENT, BG_NO_FILL);
-    draw_box_line(SCREEN_IMAGE_POS_X - 2, SCREEN_IMAGE_POS_Y - 2,
-                  SCREEN_IMAGE_POS_X + GBA_SCREEN_WIDTH + 1, SCREEN_IMAGE_POS_Y + GBA_SCREEN_HEIGHT + 1,
-                  COLOR_PIXEL_BORDER);
+    pixel_draw_rect(SCREEN_IMAGE_POS_X - 2, SCREEN_IMAGE_POS_Y - 2,
+                    SCREEN_IMAGE_POS_X + GBA_SCREEN_WIDTH + 1, SCREEN_IMAGE_POS_Y + GBA_SCREEN_HEIGHT + 1,
+                    COLOR_PIXEL_BORDER);
     blit_to_screen(screen_image_ptr, GBA_SCREEN_WIDTH, GBA_SCREEN_HEIGHT, SCREEN_IMAGE_POS_X, SCREEN_IMAGE_POS_Y);
 
     /* Time & battery under preview */
@@ -1966,8 +1966,8 @@ u32 menu(void)
 
       if (is_focused && row_y + FONTHEIGHT < PIXEL_FOOTER_Y)
       {
-        draw_box_fill(0, row_y - 1, PIXEL_LIST_W - 1, row_y + FONTHEIGHT - 1, COLOR_PIXEL_ACCENT);
-        draw_box_fill(0, row_y - 1, 2, row_y + FONTHEIGHT - 1, COLOR_PIXEL_INK);
+        pixel_fill_rect(0, row_y - 1, PIXEL_LIST_W - 1, row_y + FONTHEIGHT - 1, COLOR_PIXEL_ACCENT);
+        pixel_fill_rect(0, row_y - 1, 2, row_y + FONTHEIGHT - 1, COLOR_PIXEL_INK);
       }
 
       if (row_y + FONTHEIGHT <= PIXEL_FOOTER_Y)
@@ -1987,7 +1987,7 @@ u32 menu(void)
       print_string(FONT_KEY_ICON, 462, PIXEL_FOOTER_Y + 6, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 
     __draw_volume_status(1);
-    flip_screen(1);
+    flip_screen_cpu(1);
 
 
     gui_action = get_gui_input();

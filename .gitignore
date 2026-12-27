@@ -25,3 +25,17 @@ desktop.ini
 .env
 .env.*
 *.local
+
+# Local runtime test files (BIOS, ROMs, saves - never commit)
+gba_bios.bin
+*.bin
+*.gba
+*.GBA
+*.sav
+*.svs
+*.zip
+*.7z
+source/roms/
+source/GBA/
+source/dir.ini
+source/tempgba.cfg
