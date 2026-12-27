@@ -116,9 +116,9 @@ T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] Constantes `COLOR_*` refletem exatamente `#050d18`, `#0a1828`, `#1e3a55`, `#f4ecd8`, `#c9bf9e`, `#f5a623`, `#7bc96f`, `#e05545` em `COLOR15`
-- [ ] Helpers `draw_pixel_topbar`, `draw_pixel_footer`, `draw_entry_badge` e `draw_no_cover_art` compilam sem erros
-- [ ] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
+- [x] Constantes `COLOR_*` refletem exatamente `#050d18`, `#0a1828`, `#1e3a55`, `#f4ecd8`, `#c9bf9e`, `#f5a623`, `#7bc96f`, `#e05545` em `COLOR15`
+- [x] Helpers `draw_pixel_topbar`, `draw_pixel_footer`, `draw_entry_badge` e `draw_no_cover_art` compilam sem erros
+- [x] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
 
 **Tests**: none
 **Gate**: quick

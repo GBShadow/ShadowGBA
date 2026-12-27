@@ -19,23 +19,49 @@
  */
 
 #include "common.h"
+#include "no_cover_art.h"
 
 #define GPSP_CONFIG_FILENAME  "tempgba.cfg"
 #define GPSP_CONFIG_NUM       (15 + 16) // options + game pad config
 #define GPSP_GAME_CONFIG_NUM  (7 + 16)
 
-#define COLOR_BG            COLOR15( 3,  5,  8)
-#define COLOR_ROM_INFO      COLOR15(22, 18, 26)
-#define COLOR_ACTIVE_ITEM   COLOR15(31, 31, 31)
-#define COLOR_INACTIVE_ITEM COLOR15(13, 20, 18)
+/* Pixel GBA Design Tokens (COLOR15 = BGR555) */
+#define COLOR_PIXEL_GROUND    COLOR15( 0,  1,  3) /* #050d18 */
+#define COLOR_PIXEL_GROUND2   COLOR15( 1,  3,  5) /* #0a1828 */
+#define COLOR_PIXEL_BORDER    COLOR15( 3,  7, 10) /* #1e3a55 */
+#define COLOR_PIXEL_INK       COLOR15(30, 29, 27) /* #f4ecd8 */
+#define COLOR_PIXEL_MUTED     COLOR15(25, 23, 19) /* #c9bf9e */
+#define COLOR_PIXEL_ACCENT    COLOR15(30, 20,  4) /* #f5a623 */
+#define COLOR_PIXEL_ACCENT_2  COLOR15(28, 17,  2) /* #e08a14 */
+#define COLOR_PIXEL_OK        COLOR15(15, 25, 13) /* #7bc96f */
+#define COLOR_PIXEL_DANGER    COLOR15(28, 10,  8) /* #e05545 */
+#define COLOR_PIXEL_FOCUS_FG  COLOR15( 3,  2,  0) /* #1a1000 */
 
-#define COLOR_HELP_TEXT     COLOR15(16, 20, 24)
-#define COLOR_INACTIVE_DIR  COLOR15(13, 22, 22)
-#define COLOR_SCROLL_BAR    COLOR15( 7,  9, 11)
+#define COLOR_BG            COLOR_PIXEL_GROUND
+#define COLOR_ROM_INFO      COLOR_PIXEL_ACCENT
+#define COLOR_ACTIVE_ITEM   COLOR_PIXEL_ACCENT
+#define COLOR_INACTIVE_ITEM COLOR_PIXEL_INK
 
-#define COLOR_BATT_NORMAL   COLOR_HELP_TEXT
-#define COLOR_BATT_LOW      COLOR15_YELLOW
-#define COLOR_BATT_CHARG    COLOR15_GREEN
+#define COLOR_HELP_TEXT     COLOR_PIXEL_MUTED
+#define COLOR_INACTIVE_DIR  COLOR_PIXEL_MUTED
+#define COLOR_SCROLL_BAR    COLOR_PIXEL_BORDER
+
+#define COLOR_BATT_NORMAL   COLOR_PIXEL_MUTED
+#define COLOR_BATT_LOW      COLOR_PIXEL_ACCENT
+#define COLOR_BATT_CHARG    COLOR_PIXEL_OK
+
+#define PIXEL_TOPBAR_H      (24)
+#define PIXEL_FOOTER_Y      (250)
+#define PIXEL_LIST_W        (216)
+#define PIXEL_DETAIL_X      (PIXEL_LIST_W + 2)
+#define PIXEL_BADGE_W       (26)
+#define PIXEL_BADGE_GAP     (8)
+
+#define FOOTER_MODE_LIBRARY (0)
+#define FOOTER_MODE_EMPTY   (1)
+#define FOOTER_MODE_MENU    (2)
+#define FOOTER_MODE_SLOTS   (3)
+#define FOOTER_MODE_SETTING (4)
 
 #define FILE_LIST_ROWS      (20)
 #define FILE_LIST_POS_X     (18)
@@ -317,6 +343,146 @@ static int sort_function(const void *dest_str_ptr, const void *src_str_ptr)
     return strcasecmp(dest_str, src_str);
 
   return strcmp(dest_str, src_str);
+}
+
+static void draw_psp_key_icon(u16 x, u16 y, char kind)
+{
+  /* 12x12 amber keycap with dark pixel glyph */
+  draw_box_fill(x, y, x + 11, y + 11, COLOR_PIXEL_ACCENT);
+  draw_box_line(x, y, x + 11, y + 11, COLOR_PIXEL_FOCUS_FG);
+
+  if (kind == 'O')
+  {
+    /* Circle (confirm / select) */
+    draw_box_line(x + 3, y + 3, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+    draw_box_line(x + 4, y + 3, x + 7, y + 8, COLOR_PIXEL_FOCUS_FG);
+  }
+  else if (kind == 'X')
+  {
+    /* Cross (back / cancel) */
+    u16 i;
+    for (i = 0; i < 6; i++)
+    {
+      draw_box_fill(x + 3 + i, y + 3 + i, x + 3 + i, y + 3 + i, COLOR_PIXEL_FOCUS_FG);
+      draw_box_fill(x + 8 - i, y + 3 + i, x + 8 - i, y + 3 + i, COLOR_PIXEL_FOCUS_FG);
+    }
+  }
+  else if (kind == 'T')
+  {
+    /* Triangle (Folder) */
+    draw_box_fill(x + 5, y + 3, x + 6, y + 3, COLOR_PIXEL_FOCUS_FG);
+    draw_box_fill(x + 4, y + 4, x + 4, y + 5, COLOR_PIXEL_FOCUS_FG);
+    draw_box_fill(x + 7, y + 4, x + 7, y + 5, COLOR_PIXEL_FOCUS_FG);
+    draw_box_fill(x + 3, y + 6, x + 3, y + 8, COLOR_PIXEL_FOCUS_FG);
+    draw_box_fill(x + 8, y + 6, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+    draw_box_fill(x + 3, y + 8, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+  }
+  else if (kind == 'S')
+  {
+    /* Square (Options) */
+    draw_box_line(x + 3, y + 3, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+  }
+}
+
+static void draw_pixel_topbar(const char *screen_title)
+{
+  u16 title_len = (u16)strlen(screen_title);
+  s16 title_x = (s16)(PSP_SCREEN_WIDTH - (title_len * FONTWIDTH) - 10);
+  if (title_x < 120)
+    title_x = 120;
+
+  draw_box_fill(0, 0, PSP_SCREEN_WIDTH - 1, PIXEL_TOPBAR_H - 1, COLOR_PIXEL_GROUND2);
+  draw_box_fill(0, PIXEL_TOPBAR_H - 2, PSP_SCREEN_WIDTH - 1, PIXEL_TOPBAR_H - 1, COLOR_PIXEL_BORDER);
+  print_string("ShadowGBA", 10, 6, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+  print_string(screen_title, title_x, 6, COLOR_PIXEL_INK, BG_NO_FILL);
+}
+
+static void draw_pixel_footer(int mode, const char *right_text)
+{
+  u16 x = 10;
+  u16 y_icon = PIXEL_FOOTER_Y + 5;
+  u16 y_text = PIXEL_FOOTER_Y + 6;
+
+  draw_box_fill(0, PIXEL_FOOTER_Y, PSP_SCREEN_WIDTH - 1, PSP_SCREEN_HEIGHT - 1, COLOR_PIXEL_GROUND2);
+  draw_box_fill(0, PIXEL_FOOTER_Y, PSP_SCREEN_WIDTH - 1, PIXEL_FOOTER_Y + 1, COLOR_PIXEL_BORDER);
+
+  if (mode == FOOTER_MODE_LIBRARY)
+  {
+    draw_psp_key_icon(x, y_icon, 'O'); print_string("Launch",  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
+    draw_psp_key_icon(x, y_icon, 'X'); print_string("Back",    x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
+    draw_psp_key_icon(x, y_icon, 'T'); print_string("Folder",  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
+    draw_psp_key_icon(x, y_icon, 'S'); print_string("Options", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+  }
+  else if (mode == FOOTER_MODE_EMPTY)
+  {
+    draw_psp_key_icon(x, y_icon, 'X'); print_string("Back",    x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
+    draw_psp_key_icon(x, y_icon, 'S'); print_string("Options", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+  }
+  else if (mode == FOOTER_MODE_MENU)
+  {
+    draw_psp_key_icon(x, y_icon, 'O'); print_string("Select", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
+    draw_psp_key_icon(x, y_icon, 'X'); print_string("Close",  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 60;
+    print_string("^v Navigate", x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+  }
+  else if (mode == FOOTER_MODE_SLOTS)
+  {
+    draw_psp_key_icon(x, y_icon, 'O'); print_string("Confirm", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 72;
+    draw_psp_key_icon(x, y_icon, 'X'); print_string("Cancel",  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
+    print_string("^v Navigate", x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+  }
+  else
+  {
+    draw_psp_key_icon(x, y_icon, 'O'); print_string("Edit", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
+    draw_psp_key_icon(x, y_icon, 'X'); print_string("Back", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
+    print_string("^v Navigate", x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+  }
+
+  if (right_text && right_text[0] != '\0')
+  {
+    u16 rlen = (u16)strlen(right_text);
+    s16 rx = (s16)(PSP_SCREEN_WIDTH - (rlen * FONTWIDTH) - 10);
+    if (rx > 0)
+      print_string(right_text, rx, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+  }
+}
+
+static void draw_entry_badge(u16 x, u16 y, int is_dir, int is_focused)
+{
+  u16 fg = is_focused ? COLOR_PIXEL_FOCUS_FG : COLOR_PIXEL_INK;
+  draw_box_line(x, y, x + PIXEL_BADGE_W - 1, y + 11, fg);
+  print_string(is_dir ? "DIR" : "GBA", x + 4, y + 1, fg, BG_NO_FILL);
+}
+
+static void draw_no_cover_art(u16 x, u16 y)
+{
+#ifdef NO_COVER_ART_H
+  blit_to_screen((u16 *)no_cover_pixels, NO_COVER_WIDTH, NO_COVER_HEIGHT, x, y);
+#else
+  draw_box_fill(x, y, x + 123, y + 83, COLOR_PIXEL_GROUND2);
+  draw_box_line(x, y, x + 123, y + 83, COLOR_PIXEL_BORDER);
+  print_string("NO COVER", x + 38, y + 36, COLOR_PIXEL_MUTED, BG_NO_FILL);
+#endif
+}
+
+static void truncate_label(const char *src, char *dst, u32 max_chars)
+{
+  u32 len;
+  if (max_chars < 4)
+  {
+    dst[0] = '\0';
+    return;
+  }
+  len = (u32)strlen(src);
+  if (len <= max_chars)
+  {
+    strcpy(dst, src);
+    return;
+  }
+  memcpy(dst, src, max_chars - 3);
+  dst[max_chars - 3] = '.';
+  dst[max_chars - 2] = '.';
+  dst[max_chars - 1] = '.';
+  dst[max_chars] = '\0';
 }
 
 s32 load_file(const char **wildcards, char *result, char *default_dir_name)
