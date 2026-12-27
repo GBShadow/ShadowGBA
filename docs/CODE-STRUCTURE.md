@@ -43,6 +43,7 @@ ShadowGBA/
 │   │   ├── rom_patch.*        # Soft-patching em RAM (IPS, BPS e UPS com CRC32)
 │   │   ├── rewind.*           # Ring buffer de rewind comprimido em RAM (zlib, 2 MB)
 │   │   ├── hle_bios.*         # HLE BIOS clean-room (vetores ARM + SWIs essenciais)
+│   │   ├── speed_ctrl.*       # Pacing turbo (Max/1.5x/2x/3x), clamp skip e FPS seguro
 │   │   ├── mh_print.*         # Renderização de fonte/texto
 │   │   ├── ch_print.*         # Suporte a caracteres chineses
 │   │   ├── zip.* / png.*      # Leitura de arquivos compactados e PNG
