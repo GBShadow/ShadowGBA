@@ -23,10 +23,12 @@
 
 
 // video scale type
-#define SCALED_NONE   0
-#define SCALED_X15_GU 1
-#define SCALED_X15_SW 2
-#define SCALED_USER   3
+#define SCALED_NONE      0
+#define SCALED_X15_GU    1
+#define SCALED_X15_SW    2
+#define SCALED_USER      3
+#define SCALED_FIT_GU    4
+#define SCALED_FULL_16_9 5
 
 // video filter type
 #define FILTER_NEAREST  0
