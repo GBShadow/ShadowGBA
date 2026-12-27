@@ -35,6 +35,10 @@
   - **`rewind`** (PR #9) — rewind opcional em RAM (`Off` / `1s` / `2s`, pool fixo `2 MB` com compressão `zlib`), `Rewind step`, atalho `L + Select` e bloqueio automático em Ad-Hoc.
   - **`hle-bios`** (PR #10) — HLE BIOS clean-room (GBATEK) com fallback `Auto → HLE` quando `gba_bios.bin` está ausente/truncada e seletor `BIOS mode: Auto / External / HLE`.
   - **`emulation-speed`** (PR #12) — submenu **`Speed & Audio`** com Turbo `Max / 1.5× / 2× / 3×`, `Turbo skip` (`2..9`), `Turbo mute` (auto-mute no fast-forward), guarda Ad-Hoc, **`Emu sound: On / Off`** (libera o canal `sceAudioSRC` para plugins de música do PSP como `music.prx`/`mp3play`) e **`Emu volume: 0..10`** ao vivo.
+  - **`config-persistence`** (PR #13) — `tempgba.cfg` expandido para `40` words (`160` B, retrocompatível com `31` e `32` words) persistindo `rewind`, `bios`, `solar`, `turbo_speed`, `turbo_frameskip`, `turbo_mute`, `sound_enabled` e `link_log_level`, além de corrigir `option_screen_scale % 4` → `% 6` (preservando `Fit GU` e `16:9 GU`).
+  - **`adhoc-guards-and-hud`** (PR #13) — bloqueio simultâneo de **Rewind** e **Fast-Forward** enquanto `adhoc_link_is_connected()`, popup `"Rewind disabled in Ad-Hoc"` no menu, indicadores **`[LINK ON]`** em gameplay (mesmo com overlay `Off`) e **`LINK ON [NO RWD/FF]`** no menu principal, telemetria `MEM:%luK`, `PSP_HEAP_SIZE_KB(-1536)` e flags `-O3` em `video.o`, `sound.o` e `speed_ctrl.o`.
+  - **`video-gu-optimization`** (PR #13) — `sceKernelDcacheWritebackRange(screen_texture, 81920)` em `bitbilt_gu()`/`bitbilt_sw()` e `sceGuSync(0, GU_SYNC_FINISH)` diferido via `gu_pending_sync` + `video_gu_sync_if_pending()`.
+  - **`hle-bios-swi-bridge`** (PR #13) — ponte runtime `execute_swi_hle` em `mips_stub.S` ligando `arm_swi()`/`thumb_swi()` a `hle_bios_exec_swi()`, correção de `hb_halt()` para `CPU_HALT` preservando `POSTFLG`, e correção dos vetores ARM `0x18` (`b 0xD0`) e `0xD8` (`add lr, pc, #0`) — validado ao vivo em *Pokemon - Emerald Version* (16 MB) nos modos **HLE** (sem `gba_bios.bin`) e **External**.
 - **CI/CD & Download:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP`, empacota a pasta pronta para PSP em **`ShadowGBA-PSP.zip`** (`EBOOT.PBP`, `dir.ini`, `roms/gba/covers`, `patches`, `save`, `state`, `cfg`, `snap`, `cheat`, sem BIOS/ROMs) e publica automaticamente na release **[`nightly`](https://github.com/GBShadow/ShadowGBA/releases/tag/nightly)** a cada push em `main`.
 - **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em hardware real PSP ↔ PSP e jogos reais (coletando `adhoc_debug.log`).
 
@@ -56,7 +60,7 @@ Todas as imagens foram criadas em pixel art seguindo a paleta **Pixel GBA** (`#0
 
 ---
 
-## Convenção de Controles (Protótipo Pixel GBA)
+## Convenção de Controles (Pixel GBA)
 
 | Botão PSP | Ação |
 | :---: | --- |
@@ -72,16 +76,22 @@ Todas as imagens foram criadas em pixel art seguindo a paleta **Pixel GBA** (`#0
 
 ```text
 ShadowGBA/
-├── source/          # Código-fonte C/ASM, zlib, PRXs, SDK e Makefile (PSPSDK)
-├── documents/       # Documentação original do upstream (cheats, diretórios, créditos)
+├── .github/workflows/
+│   └── build-psp.yml   # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip (release nightly)
+├── .specs/features/    # Especificações spec-driven (spec, design, tasks, validation)
+├── source/             # Código-fonte C/ASM, zlib, PRXs, SDK e Makefile (PSPSDK)
+├── documents/          # Documentação original do upstream (cheats, diretórios, créditos)
 ├── docs/
-│   ├── assets/      # Artes pixel art do ShadowGBA para PSP
-│   ├── DESIGN.md    # Paleta, tokens, controles e referências dos protótipos Doop
+│   ├── assets/         # Artes pixel art do ShadowGBA para PSP
+│   ├── DESIGN.md       # Paleta, tokens, controles e referências dos protótipos Doop
 │   ├── CODE-STRUCTURE.md
-│   └── INDEX.md     # Índice de governança do projeto
+│   └── INDEX.md        # Índice de governança do projeto
 ├── scripts/
-│   └── sync_docs.py # Sincronização e checagem de docs/INDEX.md
-└── AGENTS.md        # Diretrizes para agentes de IA e agent-memory
+│   ├── build-psp.ps1       # Build via Docker (pspdev/pspdev:latest)
+│   ├── run-ppsspp.ps1      # Execução rápida no PPSSPP no Windows
+│   ├── gen-cover-header.mjs# Gera header C de fallback NO_COVER
+│   └── sync_docs.py        # Sincronização e checagem de docs/INDEX.md
+└── AGENTS.md           # Diretrizes para agentes de IA e agent-memory
 ```
 
 ---

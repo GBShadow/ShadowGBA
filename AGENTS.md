@@ -47,9 +47,11 @@ python scripts/sync_docs.py --check
 3. **Preservação de Origem (Fork):**
    - Manter o remote `upstream` apontando para `phoe-nix/TempGBA4PSP-mod` e os créditos originais no `README.md` e em `documents/thanks.txt`.
    - Protótipos HTML do Doop não substituem validação real em hardware PSP ou PPSSPP.
-4. **Assets e Build:**
+4. **Assets, Specs e CI:**
    - As artes oficiais do fork ficam em `docs/assets/` (`ICON0.PNG`, `PIC0.PNG`, `PIC1.PNG`, `SPLASH.PNG`, `NO_COVER.PNG`).
-   - Não altere `source/Makefile` ou `source/res/` sem validar build com `PSPSDK` ou sinalizar explicitamente a limitação.
+   - As especificações, designs, tasks e relatórios de validação ficam em `.specs/features/`.
+   - O workflow `.github/workflows/build-psp.yml` gera `source/EBOOT.PBP` e publica `ShadowGBA-PSP.zip` na release `nightly` a cada push em `main`.
+   - Não altere `source/Makefile` ou `source/res/` sem validar build com `PSPSDK` (lembrando de remover `source/cpu.o` ao alterar `mips_emit.h`).
 
 
 ## 🎯 Disciplinas de Engenharia (Invariantes Globais)

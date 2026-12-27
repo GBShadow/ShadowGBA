@@ -19,20 +19,23 @@
 ShadowGBA/
 ├── README.md                  # Apresentação do fork, artes, build e créditos
 ├── AGENTS.md                  # Governança para agentes de IA e bloco agent-memory
+├── .github/workflows/
+│   └── build-psp.yml          # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip na release nightly
+├── .specs/features/           # Specs, designs, tasks e validações de todas as features (17 specs)
 ├── source/
-│   ├── Makefile               # Makefile principal (gera Target TempGBA / EBOOT.PBP)
+│   ├── Makefile               # Makefile principal (Target TempGBA / EBOOT.PBP; -O3 em video/sound/speed_ctrl)
 │   ├── res/
 │   │   ├── ICON0.png          # Ícone ShadowGBA empacotado no EBOOT.PBP
 │   │   ├── PIC0.PNG           # Logo flutuante XMB (310×180 RGBA)
 │   │   └── PIC1.PNG           # Fundo XMB (480×272)
 │   ├── src/
-│   │   ├── main.c / main.h    # Inicialização, loop principal, constantes de escala e auto-save
+│   │   ├── main.c / main.h    # Inicialização, heap -1536 KB, loop principal, guarda FF Ad-Hoc e auto-save
 │   │   ├── cpu.*              # Núcleo de emulação ARM7TDMI / MIPS
-│   │   ├── memory.*           # Mapeamento de memória GBA, savestates e override save_type
-│   │   ├── video.*            # Renderização via PSP GU (100%/150%/Fit GU/16:9 GU) e helpers CPU
-│   │   ├── sound.*            # Saída de áudio via pspsound / pspaudio
-│   │   ├── input.*            # Mapeamento de botões e analógico do PSP
-│   │   ├── gui.*              # UI Pixel GBA, Game Library com capas, menus e configurações
+│   │   ├── memory.*           # Mapeamento de memória GBA, savestates, save_type, hle_bios_exec_swi e hb_halt
+│   │   ├── video.*            # Renderização PSP GU (100%/150%/Fit GU/16:9 GU), writeback range e gu_pending_sync
+│   │   ├── sound.*            # Saída de áudio sceAudioSRC (liberável com Emu sound = Off)
+│   │   ├── input.*            # Mapeamento de botões/analógico e bloqueio de Fast-Forward em Ad-Hoc
+│   │   ├── gui.*              # UI Pixel GBA, tempgba.cfg (40 words, scale % 6), badges [LINK ON], MEM:K e Speed & Audio
 │   │   ├── cover.*            # Carregamento de capas PNG (`covers/<rom>.png`) via stb_image.h
 │   │   ├── no_cover_art.h     # Bitmap COLOR15 estático de fallback (124×84)
 │   │   ├── cheats.*           # Cheats estendidos (64B, D/E completos, DEADFACE, 8a* L+R)
@@ -42,14 +45,15 @@ ShadowGBA/
 │   │   ├── solar.*            # Sensor solar simulado para Boktai 1/2/3 (GPIO 0x80000C4)
 │   │   ├── rom_patch.*        # Soft-patching em RAM (IPS, BPS e UPS com CRC32)
 │   │   ├── rewind.*           # Ring buffer de rewind comprimido em RAM (zlib, 2 MB)
-│   │   ├── hle_bios.*         # HLE BIOS clean-room (vetores ARM + SWIs essenciais)
+│   │   ├── hle_bios.*         # HLE BIOS clean-room (vetores ARM 0x00/0x08/0x18/0xC0/0xD0/0xD8 + SWIs)
 │   │   ├── speed_ctrl.*       # Pacing turbo (Max/1.5x/2x/3x), clamp skip e FPS seguro
 │   │   ├── mh_print.*         # Renderização de fonte/texto
 │   │   ├── ch_print.*         # Suporte a caracteres chineses
 │   │   ├── zip.* / png.*      # Leitura de arquivos compactados e PNG
 │   │   ├── ku_bridge.*        # Ponte kernel/user mode do PSP
 │   │   ├── exception.*        # Tratamento de exceções
-│   │   ├── mips_stub.*        # Stubs em Assembly MIPS
+│   │   ├── mips_emit.h        # Emissão dynarec MIPS (arm_swi/thumb_swi → execute_swi_hle)
+│   │   ├── mips_stub.*        # Stubs em Assembly MIPS (incl. trampolim execute_swi_hle)
 │   │   ├── libpower/          # libpsppower.a (clock/energia PSP)
 │   │   └── zlib/              # Código embutido da biblioteca zlib
 │   ├── prx/
@@ -63,6 +67,9 @@ ShadowGBA/
 │   ├── CODE-STRUCTURE.md      # Este documento
 │   └── INDEX.md               # Catálogo de decisões, regras, erros e débitos
 └── scripts/
+    ├── build-psp.ps1          # Build via Docker (pspdev/pspdev:latest)
+    ├── run-ppsspp.ps1         # Execução no PPSSPP no Windows
+    ├── gen-cover-header.mjs   # Geração de source/src/no_cover_art.h
     └── sync_docs.py           # Validação e sincronização automática de docs/INDEX.md
 ```
 
@@ -71,5 +78,5 @@ ShadowGBA/
 ## 🔒 Fronteiras e Invariantes
 
 1. **Core vs Interface:** Mudanças visuais (novo tema *Pixel GBA*, paleta dark, placeholders de capa e dicas de botões `○`/`×`/`△`/`□`) devem permanecer confinadas em `gui.*`, renderização de texto/UI e recursos em `res/` — sem introduzir regressões em `cpu.*`, `memory.*`, `sound.*` ou `video.*`.
-2. **Compilação moderna (`pspdev/pspdev:latest`):** `source/Makefile` compila com GCC 15.2.0 usando `-fcommon` (sem `-Werror` devido a warnings legados de `sprintf`). Novos códigos devem compilar limpos e ter testes unitários C em host com `gcc -Wall -Wextra -Werror` quando aplicável.
+2. **Compilação moderna (`pspdev/pspdev:latest`):** `source/Makefile` compila com GCC 15.2.0 usando `-fcommon` (sem `-Werror` devido a warnings legados de `sprintf`) e `-O3` seletivo em `video.o`, `sound.o` e `speed_ctrl.o`. **Atenção:** como `source/Makefile` não rastreia headers automaticamente, após alterar `mips_emit.h` remova `source/cpu.o` antes do rebuild incremental. Novos códigos devem compilar limpos e ter testes unitários C em host com `gcc -Wall -Wextra -Werror` quando aplicável.
 3. **Alinhamento de assets PSP:** As artes integradas em `source/res/` (`ICON0.png`, `PIC0.PNG`, `PIC1.PNG`) devem respeitar as dimensões do XMB detalhadas em [`docs/DESIGN.md`](./DESIGN.md).

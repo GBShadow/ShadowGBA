@@ -7,7 +7,7 @@ Implement these tasks with the `spec-driven` skill: **activate it by name and fo
 ---
 
 **Design**: `.specs/features/fullscreen-16-9/design.md`
-**Status**: Draft
+**Status**: Done
 
 ---
 

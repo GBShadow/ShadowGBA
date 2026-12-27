@@ -7,7 +7,7 @@ Implement these tasks with the `spec-driven` skill: **activate it by name and fo
 ---
 
 **Design**: `.specs/features/pixel-gba-ui/design.md`
-**Status**: Approved
+**Status**: Done
 
 ---
 

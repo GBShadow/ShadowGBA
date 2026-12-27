@@ -7,7 +7,7 @@ Implement these tasks with the `spec-driven` skill: **activate it by name and fo
 ---
 
 **Design**: `.specs/features/hle-bios/design.md`
-**Status**: Draft
+**Status**: Done
 
 ---
 
