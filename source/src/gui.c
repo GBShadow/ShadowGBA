@@ -683,93 +683,123 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
 
     while (repeat)
     {
-      clear_screen(COLOR15_TO_32(COLOR_BG));
-		if (option_language == 0)
-			print_string(current_dir_short, 6, 2, COLOR_HELP_TEXT, BG_NO_FILL);
-		else
-			print_string_gbk(current_dir_short, 6, 2, COLOR_HELP_TEXT, BG_NO_FILL);
+      u32 total_items = num[FILE_LIST] + num[DIR_LIST];
+      char items_str[24];
+      char name_buf[48];
+      char dir_buf[40];
+      u32 visible_rows = 13;
+      u32 row_h = 16;
+      u32 list_y0 = 32;
+      u32 drawn = 0;
+
+      clear_screen(COLOR15_TO_32(COLOR_PIXEL_GROUND));
+      draw_pixel_topbar("Game Library");
+
       if ((counter % 30) == 0)
-	  {
-	    if (option_language == 0)
-        update_status_string(time_str, batt_str, &color_batt_life);
-		else
-        update_status_string_gbk(time_str, batt_str, &color_batt_life);
-	  }
+      {
+        if (option_language == 0)
+          update_status_string(time_str, batt_str, &color_batt_life);
+        else
+          update_status_string_gbk(time_str, batt_str, &color_batt_life);
+      }
       counter++;
-	  if (option_language == 0)
-	  print_string(time_str, TIME_STATUS_POS_X, 2, COLOR_HELP_TEXT, BG_NO_FILL);
-	  else
-	  print_string_gbk(time_str, TIME_STATUS_POS_X, 2, COLOR_HELP_TEXT, BG_NO_FILL);
- 
-      if (option_language == 0)
-		print_string(batt_str, BATT_STATUS_POS_X, 2, color_batt_life, BG_NO_FILL);
-	  else
-		print_string_gbk(batt_str, BATT_STATUS_POS_X, 2, color_batt_life, BG_NO_FILL);
 
-		if (option_language == 0)
-			print_string(MSG[MSG_BROWSER_HELP], 30, 258, COLOR_HELP_TEXT, BG_NO_FILL);
-		else
-			print_string_gbk(MSG[MSG_BROWSER_HELP], 30, 258, COLOR_HELP_TEXT, BG_NO_FILL);
+      /* Left column background + divider */
+      draw_box_fill(0, PIXEL_TOPBAR_H, PIXEL_LIST_W - 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_GROUND2);
+      draw_box_fill(PIXEL_LIST_W, PIXEL_TOPBAR_H, PIXEL_LIST_W + 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_BORDER);
 
-      char str_buffer_size[32];
-      sprintf(str_buffer_size, MSG[MSG_BUFFER], gamepak_ram_buffer_size >> 20);
-		if (option_language == 0)
-			print_string(str_buffer_size, 384, 258, COLOR_HELP_TEXT, BG_NO_FILL);
-		else
-			print_string_gbk(str_buffer_size, 384, 258, COLOR_HELP_TEXT, BG_NO_FILL);
+      sprintf(items_str, "%lu items", (unsigned long)total_items);
 
-      // PSP controller - hold
-      if (get_pad_input(PSP_CTRL_HOLD) != 0)
-		{
-		if (option_language == 0)
-			print_string(FONT_KEY_ICON_GBK, 6, 258, COLOR15_YELLOW, BG_NO_FILL);
-		else
-			print_string_gbk(FONT_KEY_ICON, 6, 258, COLOR15_YELLOW, BG_NO_FILL);
-		}
-      // draw scroll bar
-      if (num[FILE_LIST] > FILE_LIST_ROWS)
+      if (total_items == 0)
       {
-        draw_box_line(SBAR_X1,  SBAR_Y1,  SBAR_X2,  SBAR_Y2,  COLOR_SCROLL_BAR);
-        draw_box_fill(SBAR_X1I, SBAR_Y1I, SBAR_X2I, SBAR_Y2I, COLOR_SCROLL_BAR);
+        print_string("NO GAMES FOUND", 56, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string("Place .gba files in", 42, 132, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string("/roms/gba", 76, 146, COLOR_PIXEL_INK, BG_NO_FILL);
+
+        draw_box_line(264, 72, 434, 198, COLOR_PIXEL_BORDER);
+        print_string("Selected game details", 282, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string("appear here.", 312, 118, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string("Cover art placeholder", 282, 148, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string("is shown when missing.", 278, 162, COLOR_PIXEL_MUTED, BG_NO_FILL);
+
+        draw_pixel_footer(FOOTER_MODE_EMPTY, "0 items");
       }
-
-      for (i = 0; i < FILE_LIST_ROWS; i++)
+      else
       {
-        current_file_number = i + scroll_value[FILE_LIST];
-
-        if (current_file_number < num[FILE_LIST])
+        /* Render active column entries first so focus is always visible */
+        u32 start_idx = scroll_value[column];
+        for (i = 0; i < visible_rows; i++)
         {
-          if ((current_file_number == selection[FILE_LIST]) && (column == FILE_LIST))
-            current_line_color = COLOR_ACTIVE_ITEM;
-          else
-            current_line_color = COLOR_INACTIVE_ITEM;
+          u32 idx = start_idx + i;
+          u32 row_y = list_y0 + (drawn * row_h);
+          int is_dir = (column == DIR_LIST);
+          u32 count = is_dir ? num[DIR_LIST] : num[FILE_LIST];
 
-          print_string(file_list[current_file_number], FILE_LIST_POS_X, FILE_LIST_POS_Y + (i * FONTHEIGHT), current_line_color, BG_NO_FILL);
+          if (idx < count)
+          {
+            const char *raw_name = is_dir ? dir_list[idx] : file_list[idx];
+            int is_focused = (idx == selection[column]);
+            u16 text_fg = is_focused ? COLOR_PIXEL_FOCUS_FG : COLOR_PIXEL_INK;
+
+            if (is_focused)
+            {
+              draw_box_fill(0, row_y, PIXEL_LIST_W - 1, row_y + row_h - 1, COLOR_PIXEL_ACCENT);
+              draw_box_fill(0, row_y, 2, row_y + row_h - 1, COLOR_PIXEL_INK);
+            }
+            draw_entry_badge(8, row_y + 2, is_dir, is_focused);
+            truncate_label(raw_name, name_buf, 27);
+            print_string(name_buf, 8 + PIXEL_BADGE_W + PIXEL_BADGE_GAP, row_y + 3, text_fg, BG_NO_FILL);
+            drawn++;
+          }
         }
-      }
 
-      for (i = 0; i < FILE_LIST_ROWS; i++)
-      {
-        current_dir_number = i + scroll_value[DIR_LIST];
-
-        if (current_dir_number < num[DIR_LIST])
+        /* Fill remaining visible rows with preview of the other column */
+        if (drawn < visible_rows)
         {
-          if ((current_dir_number == selection[DIR_LIST]) && (column == DIR_LIST))
-            current_line_color = COLOR_ACTIVE_ITEM;
-          else
-            current_line_color = COLOR_INACTIVE_DIR;
-
-          print_string(dir_list[current_dir_number], DIR_LIST_POS_X, FILE_LIST_POS_Y + (i * FONTHEIGHT), current_line_color, COLOR_BG);
+          int other_col = (column == FILE_LIST) ? DIR_LIST : FILE_LIST;
+          u32 other_count = num[other_col];
+          int other_is_dir = (other_col == DIR_LIST);
+          for (i = 0; i < other_count && drawn < visible_rows; i++)
+          {
+            const char *raw_name = other_is_dir ? dir_list[i] : file_list[i];
+            u32 row_y = list_y0 + (drawn * row_h);
+            draw_entry_badge(8, row_y + 2, other_is_dir, 0);
+            truncate_label(raw_name, name_buf, 27);
+            print_string(name_buf, 8 + PIXEL_BADGE_W + PIXEL_BADGE_GAP, row_y + 3, COLOR_PIXEL_MUTED, BG_NO_FILL);
+            drawn++;
+          }
         }
-      }
 
-      if (num[DIR_LIST] > FILE_LIST_ROWS)
-      {
-        if (scroll_value[DIR_LIST] != 0)
-          print_string(FONT_CURSOR_UP_FILL, PSP_SCREEN_WIDTH - (FONTWIDTH * 2), FILE_LIST_POS_Y, COLOR_SCROLL_BAR, COLOR_BG);
+        /* Right detail panel: NO_COVER.PNG + focused metadata */
+        draw_no_cover_art(PIXEL_DETAIL_X + 14, 38);
 
-        if (num[DIR_LIST] > (scroll_value[DIR_LIST] + FILE_LIST_ROWS))
-          print_string(FONT_CURSOR_DOWN_FILL, PSP_SCREEN_WIDTH - (FONTWIDTH * 2), FILE_LIST_POS_Y + ((FILE_LIST_ROWS - 1) * FONTHEIGHT), COLOR_SCROLL_BAR, COLOR_BG);
+        {
+          int is_dir = (column == DIR_LIST);
+          const char *sel_name = is_dir ? dir_list[selection[DIR_LIST]] : file_list[selection[FILE_LIST]];
+          truncate_label(sel_name, name_buf, 34);
+          print_string(name_buf, PIXEL_DETAIL_X + 14, 134, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+
+          print_string(is_dir ? "Type: Folder" : "Type: GBA ROM", PIXEL_DETAIL_X + 14, 152, COLOR_PIXEL_INK, BG_NO_FILL);
+          truncate_label(current_dir_short, dir_buf, 30);
+          print_string("Dir:", PIXEL_DETAIL_X + 14, 166, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string(dir_buf, PIXEL_DETAIL_X + 42, 166, COLOR_PIXEL_INK, BG_NO_FILL);
+          print_string(is_dir ? "O: Open folder" : "O: Launch game", PIXEL_DETAIL_X + 14, 184, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string("L/R: Switch ROM/DIR", PIXEL_DETAIL_X + 14, 198, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        }
+
+        /* Subtle status readout at bottom of right panel */
+        if (option_language == 0)
+        {
+          print_string(time_str, PIXEL_DETAIL_X + 14, 228, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string(batt_str, PIXEL_DETAIL_X + 150, 228, color_batt_life, BG_NO_FILL);
+        }
+        else
+        {
+          print_string_gbk(time_str, PIXEL_DETAIL_X + 14, 228, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string_gbk(batt_str, PIXEL_DETAIL_X + 150, 228, color_batt_life, BG_NO_FILL);
+        }
+
+        draw_pixel_footer(FOOTER_MODE_LIBRARY, items_str);
       }
 
       __draw_volume_status(1);

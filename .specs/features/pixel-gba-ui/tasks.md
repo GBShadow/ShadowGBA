@@ -139,10 +139,10 @@ T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] Badges `DIR`/`GBA` nunca se sobrepõem aos nomes (inclusive linha focada e nomes longos)
-- [ ] Painel direito mostra `NO_COVER.PNG` centralizado e metadados do item focado
-- [ ] Estado vazio exibe `NO GAMES FOUND` + `/roms/gba` e permite sair com `×`
-- [ ] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
+- [x] Badges `DIR`/`GBA` nunca se sobrepõem aos nomes (inclusive linha focada e nomes longos)
+- [x] Painel direito mostra `NO_COVER.PNG` centralizado e metadados do item focado
+- [x] Estado vazio exibe `NO GAMES FOUND` + `/roms/gba` e permite sair com `×`
+- [x] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
 
 **Tests**: none
 **Gate**: quick
