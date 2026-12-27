@@ -100,3 +100,94 @@ test('HTTP server binds 127.0.0.1, rejects path traversal, scans and scrapes via
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('auth login/logout validates against provider, persists .env.local, and never leaks secrets', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sgba-auth-'));
+  const server = createScraperServer({
+    appRoot: dir,
+    distDir: dir,
+    creds: {
+      screenscraperDevId: '',
+      screenscraperDevPass: '',
+      screenscraperUser: '',
+      screenscraperPass: '',
+      thegamesdbApiKey: ''
+    },
+    fetchImpl: async (input) => {
+      const u = String(input);
+      if (u.includes('api.thegamesdb.net') && u.includes('valid-key')) {
+        return new Response('{"data":{}}', { status: 200 });
+      }
+      if (u.includes('api.thegamesdb.net')) {
+        return new Response('unauthorized', { status: 401 });
+      }
+      if (u.includes('ssuserInfos.php')) {
+        return new Response('{"response":{}}', { status: 200 });
+      }
+      return new Response('not found', { status: 404 });
+    }
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  const base = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    // Rejected key
+    const bad = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'thegamesdb', apiKey: 'bad-key' })
+    });
+    assert.equal(bad.status, 401);
+
+    // Valid TheGamesDB key saved without leaking in response
+    const okTgdb = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'thegamesdb', apiKey: 'valid-key-secret' })
+    });
+    assert.equal(okTgdb.status, 200);
+    const okBody = await okTgdb.text();
+    assert.ok(!okBody.includes('valid-key-secret'));
+    const okJson = JSON.parse(okBody) as { providers: Array<{ id: string; configured: boolean }> };
+    assert.equal(okJson.providers.find((p) => p.id === 'thegamesdb')?.configured, true);
+
+    // ScreenScraper user-only saves with honest warning
+    const ssWarn = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'screenscraper', user: 'gshadow', pass: 'topsecret' })
+    });
+    assert.equal(ssWarn.status, 200);
+    const ssWarnText = await ssWarn.text();
+    assert.ok(!ssWarnText.includes('topsecret'));
+    const ssWarnJson = JSON.parse(ssWarnText) as { warning?: boolean };
+    assert.equal(ssWarnJson.warning, true);
+
+    // ScreenScraper full login validates via ssuserInfos.php
+    const ssFull = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'screenscraper', user: 'gshadow', pass: 'topsecret', devId: 'mydev', devPass: 'mydevpass' })
+    });
+    assert.equal(ssFull.status, 200);
+    const ssFullText = await ssFull.text();
+    assert.ok(!ssFullText.includes('mydevpass'));
+    assert.ok(!ssFullText.includes('topsecret'));
+
+    // Logout clears credentials
+    const out = await fetch(`${base}/api/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'thegamesdb' })
+    });
+    assert.equal(out.status, 200);
+    const outJson = (await out.json()) as { providers: Array<{ id: string; configured: boolean }> };
+    assert.equal(outJson.providers.find((p) => p.id === 'thegamesdb')?.configured, false);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

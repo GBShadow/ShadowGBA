@@ -3,6 +3,7 @@ export interface ProviderConfig {
   label: string;
   configured: boolean;
   hasAccount?: boolean;
+  username?: string;
   hint: string;
 }
 
@@ -50,6 +51,10 @@ export class ScraperStore {
   failed = $state(0);
   xmlExported = $state(false);
   coverBust = $state(0);
+  authOpen = $state(false);
+  authBusy = $state(false);
+  authMessage = $state('');
+  authError = $state('');
 
   selectedItem = $derived(
     this.items.find((i) => i.basename === this.selectedBasename) ?? this.items[0] ?? null
@@ -172,6 +177,89 @@ export class ScraperStore {
     }
     if (prevRunning || s.running) {
       this.coverBust = Date.now();
+    }
+  }
+
+  async loginScreenScraper(payload: {
+    user: string;
+    pass: string;
+    devId: string;
+    devPass: string;
+  }): Promise<boolean> {
+    this.authBusy = true;
+    this.authMessage = '';
+    this.authError = '';
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'screenscraper', ...payload })
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        message?: string;
+        providers?: ProviderConfig[];
+      };
+      if (!res.ok) {
+        this.authError = data.error ?? 'Falha ao entrar no ScreenScraper.';
+        return false;
+      }
+      if (data.providers) this.providers = data.providers;
+      this.authMessage = data.message ?? 'ScreenScraper salvo.';
+      return true;
+    } finally {
+      this.authBusy = false;
+    }
+  }
+
+  async loginTheGamesDb(apiKey: string): Promise<boolean> {
+    this.authBusy = true;
+    this.authMessage = '';
+    this.authError = '';
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'thegamesdb', apiKey })
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        message?: string;
+        providers?: ProviderConfig[];
+      };
+      if (!res.ok) {
+        this.authError = data.error ?? 'Falha ao validar API Key do TheGamesDB.';
+        return false;
+      }
+      if (data.providers) this.providers = data.providers;
+      this.authMessage = data.message ?? 'TheGamesDB conectado.';
+      return true;
+    } finally {
+      this.authBusy = false;
+    }
+  }
+
+  async logoutProvider(provider: 'screenscraper' | 'thegamesdb'): Promise<void> {
+    this.authBusy = true;
+    this.authMessage = '';
+    this.authError = '';
+    try {
+      const res = await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider })
+      });
+      const data = (await res.json()) as { providers?: ProviderConfig[]; error?: string };
+      if (!res.ok) {
+        this.authError = data.error ?? 'Falha ao desconectar.';
+        return;
+      }
+      if (data.providers) this.providers = data.providers;
+      this.authMessage = `Credenciais de ${provider} removidas.`;
+    } finally {
+      this.authBusy = false;
     }
   }
 }

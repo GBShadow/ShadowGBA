@@ -3,6 +3,45 @@
 
   const store = new ScraperStore();
 
+  let ssUser = $state('');
+  let ssPass = $state('');
+  let ssDevId = $state('');
+  let ssDevPass = $state('');
+  let tgdbKey = $state('');
+
+  let ssProvider = $derived(store.providers.find((p) => p.id === 'screenscraper') ?? null);
+  let tgdbProvider = $derived(store.providers.find((p) => p.id === 'thegamesdb') ?? null);
+
+  async function openAuth() {
+    store.authMessage = '';
+    store.authError = '';
+    ssUser = ssProvider?.username ?? '';
+    ssPass = '';
+    ssDevPass = '';
+    tgdbKey = '';
+    store.authOpen = true;
+  }
+
+  async function submitScreenScraper(e: SubmitEvent) {
+    e.preventDefault();
+    const ok = await store.loginScreenScraper({
+      user: ssUser,
+      pass: ssPass,
+      devId: ssDevId,
+      devPass: ssDevPass
+    });
+    if (ok) {
+      ssPass = '';
+      ssDevPass = '';
+    }
+  }
+
+  async function submitTgdb(e: SubmitEvent) {
+    e.preventDefault();
+    const ok = await store.loginTheGamesDb(tgdbKey);
+    if (ok) tgdbKey = '';
+  }
+
   $effect(() => {
     void store.loadConfig();
   });
@@ -37,7 +76,15 @@
       <div class="brand">SHADOWGBA SCRAPER</div>
       <div class="subtitle">Capas 124×84 e metadados covers/&lt;rom&gt;.txt · Windows, Linux &amp; macOS</div>
     </div>
-    <div class="subtitle">127.0.0.1 local</div>
+    <div class="row">
+      <div class="subtitle">127.0.0.1 local</div>
+      <button class="btn" onclick={() => openAuth()}>
+        <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+          <rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.5" />
+        </svg>
+        CONTA / LOGIN
+      </button>
+    </div>
   </header>
 
   <section class="controls">
@@ -197,8 +244,94 @@
       <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
         <rect x="2" y="2" width="8" height="8" fill="none" stroke="#f5a623" stroke-width="1.5" />
       </svg>
-      Saída: covers/&lt;rom&gt;.png + .txt
+      Conta / Login (.env.local)
     </span>
-    <span class="key-hint">Credenciais via .env.local (nunca commitadas)</span>
+    <span class="key-hint">Credenciais salvas localmente (nunca commitadas)</span>
   </footer>
 </div>
+
+{#if store.authOpen}
+  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Login das fontes">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="brand">CONTA / LOGIN</span>
+        <button class="btn" onclick={() => (store.authOpen = false)}>
+          <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+            <line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.6" />
+            <line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.6" />
+          </svg>
+          FECHAR
+        </button>
+      </div>
+
+      {#if store.authMessage}
+        <div class="ok-banner">{store.authMessage}</div>
+      {/if}
+      {#if store.authError}
+        <div class="error-banner modal-banner">{store.authError}</div>
+      {/if}
+
+      <div class="auth-grid">
+        <form class="auth-box" onsubmit={submitScreenScraper}>
+          <div class="auth-title">
+            <span>ScreenScraper</span>
+            <span class={['cred-dot', ssProvider?.configured && 'ok']}></span>
+          </div>
+          <p class="auth-note">
+            Conta gratuita em screenscraper.fr. A API também requer <code>devId</code> / <code>devPassword</code> do app.
+          </p>
+          <label class="field">
+            <span>Usuário (opcional)</span>
+            <input class="path-input" type="text" bind:value={ssUser} autocomplete="username" />
+          </label>
+          <label class="field">
+            <span>Senha (opcional)</span>
+            <input class="path-input" type="password" bind:value={ssPass} autocomplete="current-password" />
+          </label>
+          <label class="field">
+            <span>Dev ID (API)</span>
+            <input class="path-input" type="text" bind:value={ssDevId} />
+          </label>
+          <label class="field">
+            <span>Dev Password (API)</span>
+            <input class="path-input" type="password" bind:value={ssDevPass} />
+          </label>
+          <div class="row">
+            <button class="btn btn-primary" type="submit" disabled={store.authBusy}>SALVAR / ENTRAR</button>
+            {#if ssProvider?.configured || ssProvider?.hasAccount}
+              <button class="btn" type="button" disabled={store.authBusy} onclick={() => store.logoutProvider('screenscraper')}>SAIR</button>
+            {/if}
+          </div>
+        </form>
+
+        <form class="auth-box" onsubmit={submitTgdb}>
+          <div class="auth-title">
+            <span>TheGamesDB</span>
+            <span class={['cred-dot', tgdbProvider?.configured && 'ok']}></span>
+          </div>
+          <p class="auth-note">
+            Crie conta gratuita em thegamesdb.net e gere sua API Key pessoal.
+          </p>
+          <label class="field">
+            <span>API Key</span>
+            <input class="path-input" type="password" bind:value={tgdbKey} />
+          </label>
+          <div class="row">
+            <button class="btn btn-primary" type="submit" disabled={store.authBusy}>VALIDAR &amp; SALVAR</button>
+            {#if tgdbProvider?.configured}
+              <button class="btn" type="button" disabled={store.authBusy} onclick={() => store.logoutProvider('thegamesdb')}>SAIR</button>
+            {/if}
+          </div>
+
+          <div class="auth-libretro">
+            <div class="auth-title">
+              <span>Libretro Thumbnails</span>
+              <span class="cred-dot ok"></span>
+            </div>
+            <p class="auth-note">Ativo sem login — baixa capas oficiais No-Intro diretamente.</p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{/if}

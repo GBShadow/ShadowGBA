@@ -3,7 +3,13 @@ import { existsSync, promises as fs } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCredentials, summarizeCredentials, type ScraperCredentials } from './env.js';
+import {
+  clearProviderCredentials,
+  loadCredentials,
+  saveCredentialsToFile,
+  summarizeCredentials,
+  type ScraperCredentials
+} from './env.js';
 import type { ProviderId, RegionCode, ScraperProvider } from './providers/base.js';
 import { ScreenScraperProvider } from './providers/screenscraper.js';
 import { TheGamesDbProvider } from './providers/thegamesdb.js';
@@ -26,6 +32,7 @@ export interface ScraperServerOptions {
   appRoot?: string;
   distDir?: string;
   creds?: ScraperCredentials;
+  fetchImpl?: typeof fetch;
   providerFactory?: (id: ProviderId, creds: ScraperCredentials) => ScraperProvider;
 }
 
@@ -66,8 +73,36 @@ function isSafeBasename(name: string): boolean {
 export function createScraperServer(opts: ScraperServerOptions = {}) {
   const appRoot = opts.appRoot ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const distDir = path.resolve(opts.distDir ?? path.join(appRoot, 'dist'));
-  const creds = opts.creds ?? loadCredentials(appRoot);
-  const credStatus = summarizeCredentials(creds);
+  let creds = opts.creds ?? loadCredentials(appRoot);
+  const fetchFn = opts.fetchImpl ?? fetch;
+
+  const buildConfigPayload = () => {
+    const cs = summarizeCredentials(creds);
+    return {
+      providers: [
+        {
+          id: 'screenscraper',
+          label: 'ScreenScraper',
+          configured: cs.screenscraper,
+          hasAccount: cs.screenscraperAccount,
+          username: cs.screenscraperUsername,
+          hint: 'SCREENSCRAPER_DEV_ID / SCREENSCRAPER_DEV_PASS (+ conta opcional)'
+        },
+        {
+          id: 'thegamesdb',
+          label: 'TheGamesDB',
+          configured: cs.thegamesdb,
+          hint: 'THEGAMESDB_API_KEY'
+        },
+        {
+          id: 'libretro',
+          label: 'Libretro Thumbnails',
+          configured: true,
+          hint: 'Sem conta / zero-config (capas No-Intro, sem metadados de texto)'
+        }
+      ]
+    };
+  };
 
   const makeProvider =
     opts.providerFactory ??
@@ -96,29 +131,106 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
       const pathname = urlObj.pathname;
 
       if (pathname === '/api/config' && req.method === 'GET') {
-        sendJson(res, 200, {
-          providers: [
-            {
-              id: 'screenscraper',
-              label: 'ScreenScraper',
-              configured: credStatus.screenscraper,
-              hasAccount: credStatus.screenscraperAccount,
-              hint: 'SCREENSCRAPER_DEV_ID / SCREENSCRAPER_DEV_PASS (+ conta opcional)'
-            },
-            {
-              id: 'thegamesdb',
-              label: 'TheGamesDB',
-              configured: credStatus.thegamesdb,
-              hint: 'THEGAMESDB_API_KEY'
-            },
-            {
-              id: 'libretro',
-              label: 'Libretro Thumbnails',
-              configured: true,
-              hint: 'Sem conta / zero-config (capas No-Intro, sem metadados de texto)'
+        sendJson(res, 200, buildConfigPayload());
+        return;
+      }
+
+      if (pathname === '/api/auth/login' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const provider = body.provider;
+
+        if (provider === 'thegamesdb') {
+          const apiKey = typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
+          if (!apiKey) {
+            sendJson(res, 400, { error: 'Informe a API Key do TheGamesDB.' });
+            return;
+          }
+          try {
+            const checkUrl = `https://api.thegamesdb.net/v1/Platforms?apikey=${encodeURIComponent(apiKey)}`;
+            const vRes = await fetchFn(checkUrl);
+            if (!vRes.ok) {
+              sendJson(res, 401, { error: `TheGamesDB recusou a chave (HTTP ${vRes.status}).` });
+              return;
             }
-          ]
-        });
+          } catch (err) {
+            sendJson(res, 502, {
+              error: `Falha ao validar no TheGamesDB: ${err instanceof Error ? err.message : String(err)}`
+            });
+            return;
+          }
+          creds = await saveCredentialsToFile(appRoot, { thegamesdbApiKey: apiKey });
+          sendJson(res, 200, { ok: true, provider, message: 'TheGamesDB conectado e salvo em .env.local.', ...buildConfigPayload() });
+          return;
+        }
+
+        if (provider === 'screenscraper') {
+          const user = typeof body.user === 'string' ? body.user.trim() : creds.screenscraperUser;
+          const pass = typeof body.pass === 'string' && body.pass.length > 0 ? body.pass.trim() : creds.screenscraperPass;
+          const devId = typeof body.devId === 'string' && body.devId.length > 0 ? body.devId.trim() : creds.screenscraperDevId;
+          const devPass = typeof body.devPass === 'string' && body.devPass.length > 0 ? body.devPass.trim() : creds.screenscraperDevPass;
+
+          if (!user && !devId) {
+            sendJson(res, 400, { error: 'Informe usuario/senha ou devId/devPass do ScreenScraper.' });
+            return;
+          }
+
+          let warning = '';
+          if (devId && devPass) {
+            try {
+              const params = new URLSearchParams({
+                devid: devId,
+                devpassword: devPass,
+                softname: 'ShadowGBA',
+                output: 'json'
+              });
+              if (user && pass) {
+                params.set('ssid', user);
+                params.set('sspassword', pass);
+              }
+              const vRes = await fetchFn(`https://www.screenscraper.fr/api2/ssuserInfos.php?${params.toString()}`);
+              if (!vRes.ok) {
+                sendJson(res, 401, { error: `ScreenScraper recusou o login (HTTP ${vRes.status}).` });
+                return;
+              }
+            } catch (err) {
+              sendJson(res, 502, {
+                error: `Falha ao validar no ScreenScraper: ${err instanceof Error ? err.message : String(err)}`
+              });
+              return;
+            }
+          } else {
+            warning = 'Conta salva em .env.local. Para consultar a API, informe tambem devId/devPassword de desenvolvedor.';
+          }
+
+          creds = await saveCredentialsToFile(appRoot, {
+            screenscraperUser: user,
+            screenscraperPass: pass,
+            screenscraperDevId: devId,
+            screenscraperDevPass: devPass
+          });
+          sendJson(res, 200, {
+            ok: true,
+            provider,
+            message: warning || 'ScreenScraper conectado e salvo em .env.local.',
+            warning: Boolean(warning),
+            ...buildConfigPayload()
+          });
+          return;
+        }
+
+        sendJson(res, 400, { error: 'Provedor invalido para login.' });
+        return;
+      }
+
+      if (pathname === '/api/auth/logout' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const provider = body.provider;
+        if (provider !== 'screenscraper' && provider !== 'thegamesdb') {
+          sendJson(res, 400, { error: 'Provedor invalido.' });
+          return;
+        }
+        creds = await clearProviderCredentials(appRoot, provider);
+        sendJson(res, 200, { ok: true, provider, ...buildConfigPayload() });
         return;
       }
 
