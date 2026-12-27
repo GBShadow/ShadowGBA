@@ -22,8 +22,9 @@
 #include "cover.h"
 
 #define GPSP_CONFIG_FILENAME  "tempgba.cfg"
-#define GPSP_LEGACY_CONFIG_NUM (15 + 16)
-#define GPSP_CONFIG_NUM        (16 + 16) // options + game pad config + auto-save
+#define GPSP_LEGACY_CONFIG_NUM   (15 + 16) /* 31 words */
+#define GPSP_AUTOSAVE_CONFIG_NUM (16 + 16) /* 32 words */
+#define GPSP_CONFIG_NUM          (24 + 16) /* 40 words: + rewind, bios, solar, turbo*, sound_en, link_log */
 #define GPSP_GAME_CONFIG_NUM   (7 + 16)
 
 /* Pixel GBA Design Tokens (COLOR15 = BGR555) */
@@ -2829,6 +2830,14 @@ s32 save_config_file(void)
     }
 
     file_options[31] = clamp_autosave_index(option_autosave_interval);
+    file_options[32] = option_rewind_mode % 3;
+    file_options[33] = option_bios_mode % 3;
+    file_options[34] = option_solar_level % 11;
+    file_options[35] = speed_ctrl_clamp_mode(option_turbo_speed);
+    file_options[36] = speed_ctrl_clamp_frameskip(option_turbo_frameskip);
+    file_options[37] = option_turbo_mute % 2;
+    file_options[38] = option_sound_enabled % 2;
+    file_options[39] = option_link_log_level % 3;
 
     FILE_WRITE_ARRAY(config_file, file_options);
     FILE_CLOSE(config_file);
@@ -2870,7 +2879,7 @@ s32 load_game_config_file(void)
 
       FILE_READ_ARRAY(game_config_file, file_options);
 
-      option_screen_scale   = file_options[0] % 4;
+      option_screen_scale   = file_options[0] % 6;
       option_screen_mag     = file_options[1] % 201;
       option_screen_filter  = file_options[2] % 2;
       option_frameskip_type  = file_options[3] % 3;
@@ -2925,8 +2934,10 @@ s32 load_config_file(void)
   {
     u32 file_size = file_length(config_path);
 
-    // Sanity check: Accept both new config size and legacy config size
-    if ((file_size == (GPSP_CONFIG_NUM * 4)) || (file_size == (GPSP_LEGACY_CONFIG_NUM * 4)))
+    // Sanity check: Accept current (40), autosave-era (32), and legacy (31) config sizes
+    if ((file_size == (GPSP_CONFIG_NUM * 4)) ||
+        (file_size == (GPSP_AUTOSAVE_CONFIG_NUM * 4)) ||
+        (file_size == (GPSP_LEGACY_CONFIG_NUM * 4)))
     {
       u32 i;
       u32 file_options[file_size / 4];
@@ -2934,7 +2945,7 @@ s32 load_config_file(void)
 
       FILE_READ_ARRAY(config_file, file_options);
 
-      option_screen_scale   = file_options[0] % 4;
+      option_screen_scale   = file_options[0] % 6;
       option_screen_mag     = file_options[1] % 201;
       option_screen_filter  = file_options[2] % 2;
       psp_fps_debug       = file_options[3] % 2;
@@ -2958,10 +2969,25 @@ s32 load_config_file(void)
           menu_button = i;
       }
 
-      if (file_size == (GPSP_CONFIG_NUM * 4))
+      if (file_size >= (GPSP_AUTOSAVE_CONFIG_NUM * 4))
         option_autosave_interval = clamp_autosave_index(file_options[31]);
       else
         option_autosave_interval = 0;
+
+      if (file_size == (GPSP_CONFIG_NUM * 4))
+      {
+        option_rewind_mode     = file_options[32] % 3;
+        option_bios_mode       = file_options[33] % 3;
+        option_solar_level     = file_options[34] % 11;
+        option_turbo_speed     = speed_ctrl_clamp_mode(file_options[35]);
+        option_turbo_frameskip = speed_ctrl_clamp_frameskip(file_options[36]);
+        option_turbo_mute      = file_options[37] % 2;
+        option_sound_enabled   = file_options[38] % 2;
+        option_link_log_level  = file_options[39] % 3;
+        solar_set_level((int)option_solar_level);
+        adhoc_log_set_level((AdhocLogLevel)option_link_log_level);
+        rewind_apply_mode();
+      }
 
       if ((enable_home_menu == 0) && (menu_button == -1))
         gamepad_config_map[0] = BUTTON_ID_MENU;
