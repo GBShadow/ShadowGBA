@@ -7,7 +7,7 @@ Implement these tasks with the `spec-driven` skill: **activate it by name and fo
 ---
 
 **Design**: `.specs/features/config-persistence/design.md`
-**Status**: In Progress
+**Status**: Done
 
 ---
 
@@ -72,9 +72,9 @@ T1 → T2 → T3
 **Requirement**: CFG-02, CFG-03, CFG-04, CFG-05, CFG-06
 
 **Done when**:
-- [ ] Ciclo salvar → fechar → reabrir no PPSSPP preserva `option_screen_scale = 4/5` e índices `32..39`
-- [ ] Arquivo `tempgba.cfg` de tamanho inválido não causa crash e mantém defaults
-- [ ] `scripts/build-psp.ps1` passa com exit code `0`
+- [x] Ciclo salvar → fechar → reabrir no PPSSPP preserva `option_screen_scale = 4/5` e índices `32..39`
+- [x] Arquivo `tempgba.cfg` de tamanho inválido não causa crash e mantém defaults
+- [x] `scripts/build-psp.ps1` passa com exit code `0`
 
 **Tests**: none
 **Gate**: full
@@ -91,7 +91,7 @@ T1 → T2 → T3
 **Requirement**: CFG-01, CFG-02, CFG-03, CFG-04, CFG-05, CFG-06
 
 **Done when**:
-- [ ] `validate_state.py config-persistence` retorna `0 error(s)`
+- [x] `validate_state.py config-persistence` retorna `0 error(s)`
 
 **Tests**: none
 **Gate**: full

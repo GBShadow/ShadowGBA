@@ -75,12 +75,12 @@ O arquivo `tempgba.cfg` salva apenas `32` words (`128` bytes), descartando `opti
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| CFG-01 | P1: Salvar e Carregar Novos Campos | Tasks | Implementing |
-| CFG-02 | P1: Salvar e Carregar Novos Campos | Tasks | Implementing |
-| CFG-03 | P1: Salvar e Carregar Novos Campos | Tasks | Implementing |
-| CFG-04 | P1: Salvar e Carregar Novos Campos | Tasks | Implementing |
-| CFG-05 | P1: Corrigir `option_screen_scale` | Tasks | Implementing |
-| CFG-06 | P1: Corrigir `option_screen_scale` | Tasks | Implementing |
+| CFG-01 | P1: Salvar e Carregar Novos Campos | Tasks | Verified |
+| CFG-02 | P1: Salvar e Carregar Novos Campos | Tasks | Verified |
+| CFG-03 | P1: Salvar e Carregar Novos Campos | Tasks | Verified |
+| CFG-04 | P1: Salvar e Carregar Novos Campos | Tasks | Verified |
+| CFG-05 | P1: Corrigir `option_screen_scale` | Tasks | Verified |
+| CFG-06 | P1: Corrigir `option_screen_scale` | Tasks | Verified |
 
 **Coverage:** 6 total, 6 mapped to tasks, 0 unmapped
 
