@@ -264,3 +264,73 @@ test('runner falls back from ScreenScraper to TheGamesDB, skips existing files, 
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('runner fetches missing cover and blank metadata fields from fallback provider', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sgba-cover-fb-'));
+  try {
+    await fs.writeFile(path.join(dir, 'Advance Wars (USA).gba'), Buffer.from('AWARS'));
+    const tinyPng = makeTinyPng(80, 80);
+
+    const primary = {
+      id: 'screenscraper' as const,
+      label: 'ScreenScraper',
+      async lookup() {
+        return {
+          provider: 'screenscraper' as const,
+          metadata: {
+            title: 'Advance Wars',
+            year: '2001',
+            developer: 'Intelligent Systems',
+            genre: '',
+            players: '1-4',
+            rating: '9.2',
+            description: 'Turn-based tactical battles.'
+          }
+          // no coverBuffer!
+        };
+      }
+    };
+
+    const fallback = {
+      id: 'thegamesdb' as const,
+      label: 'TheGamesDB',
+      async lookup() {
+        return {
+          provider: 'thegamesdb' as const,
+          metadata: {
+            title: 'Advance Wars (Alt)',
+            year: '2002',
+            developer: 'IS',
+            genre: 'Strategy',
+            players: '1',
+            rating: '8.0',
+            description: 'Alt desc.'
+          },
+          coverBuffer: tinyPng
+        };
+      }
+    };
+
+    const summary = await runScrapeBatch({
+      romDir: dir,
+      providers: [primary, fallback],
+      region: 'us',
+      overwrite: false,
+      exportXml: false
+    });
+
+    assert.equal(summary.downloaded, 1);
+    assert.equal(summary.items[0].provider, 'screenscraper');
+    assert.equal(summary.items[0].hasCover, true);
+    assert.equal(summary.items[0].hasMetadata, true);
+    const savedPng = PNG.sync.read(await fs.readFile(path.join(dir, 'covers', 'Advance Wars (USA).png')));
+    assert.equal(savedPng.width, 124);
+    assert.equal(savedPng.height, 84);
+    const txt = await fs.readFile(path.join(dir, 'covers', 'Advance Wars (USA).txt'), 'utf8');
+    assert.match(txt, /^title=Advance Wars$/m);
+    assert.match(txt, /^year=2001$/m);
+    assert.match(txt, /^genre=Strategy$/m);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

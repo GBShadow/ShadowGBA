@@ -99,6 +99,7 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
 
     let matched: ScrapeResult | null = null;
     const errors: string[] = [];
+    const needsCover = opts.overwrite || !rom.hasCover;
     for (const provider of opts.providers) {
       try {
         const res = await provider.lookup(rom, {
@@ -109,8 +110,30 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
           retryDelayMs: opts.retryDelayMs
         });
         if (res) {
-          matched = res;
-          break;
+          if (!matched) {
+            matched = res;
+          } else {
+            const prev: ScrapeResult = matched;
+            const m = prev.metadata;
+            const r = res.metadata;
+            matched = {
+              provider: prev.provider,
+              coverBuffer: prev.coverBuffer ?? res.coverBuffer,
+              metadata: {
+                title: m.title || r.title,
+                year: m.year || r.year,
+                developer: m.developer || r.developer,
+                publisher: m.publisher || r.publisher,
+                genre: m.genre || r.genre,
+                players: m.players || r.players,
+                rating: m.rating || r.rating,
+                description: m.description || r.description
+              }
+            };
+          }
+          if (matched.coverBuffer || !needsCover) {
+            break;
+          }
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
