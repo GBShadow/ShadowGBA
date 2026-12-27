@@ -70,8 +70,14 @@
 #define FILE_CLOSE(filename_tag)                                              \
   psp_fclose(filename_tag)                                                    \
 
+extern const u8 *g_savestate_read_mem_ptr;
+
 #define FILE_READ(filename_tag, buffer, size)                                 \
-  sceIoRead(filename_tag, buffer, size)                                       \
+  (g_savestate_read_mem_ptr != NULL                                           \
+    ? (memcpy((buffer), g_savestate_read_mem_ptr, (size)),                    \
+       g_savestate_read_mem_ptr += (size),                                    \
+       (int)(size))                                                           \
+    : sceIoRead(filename_tag, buffer, size))                                  \
 
 #define FILE_WRITE(filename_tag, buffer, size)                                \
   sceIoWrite(filename_tag, buffer, size)                                      \
@@ -170,5 +176,6 @@ typedef u32 FIXED08_24;
 #include "adhoc_psp.h"
 #include "solar.h"
 #include "rom_patch.h"
+#include "rewind.h"
 
 #endif /* COMMON_H */

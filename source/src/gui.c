@@ -305,9 +305,83 @@ u32 ALIGN_DATA gamepad_config_line_to_button[] =
 
 u32 savestate_slot = 0;
 u32 option_autosave_interval = 0; /* index: 0=Off, 1=5m, 2=10m, 3=15m, 4=20m, 5=30m, 6=60m */
+u32 option_rewind_mode = 0;       /* 0=Off, 1=1s, 2=2s */
 u32 option_solar_level = SOLAR_DEFAULT_LEVEL; /* 0..10 (Boktai) */
 u32 option_link_debug_overlay = 0;
 u32 option_link_log_level = 1; /* 0=Off, 1=Info, 2=Verbose */
+
+static u32 g_rewind_frames = 0;
+static u8 *g_rewind_raw_buf = NULL;
+
+static void rewind_apply_mode(void)
+{
+  g_rewind_frames = 0;
+  if (option_rewind_mode == 0)
+  {
+    rewind_shutdown();
+    if (g_rewind_raw_buf)
+    {
+      free(g_rewind_raw_buf);
+      g_rewind_raw_buf = NULL;
+    }
+    return;
+  }
+  if (!g_rewind_raw_buf)
+  {
+    g_rewind_raw_buf = (u8 *)malloc(0x80000u);
+    if (!g_rewind_raw_buf)
+    {
+      option_rewind_mode = 0;
+      rewind_shutdown();
+      return;
+    }
+  }
+  if (!rewind_is_enabled())
+  {
+    if (rewind_init(REWIND_DEFAULT_POOL_BYTES, REWIND_DEFAULT_MAX_SLOTS) != REWIND_OK)
+    {
+      option_rewind_mode = 0;
+      free(g_rewind_raw_buf);
+      g_rewind_raw_buf = NULL;
+    }
+  }
+}
+
+int rewind_step_now(void)
+{
+  u32 out_len = 0;
+  if (option_rewind_mode == 0 || adhoc_link_is_connected() || !g_rewind_raw_buf)
+    return REWIND_ERR_DISABLED;
+  if (rewind_pop(g_rewind_raw_buf, 0x80000u, &out_len) != REWIND_OK)
+    return REWIND_ERR_EMPTY;
+  return memory_restore_raw_savestate(g_rewind_raw_buf, out_len);
+}
+
+void rewind_tick(void)
+{
+  u32 interval;
+  if (option_rewind_mode == 0 || adhoc_link_is_connected() || !g_rewind_raw_buf)
+    return;
+
+  if (get_pad_input(PSP_CTRL_LTRIGGER | PSP_CTRL_SELECT) ==
+      (PSP_CTRL_LTRIGGER | PSP_CTRL_SELECT))
+  {
+    if (rewind_step_now() == 0)
+      g_rewind_frames = 0;
+    return;
+  }
+
+  interval = (option_rewind_mode == 1) ? 60u : 120u;
+  g_rewind_frames++;
+  if (g_rewind_frames >= interval)
+  {
+    int sz;
+    g_rewind_frames = 0;
+    sz = memory_capture_raw_savestate(g_rewind_raw_buf, 0x80000u);
+    if (sz > 0)
+      (void)rewind_push(g_rewind_raw_buf, (u32)sz);
+  }
+}
 
 void draw_link_debug_overlay(void)
 {
@@ -1240,6 +1314,13 @@ u32 menu(void)
     MSG[MSG_AUTO]
   };
 
+  const char *rewind_options[] =
+  {
+    "Off",
+    "1s",
+    "2s"
+  };
+
   const char *link_log_options[] =
   {
     "Off",
@@ -1321,6 +1402,8 @@ u32 menu(void)
   auto void menu_load_state(void);
   auto void menu_load_autosave(void);
   auto void menu_autosave_changed(void);
+  auto void menu_rewind_changed(void);
+  auto void menu_rewind_step(void);
   auto void menu_solar_changed(void);
   auto void menu_load_state_file(void);
 
@@ -1571,6 +1654,28 @@ u32 menu(void)
       flip_screen_cpu(1);
       sceKernelDelayThread(900000);
     }
+  }
+
+  void menu_rewind_changed(void)
+  {
+    if (option_rewind_mode > 2)
+      option_rewind_mode = 0;
+    rewind_apply_mode();
+  }
+
+  void menu_rewind_step(void)
+  {
+    if (!first_load && rewind_step_now() == 0)
+    {
+      return_value = 1;
+      repeat = 0;
+      return;
+    }
+    pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
+    pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
+    print_string("No rewind snapshot", 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+    flip_screen_cpu(1);
+    sceKernelDelayThread(700000);
   }
 
   void menu_solar_changed(void)
@@ -1972,6 +2077,8 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_SHOW_FPS], on_off_options, &psp_fps_debug, 2, MSG_OPTION_MENU_HELP_SHOW_FPS, 3),
 
+    STRING_SELECTION_ACTION_OPTION(menu_rewind_changed, NULL, "Rewind: %s", rewind_options, &option_rewind_mode, 3, MSG_OPTION_MENU_HELP_9, 4),
+
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_3], frameskip_options, &option_frameskip_type, 3, MSG_OPTION_MENU_HELP_3, 5),
 
     NUMERIC_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_4], &option_frameskip_value, 10, MSG_OPTION_MENU_HELP_4, 6),
@@ -2103,6 +2210,8 @@ u32 menu(void)
     ACTION_OPTION(menu_load_autosave, NULL, "Load Auto-Save", MSG_MAIN_MENU_HELP_0, 5),
 
     STRING_SELECTION_ACTION_OPTION(menu_screen_capture, NULL, MSG[MSG_MAIN_MENU_3], image_format_options, &option_screen_capture_format, 2, MSG_MAIN_MENU_HELP_3, 6),
+
+    ACTION_OPTION(menu_rewind_step, NULL, "Rewind step", MSG_MAIN_MENU_HELP_0, 7),
 
     SUBMENU_OPTION(&emulator_menu, MSG[MSG_MAIN_MENU_4], MSG_MAIN_MENU_HELP_4, 8),
 

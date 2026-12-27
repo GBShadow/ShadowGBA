@@ -247,6 +247,8 @@ extern u8 *write_mem_ptr;
 
 void load_state(char *savestate_filename);
 void save_state(char *savestate_filename, u16 *screen_capture);
+int  memory_capture_raw_savestate(u8 *dst, u32 max_len);
+int  memory_restore_raw_savestate(const u8 *src, u32 len);
 
 
 #define pIO_REG(offset) *(io_registers + (offset))
