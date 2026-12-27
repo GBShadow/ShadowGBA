@@ -34,7 +34,7 @@
   - **`rom-patching`** (PR #8) — soft-patching automático em RAM (`patches/<rom>.bps|.ups|.ips` ou arquivo irmão) com validação CRC32 sem alterar a ROM original.
   - **`rewind`** (PR #9) — rewind opcional em RAM (`Off` / `1s` / `2s`, pool fixo `2 MB` com compressão `zlib`), `Rewind step`, atalho `L + Select` e bloqueio automático em Ad-Hoc.
   - **`hle-bios`** (PR #10) — HLE BIOS clean-room (GBATEK) com fallback `Auto → HLE` quando `gba_bios.bin` está ausente/truncada e seletor `BIOS mode: Auto / External / HLE`.
-- **CI/CD:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP` em `pspdev/pspdev:latest` e publica o artefato a cada push/PR em `main`.
+- **CI/CD & Download:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP`, empacota a pasta pronta para PSP em **`ShadowGBA-PSP.zip`** (`EBOOT.PBP`, `dir.ini`, `roms/gba/covers`, `patches`, `save`, `state`, `cfg`, `snap`, `cheat`, sem BIOS/ROMs) e publica automaticamente na release **[`nightly`](https://github.com/GBShadow/ShadowGBA/releases/tag/nightly)** a cada push em `main`.
 - **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em 2× PPSSPP e hardware real PSP (coletando `adhoc_debug.log`).
 
 ---
