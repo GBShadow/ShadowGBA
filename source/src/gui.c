@@ -19,7 +19,7 @@
  */
 
 #include "common.h"
-#include "no_cover_art.h"
+#include "cover.h"
 
 #define GPSP_CONFIG_FILENAME  "tempgba.cfg"
 #define GPSP_CONFIG_NUM       (15 + 16) // options + game pad config
@@ -453,17 +453,6 @@ static void draw_entry_badge(u16 x, u16 y, int is_dir, int is_focused)
   print_string(is_dir ? "DIR" : "GBA", x + 4, y + 1, fg, BG_NO_FILL);
 }
 
-static void draw_no_cover_art(u16 x, u16 y)
-{
-#ifdef NO_COVER_ART_H
-  blit_to_screen((u16 *)no_cover_pixels, NO_COVER_WIDTH, NO_COVER_HEIGHT, x, y);
-#else
-  pixel_fill_rect(x, y, x + 123, y + 83, COLOR_PIXEL_GROUND2);
-  pixel_draw_rect(x, y, x + 123, y + 83, COLOR_PIXEL_BORDER);
-  print_string("NO COVER", x + 38, y + 36, COLOR_PIXEL_MUTED, BG_NO_FILL);
-#endif
-}
-
 static void truncate_label(const char *src, char *dst, u32 max_chars)
 {
   u32 len;
@@ -770,12 +759,11 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
           }
         }
 
-        /* Right detail panel: NO_COVER.PNG + focused metadata */
-        draw_no_cover_art(PIXEL_DETAIL_X + 14, 38);
-
+        /* Right detail panel: game cover (or NO_COVER.PNG fallback) + focused metadata */
         {
           int is_dir = (column == DIR_LIST);
           const char *sel_name = is_dir ? dir_list[selection[DIR_LIST]] : file_list[selection[FILE_LIST]];
+          draw_selected_cover(current_dir_name, sel_name, is_dir, PIXEL_DETAIL_X + 14, 38);
           truncate_label(sel_name, name_buf, 34);
           print_string(name_buf, PIXEL_DETAIL_X + 14, 134, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 
@@ -2561,7 +2549,8 @@ s32 load_dir_cfg(char *file_name)
   const char item_state[] = "save_state_directory";
   const char item_cfg[]   = "game_config_directory";
   const char item_snap[]  = "snapshot_directory";
-  const char item_cheat[]  = "cheat_directory";
+  const char item_cheat[] = "cheat_directory";
+  const char item_cover[] = "cover_directory";
 
   FILE *dir_config;
   SceUID check_dir = -1;
@@ -2630,7 +2619,8 @@ s32 load_dir_cfg(char *file_name)
   dir_state[0] = 0;
   dir_cfg[0]   = 0;
   dir_snap[0]  = 0;
-  dir_cheat[0]  = 0;
+  dir_cheat[0] = 0;
+  dir_covers[0] = 0;
 
   dir_config = fopen(file_name, "r");
 
@@ -2648,6 +2638,7 @@ s32 load_dir_cfg(char *file_name)
         set_directory(dir_cfg,   item_cfg);
         set_directory(dir_snap,  item_snap);
         set_directory(dir_cheat, item_cheat);
+        set_directory(dir_covers, item_cover);
       }
     }
 
