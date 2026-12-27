@@ -74,11 +74,11 @@ A cada frame renderizado em `source/src/video.c`, `bitbilt_gu()` (`video.c:3325-
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| VID-01 | P1: Writeback Seletivo de Cache | Tasks | Implementing |
-| VID-02 | P1: Writeback Seletivo de Cache | Tasks | Implementing |
-| VID-03 | P1: `sceGuSync` Diferido Seguro | Tasks | Implementing |
-| VID-04 | P1: `sceGuSync` Diferido Seguro | Tasks | Implementing |
-| VID-05 | P1: `sceGuSync` Diferido Seguro | Tasks | Implementing |
+| VID-01 | P1: Writeback Seletivo de Cache | Tasks | Verified |
+| VID-02 | P1: Writeback Seletivo de Cache | Tasks | Verified |
+| VID-03 | P1: `sceGuSync` Diferido Seguro | Tasks | Verified |
+| VID-04 | P1: `sceGuSync` Diferido Seguro | Tasks | Verified |
+| VID-05 | P1: `sceGuSync` Diferido Seguro | Tasks | Verified |
 
 **Coverage:** 5 total, 5 mapped to tasks, 0 unmapped
 

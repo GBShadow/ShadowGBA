@@ -7,7 +7,7 @@ Implement these tasks with the `spec-driven` skill: **activate it by name and fo
 ---
 
 **Design**: `.specs/features/video-gu-optimization/design.md`
-**Status**: In Progress
+**Status**: Done
 
 ---
 
@@ -72,7 +72,7 @@ T1 → T2 → T3
 **Requirement**: VID-01, VID-02, VID-03, VID-04, VID-05
 
 **Done when**:
-- [ ] Zero tearing, flicker, lixo de VRAM ou travamento em todos os 6 modos e na abertura do menu
+- [x] Zero tearing, flicker, lixo de VRAM ou travamento em todos os 6 modos e na abertura do menu
 
 **Tests**: none
 **Gate**: full
@@ -89,7 +89,7 @@ T1 → T2 → T3
 **Requirement**: VID-01, VID-02, VID-03, VID-04, VID-05
 
 **Done when**:
-- [ ] `validate_state.py video-gu-optimization` retorna `0 error(s)`
+- [x] `validate_state.py video-gu-optimization` retorna `0 error(s)`
 
 **Tests**: none
 **Gate**: full
