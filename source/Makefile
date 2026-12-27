@@ -66,5 +66,8 @@ LIBDIR = SDK/lib
 
 LIBS = src/libpower/libpsppower.a -lpspgu -lpsprtc -lpspaudio -lpspkubridge -lpspwlan -lpspnet_adhoc -lpspnet_adhocctl -lpspnet_adhocmatching -lpsputility
 
+# Hot-path optimizations for video/sound rendering
+video.o sound.o speed_ctrl.o: CFLAGS += -O3
+
 include ${PSPSDK}/lib/build.mak
 

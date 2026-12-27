@@ -29,7 +29,7 @@
 
 PSP_MODULE_INFO("PSP TempGBA", PSP_MODULE_USER, 0, 9);
 PSP_MAIN_THREAD_PARAMS(PRIORITY, STACK_SIZE_KB, ATTRIBUTE);
-PSP_HEAP_SIZE_KB(-800);
+PSP_HEAP_SIZE_KB(-1536);
 
 
 u32 option_screen_scale = SCALED_X15_GU;
@@ -518,6 +518,8 @@ static void synchronize(void)
   static int turbo_muted_audio = 0;
 
   int turbo_active = (!synchronize_flag && speed_ctrl_is_turbo_allowed(adhoc_link_is_connected()));
+  if (adhoc_link_is_connected() && !synchronize_flag)
+    synchronize_flag = 1;
   u32 used_frameskip_type  = option_frameskip_type;
   u32 used_frameskip_value = option_frameskip_value;
 

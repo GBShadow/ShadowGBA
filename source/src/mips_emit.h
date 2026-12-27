@@ -37,6 +37,7 @@ void mips_indirect_branch_dual_no_update_gba(u32 address);
 u32 execute_read_cpsr(void);
 u32 execute_read_spsr(void);
 void execute_swi(u32 pc);
+void execute_swi_hle(u32 pc, u32 swi_num);
 
 u32 execute_spsr_restore(u32 address);
 void execute_store_cpsr(u32 new_cpsr, u32 store_mask);
@@ -2581,7 +2582,8 @@ void force_user_mode_body(CPU_MODE_TYPE cpu_mode, CPU_MODE_TYPE new_mode)
     break;                                                                    \
   }                                                                           \
   generate_load_pc(reg_a0, (pc + 4));                                         \
-  generate_function_call_swap_delay(execute_swi);                             \
+  mips_emit_ori(reg_a1, reg_zero, ((opcode >> 16) & 0xFF));                   \
+  generate_function_call(execute_swi_hle);                                    \
                                                                               \
   generate_branch_no_cycle_update(arm, block_exits[block_exit_position].branch_source, block_exits[block_exit_position].branch_target); \
   block_exit_position++;                                                      \
@@ -2649,7 +2651,8 @@ void force_user_mode_body(CPU_MODE_TYPE cpu_mode, CPU_MODE_TYPE new_mode)
     break;                                                                    \
   }                                                                           \
   generate_load_pc(reg_a0, (pc + 2));                                         \
-  generate_function_call_swap_delay(execute_swi);                             \
+  mips_emit_ori(reg_a1, reg_zero, (opcode & 0xFF));                           \
+  generate_function_call(execute_swi_hle);                                    \
   /* SWI target == ARM */                                                     \
   generate_branch_no_cycle_update(arm, block_exits[block_exit_position].branch_source, block_exits[block_exit_position].branch_target); \
   block_exit_position++;                                                      \

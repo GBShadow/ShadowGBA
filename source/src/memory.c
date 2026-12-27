@@ -3678,10 +3678,13 @@ static void hb_w16(void *c, uint32_t a, uint16_t v) { (void)c; write_memory16(a,
 static void hb_w32(void *c, uint32_t a, uint32_t v) { (void)c; write_memory32(a, v); }
 static void hb_halt(void *c, uint32_t irq_mask, int discard_old)
 {
+  u16 mask = (u16)(irq_mask & 0x3FFFu);
   (void)c;
   if (discard_old)
-    pIO_REG(REG_IF) &= (u16)~irq_mask;
-  pIO_REG(REG_HALTCNT) = 0;
+    pIO_REG(REG_IF) &= (u16)~mask;
+  ADDRESS8(io_registers, 0x301) = 0;
+  if (discard_old || ((pIO_REG(REG_IE) & pIO_REG(REG_IF) & mask) == 0))
+    reg[CPU_HALT_STATE] = CPU_HALT;
 }
 static void hb_unimpl(void *c, uint8_t swi_num, uint32_t pc)
 {
