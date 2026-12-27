@@ -95,10 +95,28 @@ O build gera o executável `EBOOT.PBP` (alvo `TempGBA`). Veja detalhes em [`sour
 
 ---
 
-## Créditos e Origem
+## Créditos, Referências e Origem
 
-Baseado em [TempGBA4PSP-mod](https://github.com/phoe-nix/TempGBA4PSP-mod) (`TempGBA4PSP-26731020`):
-- Funções de cheats do **gpSP kai**
-- Suporte a idioma chinês e função *restore*
-- Código importado de **TempGBA-mod-dstwo-26750220**
-- Demais agradecimentos originais em [`documents/thanks.txt`](documents/thanks.txt)
+Este projeto é derivado diretamente de **[phoe-nix/TempGBA4PSP-mod](https://github.com/phoe-nix/TempGBA4PSP-mod)** (mantido aqui como remote `upstream`).
+
+### Repositório e Releases Originais
+- **Upstream GitHub:** [https://github.com/phoe-nix/TempGBA4PSP-mod](https://github.com/phoe-nix/TempGBA4PSP-mod)
+- **Base original citada no upstream (`TempGBA4PSP-26731020`):** `http://www1.axfc.net/uploader/so/3063963`
+- **Código importado pelo upstream:** `TempGBA-mod-dstwo-26750220`
+
+### Alterações presentes no `TempGBA4PSP-mod`
+- Funções de cheats portadas do **gpSP kai**
+- Suporte a idioma chinês
+- Função *restore*
+- Ícone de menu atualizado
+
+### Projetos e Referências Históricas (`documents/thanks.txt` e `source/Makefile`)
+- **gpSP** — Gilead Kutnick (Exophase)
+- **gpSP kai 3.1** — takka
+- **TempGBA** — Nebuleon
+- **Biblioteca de exibição de texto full-width** — mediumgauge
+- **Geração de PNG e barra de volume** — código de `njemu` (NJ)
+- **Especificações de hardware GBA:** *GBATEK* (Martin Korth) e *CowBite Virtual Hardware Specifications* (Tom Happ)
+- **Referências de emuladores GBA para PC:** *VisualBoyAdvance* (Forgotten & VBA team) e *VisualBoyAdvance-M* (VBA-M team)
+
+> Os arquivos originais de documentação continuam preservados em [`documents/readme.txt`](documents/readme.txt) e [`documents/thanks.txt`](documents/thanks.txt).
