@@ -44,9 +44,44 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  build-scraper:
+    name: Build & Test ShadowGBA-Scraper (Svelte 5 + Node)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install, test, and build scraper
+        working-directory: tools/scraper
+        run: |
+          npm ci || npm install
+          npm test
+          npm run build
+          rm -rf package-bundle
+          mkdir -p package-bundle/ShadowGBA-Scraper/dist-server
+          cp -r dist package-bundle/ShadowGBA-Scraper/
+          cp -r dist-server/server package-bundle/ShadowGBA-Scraper/dist-server/
+          cp package.json README.md .env.example start-scraper.bat start-scraper.sh package-bundle/ShadowGBA-Scraper/
+          chmod +x package-bundle/ShadowGBA-Scraper/start-scraper.sh
+          (cd package-bundle/ShadowGBA-Scraper && npm install --omit=dev --no-audit --no-fund)
+
+      - name: Upload built ShadowGBA-Scraper bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowGBA-Scraper-bundle
+          path: tools/scraper/package-bundle/ShadowGBA-Scraper
+          if-no-files-found: error
+          retention-days: 1
+
   package-release:
     name: Package & Release ShadowGBA-PSP.zip
-    needs: build-eboot
+    needs: [build-eboot, build-scraper]
     runs-on: ubuntu-latest
 
     steps:
@@ -56,15 +91,22 @@ jobs:
           name: ShadowGBA-EBOOT-raw
           path: dist/ShadowGBA
 
+      - name: Download built ShadowGBA-Scraper
+        uses: actions/download-artifact@v4
+        with:
+          name: ShadowGBA-Scraper-bundle
+          path: dist/ShadowGBA-Scraper
+
       - name: Assemble ready-to-copy ShadowGBA-PSP.zip
         run: |
           mkdir -p dist/ShadowGBA/roms/gba/covers dist/ShadowGBA/roms/gba/patches
           mkdir -p dist/ShadowGBA/save dist/ShadowGBA/state dist/ShadowGBA/cfg dist/ShadowGBA/snap dist/ShadowGBA/cheat
           printf 'rom_directory = roms/gba/\nsave_directory = save/\nsave_state_directory = state/\ngame_config_directory = cfg/\nsnapshot_directory = snap/\ncheat_directory = cheat/\n' > dist/ShadowGBA/dir.ini
-          printf 'ShadowGBA - Copy the ShadowGBA/ folder to ms0:/PSP/GAME/\n- ROMs: roms/gba/\n- Covers (optional PNG, same name as ROM): roms/gba/covers/\n- Patches (optional IPS/BPS/UPS, same name as ROM): roms/gba/patches/\n- Optional external BIOS: gba_bios.bin (16384 bytes) inside ShadowGBA/\n' > dist/ShadowGBA/README.txt
-          (cd dist && zip -r ../ShadowGBA-PSP.zip ShadowGBA/)
+          printf 'ShadowGBA Package\n1) Copy ShadowGBA/ to ms0:/PSP/GAME/\n2) ROMs: ShadowGBA/roms/gba/ (covers & metadata: covers/<rom>.png + .txt, patches: patches/)\n3) Companion Scraper (Windows/Linux/macOS, Node.js 18+): run ShadowGBA-Scraper/start-scraper.bat or sh ShadowGBA-Scraper/start-scraper.sh\n4) Optional external BIOS: gba_bios.bin (16384 bytes) inside ShadowGBA/\n' > dist/ShadowGBA/README.txt
+          chmod +x dist/ShadowGBA-Scraper/start-scraper.sh
+          (cd dist && zip -r ../ShadowGBA-PSP.zip ShadowGBA/ ShadowGBA-Scraper/)
           ls -lh ShadowGBA-PSP.zip
-          unzip -l ShadowGBA-PSP.zip
+          unzip -l ShadowGBA-PSP.zip | head -n 40
 
       - name: Upload ShadowGBA-PSP.zip artifact
         uses: actions/upload-artifact@v4
@@ -88,8 +130,14 @@ jobs:
             ### Instalação no PSP
             1. Baixe e extraia **`ShadowGBA-PSP.zip`**.
             2. Copie a pasta **`ShadowGBA/`** para **`ms0:/PSP/GAME/`**.
-            3. Coloque suas ROMs em `ShadowGBA/roms/gba/` (capas opcionais em `covers/`, patches `.bps/.ups/.ips` em `patches/`).
+            3. Coloque suas ROMs em `ShadowGBA/roms/gba/` (capas e metadados em `covers/<rom>.png` + `.txt`, patches `.bps/.ups/.ips` em `patches/`).
             4. *(Opcional)* Copie `gba_bios.bin` (`16384` bytes) para dentro de `ShadowGBA/` para máxima compatibilidade.
+
+            ### ShadowGBA-Scraper (Windows, Linux e macOS)
+            Extraído junto na pasta **`ShadowGBA-Scraper/`** (requer apenas Node.js 18+):
+            1. Copie `.env.example` para `.env.local` e informe suas chaves **ScreenScraper** e/ou **TheGamesDB**.
+            2. Execute `start-scraper.bat` (Windows) ou `sh start-scraper.sh` (Linux/macOS).
+            3. A UI **Pixel GBA** abre em `http://127.0.0.1:4321` e gera capas `124×84` + metadados + `gamelist.xml` opcional.
 
             *(Este pacote não inclui BIOS nem ROMs.)*
           files: ShadowGBA-PSP.zip
