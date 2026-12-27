@@ -93,9 +93,9 @@ T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] `source/src/no_cover_art.h` existe com `124 * 84 = 10416` valores `u16` em formato `COLOR15`
-- [ ] Header é válido em C sem warnings adicionais quando incluído
-- [ ] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
+- [x] `source/src/no_cover_art.h` existe com `124 * 84 = 10416` valores `u16` em formato `COLOR15`
+- [x] Header é válido em C sem warnings adicionais quando incluído
+- [x] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
 
 **Tests**: none
 **Gate**: build
