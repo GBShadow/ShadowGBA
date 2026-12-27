@@ -318,7 +318,7 @@ static u8 *g_rewind_raw_buf = NULL;
 static void rewind_apply_mode(void)
 {
   g_rewind_frames = 0;
-  if (option_rewind_mode == 0)
+  if (!option_rewind_mode || adhoc_link_is_connected())
   {
     rewind_shutdown();
     if (g_rewind_raw_buf)
@@ -389,7 +389,16 @@ void draw_link_debug_overlay(void)
 {
   AdhocLinkStatus st;
   AdhocLogSnapshot snap;
+  int connected = adhoc_link_is_connected();
   char line[96];
+
+  /* Always show a compact badge in gameplay when Ad-Hoc Link is ON (even if overlay is Off) */
+  if (connected && !option_link_debug_overlay)
+  {
+    pixel_fill_rect(402, 2, 478, 16, COLOR_PIXEL_ACCENT);
+    print_string("[LINK ON]", 408, 5, COLOR_PIXEL_FOCUS_FG, BG_NO_FILL);
+    return;
+  }
 
   if (!option_link_debug_overlay)
     return;
@@ -399,13 +408,14 @@ void draw_link_debug_overlay(void)
 
   pixel_fill_rect(0, 260, 480, 272, COLOR_PIXEL_GROUND);
   snprintf(line, sizeof(line),
-           "LNK:%s %s RTT:%lums TX:%lu RX:%lu E:%lu SCE:%08lX",
+           "LNK:%s %s RTT:%lums TX:%lu RX:%lu E:%lu MEM:%luK SCE:%08lX",
            adhoc_link_state_name(st.state),
            st.is_host ? "H" : "J",
            (unsigned long)st.rtt_ms,
            (unsigned long)st.tx_packets,
            (unsigned long)st.rx_packets,
            (unsigned long)snap.err_count,
+           (unsigned long)(sceKernelTotalFreeMemSize() / 1024u),
            (unsigned long)snap.last_sce_code);
   print_string(line, 4, 262, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 }
@@ -1685,6 +1695,15 @@ u32 menu(void)
 
   void menu_rewind_step(void)
   {
+    if (adhoc_link_is_connected())
+    {
+      pixel_fill_rect(96, 110, 384, 152, COLOR_PIXEL_GROUND2);
+      pixel_draw_rect(96, 110, 384, 152, COLOR_PIXEL_DANGER);
+      print_string("Rewind disabled in Ad-Hoc", 128, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+      flip_screen_cpu(1);
+      sceKernelDelayThread(900000);
+      return;
+    }
     if (!first_load && rewind_step_now() == 0)
     {
       return_value = 1;
@@ -2007,6 +2026,12 @@ u32 menu(void)
       get_backup_type_label(save_label, sizeof(save_label));
       snprintf(save_line, sizeof(save_line), "Save: %s", save_label);
       print_string(save_line, 12, 236, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    }
+
+    if (adhoc_link_is_connected())
+    {
+      pixel_fill_rect(356, 2, 476, 16, COLOR_PIXEL_ACCENT);
+      print_string("LINK ON [NO RWD/FF]", 360, 5, COLOR_PIXEL_FOCUS_FG, BG_NO_FILL);
     }
   }
 
