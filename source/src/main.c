@@ -578,6 +578,7 @@ static void synchronize(void)
 
   skip_next_frame = 0;
   virtual_frame_count++;
+  autosave_tick();
 
   if (real_frame_count >= virtual_frame_count)
   {
@@ -864,6 +865,7 @@ void reset_gba(void)
   init_memory();
   init_main();
   reset_sound();
+  reset_autosave_timer();
 }
 
 
