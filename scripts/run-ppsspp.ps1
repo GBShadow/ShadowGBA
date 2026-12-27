@@ -15,16 +15,19 @@ if (-not (Test-Path $Eboot)) {
 }
 
 # Localiza PPSSPPWindows64.exe (PATH, winget, Program Files)
-$Candidates = @(
-    (Get-Command ppsspp -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source),
-    (Get-Command PPSSPPWindows64 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source),
-    (Get-Command PPSSPPWindows -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source),
+$Candidates = @()
+foreach ($cmdName in @("ppsspp", "PPSSPPWindows64", "PPSSPPWindows")) {
+    $cmd = Get-Command $cmdName -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source) { $Candidates += $cmd.Source }
+}
+$Candidates += @(
     "C:\Program Files\PPSSPP\PPSSPPWindows64.exe",
     "C:\Program Files\PPSSPP\PPSSPPWindows.exe",
-    "$env:LOCALAPPDATA\Programs\PPSSPP\PPSSPPWindows64.exe"
+    "$env:LOCALAPPDATA\Programs\PPSSPP\PPSSPPWindows64.exe",
+    "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PPSSPPTeam.PPSSPP_Microsoft.Winget.Source_8wekyb3d8bbwe\PPSSPPWindows64.exe"
 )
 
-# Busca em pacotes portateis do winget
+# Busca fallback em pacotes portateis do winget
 $WingetDir = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages"
 if (Test-Path $WingetDir) {
     $Found = Get-ChildItem -Path $WingetDir -Recurse -Filter "PPSSPPWindows64.exe" -ErrorAction SilentlyContinue |
