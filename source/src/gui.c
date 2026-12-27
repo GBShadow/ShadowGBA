@@ -1359,7 +1359,42 @@ u32 menu(void)
   {
     if (!first_load)
     {
+      SceUID existing_fd;
       get_savestate_filename(savestate_slot, filename_buffer);
+      existing_fd = sceIoOpen(filename_buffer, PSP_O_RDONLY, 0);
+      if (existing_fd >= 0)
+      {
+        char msg_line[64];
+        GUI_ACTION_TYPE dlg_action;
+        int wait_dlg = 1;
+        sceIoClose(existing_fd);
+
+        while (wait_dlg)
+        {
+          draw_box_fill(90, 82, 390, 186, COLOR_PIXEL_GROUND2);
+          draw_box_line(90, 82, 390, 186, COLOR_PIXEL_DANGER);
+          draw_box_line(91, 83, 389, 185, COLOR_PIXEL_DANGER);
+          print_string("OVERWRITE?", 108, 98, COLOR_PIXEL_DANGER, BG_NO_FILL);
+          sprintf(msg_line, "Slot %d already has a saved state.", (int)savestate_slot);
+          print_string(msg_line, 108, 118, COLOR_PIXEL_INK, BG_NO_FILL);
+          print_string("Overwrite with current state?", 108, 134, COLOR_PIXEL_MUTED, BG_NO_FILL);
+
+          draw_box_line(208, 156, 282, 174, COLOR_PIXEL_BORDER);
+          print_string("Cancel (X)", 216, 160, COLOR_PIXEL_INK, BG_NO_FILL);
+          draw_box_fill(294, 156, 378, 174, COLOR_PIXEL_DANGER);
+          print_string("Save (O)", 306, 160, COLOR_PIXEL_INK, BG_NO_FILL);
+
+          draw_pixel_footer(FOOTER_MODE_SLOTS, "");
+          flip_screen(1);
+
+          dlg_action = get_gui_input();
+          if (dlg_action == CURSOR_SELECT)
+            wait_dlg = 0;
+          else if ((dlg_action == CURSOR_EXIT) || (dlg_action == CURSOR_BACK))
+            return;
+        }
+      }
+
       save_state(filename_buffer, current_screen);
 
       get_savestate_info(filename_buffer, savestate_screen, line_buffer);

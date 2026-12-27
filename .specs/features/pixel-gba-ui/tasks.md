@@ -186,9 +186,9 @@ T6 → T7
 - Skill: NONE
 
 **Done when**:
-- [ ] Slots mostram estado `SAVED`/`EMPTY` claramente dentro de `480×272` com rodapé visível
-- [ ] Sobrescrita exige confirmação e cancelar (`×`) aborta sem gravar
-- [ ] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
+- [x] Slots mostram estado `SAVED`/`EMPTY` claramente dentro de `480×272` com rodapé visível
+- [x] Sobrescrita exige confirmação e cancelar (`×`) aborta sem gravar
+- [x] Build gate passa: `powershell -ExecutionPolicy Bypass -File scripts/build-psp.ps1`
 
 **Tests**: none
 **Gate**: quick
