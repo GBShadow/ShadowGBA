@@ -7,7 +7,7 @@ Implement these tasks with the `spec-driven` skill: **activate it by name and fo
 ---
 
 **Design**: `.specs/features/hle-bios-swi-bridge/design.md`
-**Status**: In Progress
+**Status**: Done
 
 ---
 
@@ -110,8 +110,8 @@ T1 → T2 → T3 → T4 → T5
 **Requirement**: BSW-01, BSW-02, BSW-03, BSW-06, BSW-07
 
 **Done when**:
-- [ ] ROM inicia e roda frames estáveis em `BIOS mode = HLE` sem hang em `VBlankIntrWait`
-- [ ] `BIOS mode = External` continua funcionando normalmente
+- [x] ROM inicia e roda frames estáveis em `BIOS mode = HLE` sem hang em `VBlankIntrWait`
+- [x] `BIOS mode = External` continua funcionando normalmente
 
 **Tests**: unit
 **Gate**: full
@@ -128,7 +128,7 @@ T1 → T2 → T3 → T4 → T5
 **Requirement**: BSW-01, BSW-02, BSW-03, BSW-04, BSW-05, BSW-06, BSW-07
 
 **Done when**:
-- [ ] `validate_state.py hle-bios-swi-bridge` retorna `0 error(s)`
+- [x] `validate_state.py hle-bios-swi-bridge` retorna `0 error(s)`
 
 **Tests**: none
 **Gate**: full

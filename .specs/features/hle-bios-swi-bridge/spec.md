@@ -81,13 +81,13 @@ A implementação clean-room `hle_bios_exec_swi()` (`source/src/memory.c:3693`) 
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| BSW-01 | P1: Despacho Direto de SWI | Tasks | Implementing |
-| BSW-02 | P1: Despacho Direto de SWI | Tasks | Implementing |
-| BSW-03 | P1: Despacho Direto de SWI | Tasks | Implementing |
-| BSW-04 | P1: Despacho Direto de SWI | Tasks | Implementing |
-| BSW-05 | P1: Despacho Direto de SWI | Tasks | Implementing |
-| BSW-06 | P1: Semântica Real de `hb_halt()` | Tasks | Implementing |
-| BSW-07 | P1: Semântica Real de `hb_halt()` | Tasks | Implementing |
+| BSW-01 | P1: Despacho Direto de SWI | Tasks | Verified |
+| BSW-02 | P1: Despacho Direto de SWI | Tasks | Verified |
+| BSW-03 | P1: Despacho Direto de SWI | Tasks | Verified |
+| BSW-04 | P1: Despacho Direto de SWI | Tasks | Verified |
+| BSW-05 | P1: Despacho Direto de SWI | Tasks | Verified |
+| BSW-06 | P1: Semântica Real de `hb_halt()` | Tasks | Verified |
+| BSW-07 | P1: Semântica Real de `hb_halt()` | Tasks | Verified |
 
 **Coverage:** 7 total, 7 mapped to tasks, 0 unmapped
 
