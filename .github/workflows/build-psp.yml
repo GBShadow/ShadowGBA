@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-eboot:
@@ -36,10 +36,60 @@ jobs:
           test -s EBOOT.PBP
           ls -lh EBOOT.PBP TempGBA.prx
 
-      - name: Upload EBOOT.PBP artifact
+      - name: Upload raw EBOOT.PBP
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowGBA-EBOOT-PBP
+          name: ShadowGBA-EBOOT-raw
           path: source/EBOOT.PBP
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
+
+  package-release:
+    name: Package & Release ShadowGBA-PSP.zip
+    needs: build-eboot
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download built EBOOT.PBP
+        uses: actions/download-artifact@v4
+        with:
+          name: ShadowGBA-EBOOT-raw
+          path: dist/ShadowGBA
+
+      - name: Assemble ready-to-copy ShadowGBA-PSP.zip
+        run: |
+          mkdir -p dist/ShadowGBA/roms/gba/covers dist/ShadowGBA/roms/gba/patches
+          mkdir -p dist/ShadowGBA/save dist/ShadowGBA/state dist/ShadowGBA/cfg dist/ShadowGBA/snap dist/ShadowGBA/cheat
+          printf 'rom_directory = roms/gba/\nsave_directory = save/\nsave_state_directory = state/\ngame_config_directory = cfg/\nsnapshot_directory = snap/\ncheat_directory = cheat/\n' > dist/ShadowGBA/dir.ini
+          printf 'ShadowGBA - Copy the ShadowGBA/ folder to ms0:/PSP/GAME/\n- ROMs: roms/gba/\n- Covers (optional PNG, same name as ROM): roms/gba/covers/\n- Patches (optional IPS/BPS/UPS, same name as ROM): roms/gba/patches/\n- Optional external BIOS: gba_bios.bin (16384 bytes) inside ShadowGBA/\n' > dist/ShadowGBA/README.txt
+          (cd dist && zip -r ../ShadowGBA-PSP.zip ShadowGBA/)
+          ls -lh ShadowGBA-PSP.zip
+          unzip -l ShadowGBA-PSP.zip
+
+      - name: Upload ShadowGBA-PSP.zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowGBA-PSP
+          path: ShadowGBA-PSP.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish rolling nightly release on GitHub
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          name: ShadowGBA Nightly Build
+          prerelease: true
+          make_latest: "false"
+          body: |
+            Build automático mais recente gerado a partir de `main` (${{ github.sha }}).
+
+            ### Instalação no PSP
+            1. Baixe e extraia **`ShadowGBA-PSP.zip`**.
+            2. Copie a pasta **`ShadowGBA/`** para **`ms0:/PSP/GAME/`**.
+            3. Coloque suas ROMs em `ShadowGBA/roms/gba/` (capas opcionais em `covers/`, patches `.bps/.ups/.ips` em `patches/`).
+            4. *(Opcional)* Copie `gba_bios.bin` (`16384` bytes) para dentro de `ShadowGBA/` para máxima compatibilidade.
+
+            *(Este pacote não inclui BIOS nem ROMs.)*
+          files: ShadowGBA-PSP.zip
