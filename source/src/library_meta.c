@@ -2,21 +2,29 @@
 #include "library_meta.h"
 
 #include <ctype.h>
+#include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define LIB_META_PATH_MAX (512)
 
 static char g_fav_path[LIB_META_PATH_MAX];
 static char g_rec_path[LIB_META_PATH_MAX];
+static char g_play_path[LIB_META_PATH_MAX];
 static char g_fav_tmp_path[LIB_META_PATH_MAX];
 static char g_rec_tmp_path[LIB_META_PATH_MAX];
+static char g_play_tmp_path[LIB_META_PATH_MAX];
 
 static char g_favorites[LIB_META_MAX_FAVORITES][LIB_META_NAME_MAX];
 static int  g_fav_count = 0;
 
 static char g_recents[LIB_META_MAX_RECENT][LIB_META_NAME_MAX];
 static int  g_rec_count = 0;
+
+static char g_play_names[LIB_META_MAX_PLAYTIME][LIB_META_NAME_MAX];
+static unsigned int g_play_secs[LIB_META_MAX_PLAYTIME];
+static int  g_play_count = 0;
 
 static void copy_trimmed_name(char *dst, size_t dst_size, const char *src)
 {
@@ -169,8 +177,11 @@ void library_meta_reset_state(void)
 {
   g_fav_count = 0;
   g_rec_count = 0;
+  g_play_count = 0;
   memset(g_favorites, 0, sizeof(g_favorites));
   memset(g_recents, 0, sizeof(g_recents));
+  memset(g_play_names, 0, sizeof(g_play_names));
+  memset(g_play_secs, 0, sizeof(g_play_secs));
 }
 
 void library_meta_init(const char *base_path)
@@ -179,9 +190,12 @@ void library_meta_init(const char *base_path)
   build_file_path(g_fav_tmp_path, sizeof(g_fav_tmp_path), base_path, "favorites.txt.tmp");
   build_file_path(g_rec_path, sizeof(g_rec_path), base_path, "recent.txt");
   build_file_path(g_rec_tmp_path, sizeof(g_rec_tmp_path), base_path, "recent.txt.tmp");
+  build_file_path(g_play_path, sizeof(g_play_path), base_path, "playtime.txt");
+  build_file_path(g_play_tmp_path, sizeof(g_play_tmp_path), base_path, "playtime.txt.tmp");
   library_meta_reset_state();
   (void)library_meta_load_favorites();
   (void)library_meta_load_recent();
+  (void)library_meta_load_playtime();
 }
 
 int library_meta_load_favorites(void)
@@ -336,4 +350,153 @@ int library_meta_matches_filter(const char *filename,
       !equals_ci(rom_year ? rom_year : "", year_filter))
     return 0;
   return 1;
+}
+
+int library_meta_load_playtime(void)
+{
+  FILE *fp;
+  char line[LIB_META_NAME_MAX + 64];
+  int first = 1;
+
+  g_play_count = 0;
+  if (g_play_path[0] == '\0')
+    return 0;
+  fp = fopen(g_play_path, "rb");
+  if (!fp)
+    return 0;
+
+  while (fgets(line, (int)sizeof(line), fp) && g_play_count < LIB_META_MAX_PLAYTIME)
+  {
+    const char *raw = line;
+    char *sep;
+    char clean[LIB_META_NAME_MAX];
+    char *endp = NULL;
+    unsigned long secs;
+    int existing;
+
+    if (first && (unsigned char)raw[0] == 0xEF &&
+        (unsigned char)raw[1] == 0xBB && (unsigned char)raw[2] == 0xBF)
+      raw += 3;
+    first = 0;
+
+    sep = strrchr((char *)raw, '|');
+    if (!sep)
+      continue;
+    *sep = '\0';
+    sep++;
+    while (*sep == ' ' || *sep == '\t') sep++;
+    if (*sep == '-' || !isdigit((unsigned char)*sep))
+      continue;
+    secs = strtoul(sep, &endp, 10);
+    if (endp == sep || secs == ULONG_MAX || secs > UINT_MAX)
+      continue;
+    while (*endp == ' ' || *endp == '\t' || *endp == '\r' || *endp == '\n') endp++;
+    if (*endp != '\0')
+      continue;
+
+    copy_trimmed_name(clean, sizeof(clean), raw);
+    if (clean[0] == '\0')
+      continue;
+    existing = find_in_list(g_play_names, g_play_count, clean);
+    if (existing >= 0)
+    {
+      g_play_secs[existing] = (unsigned int)secs;
+      continue;
+    }
+    snprintf(g_play_names[g_play_count], LIB_META_NAME_MAX, "%s", clean);
+    g_play_secs[g_play_count] = (unsigned int)secs;
+    g_play_count++;
+  }
+
+  fclose(fp);
+  return g_play_count;
+}
+
+int library_meta_save_playtime(void)
+{
+  FILE *fp;
+  int i;
+
+  if (g_play_path[0] == '\0' || g_play_tmp_path[0] == '\0')
+    return -1;
+  fp = fopen(g_play_tmp_path, "wb");
+  if (!fp)
+    return -1;
+  for (i = 0; i < g_play_count; i++)
+  {
+    if (fprintf(fp, "%s|%u\n", g_play_names[i], g_play_secs[i]) < 0)
+    {
+      fclose(fp);
+      remove(g_play_tmp_path);
+      return -1;
+    }
+  }
+  if (fclose(fp) != 0)
+  {
+    remove(g_play_tmp_path);
+    return -1;
+  }
+  remove(g_play_path);
+  if (rename(g_play_tmp_path, g_play_path) != 0)
+  {
+    remove(g_play_tmp_path);
+    return -1;
+  }
+  return 0;
+}
+
+int library_meta_get_playtime_count(void)
+{
+  return g_play_count;
+}
+
+unsigned int library_meta_get_playtime(const char *filename)
+{
+  char clean[LIB_META_NAME_MAX];
+  int idx;
+  copy_trimmed_name(clean, sizeof(clean), extract_basename(filename));
+  if (clean[0] == '\0')
+    return 0u;
+  idx = find_in_list(g_play_names, g_play_count, clean);
+  return idx >= 0 ? g_play_secs[idx] : 0u;
+}
+
+int library_meta_add_playtime(const char *filename, unsigned int seconds)
+{
+  char clean[LIB_META_NAME_MAX];
+  int idx;
+  copy_trimmed_name(clean, sizeof(clean), extract_basename(filename));
+  if (clean[0] == '\0')
+    return -1;
+  if (seconds == 0u)
+    return 0;
+
+  idx = find_in_list(g_play_names, g_play_count, clean);
+  if (idx >= 0)
+  {
+    if (UINT_MAX - g_play_secs[idx] < seconds)
+      g_play_secs[idx] = UINT_MAX;
+    else
+      g_play_secs[idx] += seconds;
+    return library_meta_save_playtime();
+  }
+  if (g_play_count >= LIB_META_MAX_PLAYTIME)
+    return -1;
+
+  snprintf(g_play_names[g_play_count], LIB_META_NAME_MAX, "%s", clean);
+  g_play_secs[g_play_count] = seconds;
+  g_play_count++;
+  return library_meta_save_playtime();
+}
+
+void library_meta_format_playtime(unsigned int seconds, char *out, unsigned int out_size)
+{
+  unsigned int mins;
+  if (!out || out_size == 0)
+    return;
+  mins = seconds / 60u;
+  if (mins < 60u)
+    snprintf(out, out_size, "%um", mins);
+  else
+    snprintf(out, out_size, "%uh %02um", mins / 60u, mins % 60u);
 }

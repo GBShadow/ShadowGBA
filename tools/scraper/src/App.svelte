@@ -4,11 +4,20 @@
 
   const store = new ScraperStore();
   let coverFileInput = $state<HTMLInputElement | null>(null);
+  let dragActive = $state(false);
 
   async function onCoverFilePicked(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
+    if (file) await store.uploadCoverForSelected(file);
+  }
+
+  async function onCoverDrop(e: DragEvent) {
+    e.preventDefault();
+    dragActive = false;
+    if (store.running || store.itemBusy) return;
+    const file = e.dataTransfer?.files?.[0];
     if (file) await store.uploadCoverForSelected(file);
   }
 
@@ -166,6 +175,23 @@
       </div>
     {/if}
 
+    <div class="row">
+      <input
+        class="filter-input"
+        type="search"
+        placeholder="Filtrar por nome ou título..."
+        bind:value={store.filterQuery}
+      />
+      <select class="pixel-select" aria-label="Filtrar status" bind:value={store.statusFilter}>
+        <option value="all">Todas</option>
+        <option value="todo">Pendentes / Ausentes / Falhas</option>
+        <option value="ok">OK / Ignoradas</option>
+      </select>
+      <button class="btn" type="button" onclick={() => void store.openCoversFolder()} disabled={!store.romDir.trim()}>
+        ABRIR COVERS/
+      </button>
+    </div>
+
     <div class="stats">
       <span>Encontradas: <strong>{store.total}</strong></span>
       <span>Progresso: <strong>{store.done}/{store.total}</strong></span>
@@ -185,14 +211,16 @@
 
   <main class="workspace">
     <section class="list-pane" aria-label="Lista de ROMs">
-      {#if store.items.length === 0}
+      {#if store.filteredItems.length === 0}
         <div class="empty-state">
           {store.scanned
-            ? 'Nenhuma ROM GBA (.gba, .zip, .bin, .agb, .gbz) encontrada nessa pasta.'
+            ? (store.items.length === 0
+                ? 'Nenhuma ROM GBA (.gba, .zip, .bin, .agb, .gbz) encontrada nessa pasta.'
+                : 'Nenhuma ROM corresponde ao filtro atual.')
             : 'Informe uma pasta de ROMs e clique em ESCANEAR.'}
         </div>
       {:else}
-        {#each store.items as item (item.basename)}
+        {#each store.filteredItems as item (item.basename)}
           <button
             class={['rom-row', store.selectedItem?.basename === item.basename && 'selected']}
             onclick={() => void store.selectItem(item.basename)}
@@ -213,12 +241,22 @@
     </section>
 
     <aside class="detail-pane" aria-label="Detalhes da ROM">
+      {#if store.itemMsg}
+        <div class="item-note">{store.itemMsg}</div>
+      {/if}
       {#if store.selectedItem}
-        <div class="cover-frame">
+        <div
+          class={['cover-frame', dragActive && 'drop-active']}
+          role="region"
+          aria-label="Área para soltar capa PNG ou JPEG"
+          ondragover={(e) => { e.preventDefault(); dragActive = true; }}
+          ondragleave={() => (dragActive = false)}
+          ondrop={onCoverDrop}
+        >
           {#if store.selectedItem.hasCover}
             <img src={coverUrl(store.selectedItem.basename)} alt={store.selectedItem.basename} />
           {:else}
-            <div class="no-cover">NO COVER<br />PLACEHOLDER</div>
+            <div class="no-cover">NO COVER<br />PLACEHOLDER<br /><span class="drop-hint">Solte PNG/JPG aqui</span></div>
           {/if}
         </div>
 
@@ -235,9 +273,6 @@
           </button>
           <input type="file" accept="image/png,image/jpeg" hidden bind:this={coverFileInput} onchange={onCoverFilePicked} />
         </div>
-        {#if store.itemMsg}
-          <div class="item-note">{store.itemMsg}</div>
-        {/if}
 
         <PspPreview
           basename={store.selectedItem.basename}

@@ -854,6 +854,7 @@ int user_main(int argc, char *argv[])
       quit();
     }
     library_meta_record_recent(argv[1]);
+    playtime_session_start(argv[1]);
   }
   else
   {
@@ -872,6 +873,7 @@ int user_main(int argc, char *argv[])
       else
       {
         library_meta_record_recent(load_filename);
+        playtime_session_start(load_filename);
       }
     }
   }

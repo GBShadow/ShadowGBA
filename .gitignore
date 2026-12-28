@@ -48,4 +48,5 @@ source/dir.ini
 source/tempgba.cfg
 source/favorites.txt
 source/recent.txt
+source/playtime.txt
 *.savtype

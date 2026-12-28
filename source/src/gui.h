@@ -39,6 +39,8 @@ void autosave_tick(void);
 void rewind_tick(void);
 int  rewind_step_now(void);
 void draw_link_debug_overlay(void);
+void playtime_session_start(const char *rom_name);
+void playtime_session_flush(void);
 
 s32 load_file(const char **wildcards, char *result, char *default_dir_name);
 

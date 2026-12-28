@@ -693,6 +693,53 @@ static void truncate_label(const char *src, char *dst, u32 max_chars)
   dst[max_chars] = '\0';
 }
 
+static u64  g_play_session_tick = 0;
+static char g_play_session_rom[MAX_FILE];
+
+void playtime_session_start(const char *rom_name)
+{
+  u64 tick = 0;
+  if (!rom_name || rom_name[0] == '\0')
+  {
+    g_play_session_tick = 0;
+    g_play_session_rom[0] = '\0';
+    return;
+  }
+  strncpy(g_play_session_rom, rom_name, sizeof(g_play_session_rom) - 1);
+  g_play_session_rom[sizeof(g_play_session_rom) - 1] = '\0';
+  sceRtcGetCurrentTick(&tick);
+  g_play_session_tick = tick;
+}
+
+void playtime_session_flush(void)
+{
+  u64 now = 0;
+  u64 freq = 0;
+  u64 start = g_play_session_tick;
+  if (start == 0 || g_play_session_rom[0] == '\0')
+    return;
+  g_play_session_tick = 0;
+  freq = sceRtcGetTickResolution();
+  if (freq == 0)
+    return;
+  sceRtcGetCurrentTick(&now);
+  if (now > start)
+  {
+    u64 delta = (now - start) / freq;
+    if (delta > 0)
+      (void)library_meta_add_playtime(g_play_session_rom, (unsigned int)(delta > 0xFFFFFFFFULL ? 0xFFFFFFFFULL : delta));
+  }
+}
+
+static void show_menu_toast(const char *msg, u16 border_color)
+{
+  pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
+  pixel_draw_rect(120, 110, 360, 152, border_color);
+  print_string(msg, 156, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+  flip_screen_cpu(1);
+  sceKernelDelayThread(600000);
+}
+
 static void run_library_search_dialog(char *query, size_t max_len)
 {
   static const char *keys = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
@@ -1288,6 +1335,17 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
           const char *sel_name = is_dir ? dir_list[selection[DIR_LIST]] : file_list[selection[FILE_LIST]];
           const RomMetadata *meta = metadata_get_for_rom(current_dir_name, sel_name, is_dir);
           draw_selected_cover(current_dir_name, sel_name, is_dir, PIXEL_DETAIL_X + 14, 38);
+          if (!is_dir)
+          {
+            unsigned int pt_secs = library_meta_get_playtime(sel_name);
+            if (pt_secs > 0u)
+            {
+              char pt_buf[24];
+              library_meta_format_playtime(pt_secs, pt_buf, (unsigned int)sizeof(pt_buf));
+              print_string("Played:", PIXEL_DETAIL_X + 148, 48, COLOR_PIXEL_MUTED, BG_NO_FILL);
+              print_string(pt_buf, PIXEL_DETAIL_X + 148, 62, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+            }
+          }
           truncate_label((meta && meta->title[0] != '\0') ? meta->title : sel_name, name_buf, 34);
           print_string(name_buf, PIXEL_DETAIL_X + 14, 134, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 
@@ -1896,12 +1954,14 @@ u32 menu(void)
 
   void menu_quit(void)
   {
+    playtime_session_flush();
     menu_term();
     quit();
   }
 
   void menu_suspend(void)
   {
+    playtime_session_flush();
     save_game_config_file();
 
     if (!first_load)
@@ -1915,6 +1975,7 @@ u32 menu(void)
   {
     const char *file_ext[] = { ".zip", ".gba", ".bin", ".agb", ".gbz", NULL };
 
+    playtime_session_flush();
     save_game_config_file();
 
     if (!first_load)
@@ -2040,6 +2101,8 @@ u32 menu(void)
 
       get_savestate_info(filename_buffer, savestate_screen, line_buffer);
       sprintf(savestate_timestamps[savestate_slot], "%d: %s", (int)savestate_slot, line_buffer);
+      snprintf(line_buffer, sizeof(line_buffer), "Saved Slot %d", (int)savestate_slot);
+      show_menu_toast(line_buffer, COLOR_PIXEL_OK);
     }
   }
 
@@ -2047,9 +2110,12 @@ u32 menu(void)
   {
     if (!first_load)
     {
+      char toast[32];
       get_savestate_filename(savestate_slot, filename_buffer);
       load_state(filename_buffer);
       reset_autosave_timer();
+      snprintf(toast, sizeof(toast), "Loaded Slot %d", (int)savestate_slot);
+      show_menu_toast(toast, COLOR_PIXEL_ACCENT);
 
       return_value = 1;
       repeat = 0;
@@ -2077,6 +2143,7 @@ u32 menu(void)
           sceIoClose(fd);
           load_state(auto_path);
           reset_autosave_timer();
+          show_menu_toast("Loaded Auto-Save", COLOR_PIXEL_ACCENT);
           return_value = 1;
           repeat = 0;
           return;
@@ -2809,6 +2876,7 @@ u32 menu(void)
 
 
   sound_pause = 1;
+  playtime_session_flush();
 
   current_screen = copy_screen();
   savestate_screen = (u16 *)safe_malloc(GBA_SCREEN_SIZE);
@@ -3009,13 +3077,30 @@ u32 menu(void)
           menu_init();
           choose_menu(&savestate_menu);
         }
+        else if (current_menu == &emulator_menu || current_menu == &speed_menu ||
+                 current_menu == &link_menu || current_menu == &gamepad_config_menu ||
+                 current_menu == &analog_config_menu)
+        {
+          u32 next_opt = current_option_num + 5;
+          if (next_opt >= current_menu->num_options)
+            next_opt = current_menu->num_options - 1;
+          current_option_num = next_opt;
+          current_option = current_menu->options + current_option_num;
+        }
         break;
 
       case CURSOR_LTRIGGER:
         if (current_menu == &main_menu)
           menu_load_file();
-        if (current_menu == &cheats_misc_menu)
+        else if (current_menu == &cheats_misc_menu)
           menu_load_cheat_file();
+        else if (current_menu == &emulator_menu || current_menu == &speed_menu ||
+                 current_menu == &link_menu || current_menu == &gamepad_config_menu ||
+                 current_menu == &analog_config_menu)
+        {
+          current_option_num = (current_option_num > 5) ? (current_option_num - 5) : 0;
+          current_option = current_menu->options + current_option_num;
+        }
         break;
 
       case CURSOR_DEFAULT:
@@ -3097,6 +3182,8 @@ u32 menu(void)
   video_resolution_small();
 
   sound_pause = 0;
+  if (!first_load && gamepak_filename[0] != '\0')
+    playtime_session_start(gamepak_filename);
   //menu_cheat_page = 0;//
 
   scePowerUnlock(0);

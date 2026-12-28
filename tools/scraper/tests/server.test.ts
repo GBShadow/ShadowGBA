@@ -368,3 +368,58 @@ test('metadata read, single-ROM rescrape, and manual cover upload work safely', 
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('POST /api/open-covers validates dir, invokes opener safely, and returns 500 on opener failure', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sgba-open-'));
+  let openedPath = '';
+  let shouldFail = false;
+
+  const server = createScraperServer({
+    distDir: dir,
+    openFolder: async (target) => {
+      if (shouldFail) throw new Error('headless');
+      openedPath = target;
+    }
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  const base = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    // Missing/invalid dir -> 400
+    assert.equal((await fetch(`${base}/api/open-covers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ romDir: '' })
+    })).status, 400);
+    assert.equal((await fetch(`${base}/api/open-covers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ romDir: path.join(dir, 'does-not-exist') })
+    })).status, 400);
+    assert.equal(openedPath, '');
+
+    // Valid dir -> 200 and passes covers/ subdirectory
+    const okRes = await fetch(`${base}/api/open-covers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ romDir: dir })
+    });
+    assert.equal(okRes.status, 200);
+    assert.equal(openedPath, path.join(dir, 'covers'));
+
+    // Opener failure -> 500
+    shouldFail = true;
+    const errRes = await fetch(`${base}/api/open-covers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ romDir: dir })
+    });
+    assert.equal(errRes.status, 500);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

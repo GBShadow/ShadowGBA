@@ -28,6 +28,7 @@ export interface RomItem {
 }
 
 import { MAX_RECENT_DIRS, pushRecentDir } from './recentDirs';
+import { filterRoms, type StatusFilter } from './filterRoms';
 
 const RECENT_DIRS_KEY = 'shadowgba.recentDirs';
 
@@ -55,6 +56,8 @@ function saveRecentDirs(dirs: string[]): void {
 
 export class ScraperStore {
   romDir = $state('');
+  filterQuery = $state('');
+  statusFilter = $state<StatusFilter>('all');
   recentDirs = $state<string[]>(loadRecentDirs());
   itemBusy = $state(false);
   itemMsg = $state('');
@@ -85,8 +88,13 @@ export class ScraperStore {
   authMessage = $state('');
   authError = $state('');
 
+  filteredItems = $derived(filterRoms(this.items, this.filterQuery, this.statusFilter));
+
   selectedItem = $derived(
-    this.items.find((i) => i.basename === this.selectedBasename) ?? this.items[0] ?? null
+    this.items.find((i) => i.basename === this.selectedBasename) ??
+      this.filteredItems[0] ??
+      this.items[0] ??
+      null
   );
 
   activeSources = $derived(
@@ -216,6 +224,26 @@ export class ScraperStore {
     } finally {
       this.itemBusy = false;
     }
+  }
+
+  async openCoversFolder(): Promise<void> {
+    this.errorMsg = '';
+    this.itemMsg = '';
+    if (!this.romDir.trim()) {
+      this.errorMsg = 'Informe o caminho da pasta de ROMs GBA.';
+      return;
+    }
+    const res = await fetch('/api/open-covers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ romDir: this.romDir.trim() })
+    });
+    const data = (await res.json()) as { error?: string; ok?: boolean };
+    if (!res.ok || !data.ok) {
+      this.errorMsg = data.error ?? 'Nao foi possivel abrir a pasta covers/.';
+      return;
+    }
+    this.itemMsg = 'Pasta covers/ aberta.';
   }
 
   async uploadCoverForSelected(file: File): Promise<void> {

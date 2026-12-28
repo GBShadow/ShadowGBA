@@ -11,5 +11,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["server/**/*.ts", "src/lib/metadataWrap.ts", "src/lib/recentDirs.ts", "tests/**/*.ts"]
+  "include": ["server/**/*.ts", "src/lib/metadataWrap.ts", "src/lib/recentDirs.ts", "src/lib/filterRoms.ts", "tests/**/*.ts"]
 }

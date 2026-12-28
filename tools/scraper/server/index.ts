@@ -35,6 +35,37 @@ export interface ScraperServerOptions {
   creds?: ScraperCredentials;
   fetchImpl?: typeof fetch;
   providerFactory?: (id: ProviderId, creds: ScraperCredentials) => ScraperProvider;
+  openFolder?: (targetDir: string) => Promise<void> | void;
+}
+
+function defaultOpenFolder(targetDir: string): Promise<void> {
+  const cmd =
+    process.platform === 'win32'
+      ? { bin: 'explorer.exe', args: [targetDir] }
+      : process.platform === 'darwin'
+        ? { bin: 'open', args: [targetDir] }
+        : { bin: 'xdg-open', args: [targetDir] };
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    try {
+      const child = spawn(cmd.bin, cmd.args, { detached: true, stdio: 'ignore', shell: false });
+      child.once('error', (err) => {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      });
+      child.once('spawn', () => {
+        if (settled) return;
+        settled = true;
+        child.unref();
+        resolve();
+      });
+    } catch (err) {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    }
+  });
 }
 
 function sendJson(res: http.ServerResponse, status: number, payload: unknown): void {
@@ -83,6 +114,7 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
   const distDir = path.resolve(opts.distDir ?? path.join(appRoot, 'dist'));
   let creds = opts.creds ?? loadCredentials(appRoot);
   const fetchFn = opts.fetchImpl ?? fetch;
+  const openFolderFn = opts.openFolder ?? defaultOpenFolder;
 
   const buildConfigPayload = () => {
     const cs = summarizeCredentials(creds);
@@ -467,6 +499,37 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
         }
         await writeFileAtomic(targetPath, pngBuf);
         sendJson(res, 200, { ok: true, hasCover: true, bytes: pngBuf.length });
+        return;
+      }
+
+      if (pathname === '/api/open-covers' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const romDir = typeof body.romDir === 'string' ? body.romDir.trim() : '';
+        if (!romDir) {
+          sendJson(res, 400, { error: 'Informe a pasta de ROMs.' });
+          return;
+        }
+        const { romDir: resolved } = await resolveRomDirectory(romDir);
+        const st = await fs.stat(resolved).catch(() => null);
+        if (!st || !st.isDirectory()) {
+          sendJson(res, 400, { error: 'Pasta de ROMs invalida ou inacessivel.' });
+          return;
+        }
+        const coversDir = path.resolve(resolved, 'covers');
+        if (!coversDir.startsWith(path.resolve(resolved) + path.sep)) {
+          sendJson(res, 400, { error: 'Caminho de capas invalido.' });
+          return;
+        }
+        await fs.mkdir(coversDir, { recursive: true });
+        try {
+          await openFolderFn(coversDir);
+        } catch (err) {
+          sendJson(res, 500, {
+            error: `Nao foi possivel abrir a pasta covers: ${err instanceof Error ? err.message : String(err)}`
+          });
+          return;
+        }
+        sendJson(res, 200, { ok: true, coversDir });
         return;
       }
 
