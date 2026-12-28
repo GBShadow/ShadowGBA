@@ -31,6 +31,10 @@ cd source/prx/exceptionHandler/prx && make
 
 # Validar sincronização da documentação local
 python scripts/sync_docs.py --check
+
+# Testar e buildar o app companheiro ShadowGBA-Scraper (Svelte 5 + Node.js/TS)
+npm --prefix tools/scraper test
+npm --prefix tools/scraper run build
 ```
 
 ## 🏛️ Padrões Arquiteturais e Diretrizes do Projeto
@@ -50,8 +54,10 @@ python scripts/sync_docs.py --check
 4. **Assets, Specs e CI:**
    - As artes oficiais do fork ficam em `docs/assets/` (`ICON0.PNG`, `PIC0.PNG`, `PIC1.PNG`, `SPLASH.PNG`, `NO_COVER.PNG`).
    - As especificações, designs, tasks e relatórios de validação ficam em `.specs/features/`.
-   - O workflow `.github/workflows/build-psp.yml` gera `source/EBOOT.PBP` e publica `ShadowGBA-PSP.zip` na release `nightly` a cada push em `main`.
-   - Não altere `source/Makefile` ou `source/res/` sem validar build com `PSPSDK` (lembrando de remover `source/cpu.o` ao alterar `mips_emit.h`).
+   - O workflow `.github/workflows/build-psp.yml` gera `source/EBOOT.PBP`, testa/builda `tools/scraper/` (incluindo `.env.example` via `include-hidden-files: true`) e publica `ShadowGBA-PSP.zip` na release `nightly` a cada push em `main`.
+   - `source/Makefile` usa `-MMD -MP` e `-include $(OBJS:.o=.d)` para rastrear automaticamente alterações em headers (`*.d` é ignorado pelo `.gitignore`).
+   - `tempgba.cfg` possui `41` words (retrocompatível com `31`, `32` e `40`), persistindo também `option_lcd_filter` (`0..5`: `Off`, `LCD Grid`, `GBA Color`, `LCD+Color`, `Scanlines`, `Scan+Color`). Overrides manuais de `save_type` por jogo ficam no sidecar `<dir_cfg>/<rom_stem>.savtype` (removido quando volta para `auto`). Favoritos e recentes ficam em `favorites.txt` (`128`) e `recent.txt` (`20`) via `source/src/library_meta.{h,c}`.
+   - `adhoc_psp_bootstrap(main_path)` roda em `setup_main()` antes de `load_config_file()` e `load_bios_file()` para preservar `option_link_log_level` e registrar avisos de BIOS em `adhoc_debug.log`.
 
 
 ## 🎯 Disciplinas de Engenharia (Invariantes Globais)

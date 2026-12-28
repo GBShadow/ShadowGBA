@@ -40,6 +40,9 @@
   - **`video-gu-optimization`** (PR #13) — `sceKernelDcacheWritebackRange(screen_texture, 81920)` em `bitbilt_gu()`/`bitbilt_sw()` e `sceGuSync(0, GU_SYNC_FINISH)` diferido via `gu_pending_sync` + `video_gu_sync_if_pending()`.
   - **`hle-bios-swi-bridge`** (PR #13) — ponte runtime `execute_swi_hle` em `mips_stub.S` ligando `arm_swi()`/`thumb_swi()` a `hle_bios_exec_swi()`, correção de `hb_halt()` para `CPU_HALT` preservando `POSTFLG`, e correção dos vetores ARM `0x18` (`b 0xD0`) e `0xD8` (`add lr, pc, #0`) — validado ao vivo em *Pokemon - Emerald Version* (16 MB) nos modos **HLE** (sem `gba_bios.bin`) e **External**.
   - **`rom-scraper-and-metadata`** — app companheiro multiplataforma **ShadowGBA Scraper** ([`tools/scraper/README.md`](tools/scraper/README.md), **Svelte 5 + Vite + Node.js/TypeScript** no tema **Pixel GBA**) com tela **`CONTA / LOGIN`**, adaptadores **ScreenScraper**, **TheGamesDB** e **Libretro Thumbnails** (capas oficiais No-Intro zero-config), fallback automático de capa/campos entre provedores, geração de `covers/<rom>.png` (`124×84`) + `covers/<rom>.txt` + `gamelist.xml` opcional dentro de **`ShadowGBA/roms/gba/`**, e exibição integrada no painel direito da biblioteca do PSP (`source/src/metadata.{h,c}` + `gui.c`).
+  - **`quick-fixes-and-hygiene`** (`88b2a0d`) — inclusão de `.env.example` no `ShadowGBA-PSP.zip` (`include-hidden-files: true`), rastreamento automático de dependências de headers em `source/Makefile` (`-MMD -MP` + `-include`), `adhoc_psp_bootstrap()` movido antes de `load_config_file()` e `load_bios_file()` (preservando `option_link_log_level` e gravando avisos de BIOS em `adhoc_debug.log`), e seletor manual **`Save type`** por jogo em `Emulator options` (sidecar `<dir_cfg>/<rom_stem>.savtype` sem alterar `.sav` nem `game_config.txt`).
+  - **`library-ux-and-visuals`** (`60c5091`, `2c28a1b`) — módulo `source/src/library_meta.{h,c}` (favoritos em `favorites.txt` até `128`, recentes MRU em `recent.txt` até `20`, busca case-insensitive e filtros por gênero/ano), modal **`LIBRARY OPTIONS`** (`□`), foco na coluna `Folder` (`△`), alternância `All/FAV/REC` (`SELECT`), preview em cache com timestamp nos slots `0..9` e `Load Auto-Save`, rolagem vertical automática em `menu()`, topbar limpa em `Emulator options`, e **6 modos de filtro visual** (`Off`, `LCD Grid`, `GBA Color`, `LCD+Color`, `Scanlines`, `Scan+Color`) em `video.{h,c}` persistidos em `tempgba.cfg` (`41` words, retrocompatível com `31`, `32` e `40`).
+  - **`scraper-enhancements`** (`d17e340`) — fallback **`Named_Boxarts` → `Named_Titles` → `Named_Snaps`** no **Libretro Thumbnails**, carregamento automático de metadados existentes (`GET /api/metadata`), re-scrape por jogo (`POST /api/scrape-one`), upload manual de capa (`POST /api/cover/upload`, até `4 MB` → `124×84` PNG), histórico de pastas recentes (`localStorage`, máx. `8`) e **Preview fiel ao PSP (`480×272`)** (`PspPreview.svelte`).
 - **CI/CD & Download:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP` e **`ShadowGBA-Scraper`**, empacota ambos em **`ShadowGBA-PSP.zip`** (`ShadowGBA/` pronta para `ms0:/PSP/GAME/` + `ShadowGBA-Scraper/` pronta para Windows/Linux/macOS com Node.js 18+, sem BIOS/ROMs) e publica automaticamente na release **[`nightly`](https://github.com/GBShadow/ShadowGBA/releases/tag/nightly)** a cada push em `main`.
 - **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em hardware real PSP ↔ PSP e jogos reais (coletando `adhoc_debug.log`).
 
@@ -67,8 +70,9 @@ Todas as imagens foram criadas em pixel art seguindo a paleta **Pixel GBA** (`#0
 | :---: | --- |
 | **Círculo (`○`)** | Confirmar / Selecionar / Launch / Edit |
 | **X (`×`)** | Voltar / Cancelar / Close |
-| **Triângulo (`△`)** | Pasta (`Folder`) |
-| **Quadrado (`□`)** | Opções (`Options`) |
+| **Triângulo (`△`)** | Pasta (`Folder` — alterna coluna de pastas na biblioteca) |
+| **Quadrado (`□`)** | Opções (`Options` — abre `LIBRARY OPTIONS` na biblioteca) |
+| **Select** | Alternar visão na biblioteca (`All` → `Favorites` → `Recent`) |
 | **D-Pad (`▲▼`)** | Navegar |
 
 ---
@@ -79,8 +83,8 @@ Todas as imagens foram criadas em pixel art seguindo a paleta **Pixel GBA** (`#0
 ShadowGBA/
 ├── .github/workflows/
 │   └── build-psp.yml   # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip (release nightly)
-├── .specs/features/    # Especificações spec-driven (spec, design, tasks, validation)
-├── tools/scraper/      # ShadowGBA Scraper (Svelte 5 + Node.js/TS, ScreenScraper + TheGamesDB)
+├── .specs/features/    # Especificações spec-driven (21 specs: spec, design, tasks, validation)
+├── tools/scraper/      # ShadowGBA Scraper (Svelte 5 + Node.js/TS: ScreenScraper, TheGamesDB, Libretro)
 ├── source/             # Código-fonte C/ASM, zlib, PRXs, SDK e Makefile (PSPSDK)
 ├── documents/          # Documentação original do upstream (cheats, diretórios, créditos)
 ├── docs/

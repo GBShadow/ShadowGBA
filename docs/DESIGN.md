@@ -30,8 +30,9 @@ Este documento registra a identidade visual **ShadowGBA** definida para o fork, 
 Todas as telas do tema **Pixel GBA** seguem:
 - **Círculo (`○`)**: Confirmar / Selecionar / Launch / Edit
 - **X (`×`)**: Voltar / Cancelar / Close
-- **Triângulo (`△`)**: Pasta (`Folder`)
-- **Quadrado (`□`)**: Opções (`Options`)
+- **Triângulo (`△`)**: Pasta (`Folder` — alterna foco entre ROMs e pastas na biblioteca)
+- **Quadrado (`□`)**: Opções (`Options` — abre o modal `LIBRARY OPTIONS` na biblioteca)
+- **Select**: Alterna visão na biblioteca (`All` → `Favorites` → `Recent`)
 - **D-Pad (`▲▼`)**: Navegar
 
 > Nos protótipos HTML do Doop os ícones usam SVG inline para evitar glifos ausentes ou ambíguos em exportação.
@@ -67,4 +68,4 @@ Todas as telas do tema **Pixel GBA** seguem:
   - `MYCwMAPN58` — *ShadowGBA — PSP XMB Preview* (`PIC1 + PIC0 + ICON0`)
   - `CRqL08QHpr` — *ShadowGBA — PSP Assets Sheet*
 
-> **Status de implementação:** O tema **Pixel GBA** já está implementado em `source/src/gui.c` / `source/src/video.c` (PR #1–#14), incluindo metadados ao lado da capa (`source/src/metadata.{h,c}`), os indicadores de sessão Ad-Hoc em âmbar (`[LINK ON]` em `(402,2)-(478,16)` durante gameplay, `LINK ON [NO RWD/FF]` em `(356,2)-(476,16)` no menu principal, telemetria `MEM:%luK` no overlay de debug e popup `"Rewind disabled in Ad-Hoc"` em `COLOR_PIXEL_DANGER`). A mesma paleta e ícones SVG inline também são usados na UI web do **ShadowGBA Scraper** ([`tools/scraper/README.md`](../tools/scraper/README.md)). Os frames no Doop continuam como referência visual.
+> **Status de implementação:** O tema **Pixel GBA** está implementado em `source/src/gui.c` / `source/src/video.c` (incluindo `library-ux-and-visuals` e `quick-fixes-and-hygiene`): metadados ao lado da capa (`source/src/metadata.{h,c}`), favoritos (`■`), chips `Library [FAV]` / `[REC]` / `[FLT]`, modal **`LIBRARY OPTIONS`** com busca ASCII, preview em cache de slots e `Auto-Save`, rolagem vertical automática em `menu()`, topbar limpa em `Emulator options`, **6 modos de filtro visual** (`Off`, `LCD Grid`, `GBA Color`, `LCD+Color`, `Scanlines`, `Scan+Color`), e indicadores de sessão Ad-Hoc em âmbar (`[LINK ON]` em gameplay, `LINK ON [NO RWD/FF]` no menu principal, telemetria `MEM:%luK` e popup `"Rewind disabled in Ad-Hoc"`). A mesma paleta e ícones SVG inline também são usados na UI web e no **`PspPreview.svelte`** (`480×272`) do **ShadowGBA Scraper** ([`tools/scraper/README.md`](../tools/scraper/README.md)). Os frames no Doop continuam como referência visual.

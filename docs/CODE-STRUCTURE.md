@@ -21,30 +21,32 @@ ShadowGBA/
 ├── AGENTS.md                  # Governança para agentes de IA e bloco agent-memory
 ├── .github/workflows/
 │   └── build-psp.yml          # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip na release nightly
-├── .specs/features/           # Specs, designs, tasks e validações de todas as features (18 specs)
+├── .specs/features/           # Specs, designs, tasks e validações de todas as features (21 specs)
 ├── tools/scraper/             # App companheiro multiplataforma (Svelte 5 + Vite + Node.js/TS)
-│   ├── README.md              # Guia de uso, login, CLI e estrutura de saída
-│   ├── start-scraper.{bat,sh} # Launchers prontos (Windows / Linux / macOS)
-│   ├── server/                # Scanner (auto-resolve roms/gba), writer PNG/TXT/XML, env login/logout, API 127.0.0.1
-│   │   └── providers/         # ScreenScraper, TheGamesDB e Libretro Thumbnails (GitHub CDN zero-config)
+│   ├── README.md              # Guia de uso, login, API local, CLI e estrutura de saída
+│   ├── start-scraper.{bat,sh} # Launchers prontos (Windows / Linux) + ShadowGBA-Scraper.command (macOS)
+│   ├── server/                # Scanner (auto-resolve roms/gba), writer PNG/TXT/XML, metadata, upload, API 127.0.0.1
+│   │   └── providers/         # ScreenScraper, TheGamesDB e Libretro (Named_Boxarts -> Titles -> Snaps)
 │   ├── src/                   # UI Svelte 5 (runes) no tema Pixel GBA + modal CONTA / LOGIN
-│   └── tests/                 # Testes unitários e de integração (node --test)
+│   │   └── lib/               # scraperState.svelte.ts, PspPreview.svelte, metadataWrap.ts, recentDirs.ts
+│   └── tests/                 # Testes unitários e de integração (19 testes via node --test)
 ├── source/
-│   ├── Makefile               # Makefile principal (Target TempGBA / EBOOT.PBP; -O3 em video/sound/speed_ctrl)
+│   ├── Makefile               # Makefile principal (Target TempGBA / EBOOT.PBP; -O3 em video/sound/speed_ctrl; -MMD -MP)
 │   ├── res/
 │   │   ├── ICON0.png          # Ícone ShadowGBA empacotado no EBOOT.PBP
 │   │   ├── PIC0.PNG           # Logo flutuante XMB (310×180 RGBA)
 │   │   └── PIC1.PNG           # Fundo XMB (480×272)
 │   ├── src/
-│   │   ├── main.c / main.h    # Inicialização, heap -1536 KB, loop principal, guarda FF Ad-Hoc e auto-save
+│   │   ├── main.c / main.h    # Boot (adhoc_psp_bootstrap antes de config/BIOS), library_meta_init, heap -1536 KB e auto-save
 │   │   ├── cpu.*              # Núcleo de emulação ARM7TDMI / MIPS
-│   │   ├── memory.*           # Mapeamento de memória GBA, savestates, save_type, hle_bios_exec_swi e hb_halt
-│   │   ├── video.*            # Renderização PSP GU (100%/150%/Fit GU/16:9 GU), writeback range e gu_pending_sync
+│   │   ├── memory.*           # Memória GBA, savestates, save_type + sidecar .savtype, hle_bios_exec_swi e hb_halt
+│   │   ├── video.*            # PSP GU (escala 0..5), LCD Grid, GBA Color (LUT RGB555), Scanlines, Scan+Color e gu_pending_sync
 │   │   ├── sound.*            # Saída de áudio sceAudioSRC (liberável com Emu sound = Off)
-│   │   ├── input.*            # Mapeamento de botões/analógico e bloqueio de Fast-Forward em Ad-Hoc
-│   │   ├── gui.*              # UI Pixel GBA, tempgba.cfg (40 words, scale % 6), badges [LINK ON], MEM:K e Speed & Audio
+│   │   ├── input.*            # Mapeamento de botões/analógico (CURSOR_FOLDER em △) e guarda FF Ad-Hoc
+│   │   ├── gui.*              # UI Pixel GBA, tempgba.cfg (41 words, scale % 6, lcd % 6), LIBRARY OPTIONS, menu_scroll, preview Auto-Save
 │   │   ├── cover.*            # Carregamento de capas PNG (`covers/<rom>.png`) via stb_image.h
 │   │   ├── metadata.*         # Parser leve e cache de metadados (`covers/<rom>.txt`, wrap 3 linhas)
+│   │   ├── library_meta.*     # Favoritos (`favorites.txt`, 128), recentes (`recent.txt`, 20), busca e filtros gênero/ano
 │   │   ├── no_cover_art.h     # Bitmap COLOR15 estático de fallback (124×84)
 │   │   ├── cheats.*           # Cheats estendidos (64B, D/E completos, DEADFACE, 8a* L+R)
 │   │   ├── adhoc_log.*        # Logger persistente Ad-Hoc (rotação 256 KB + ring buffer)
@@ -86,5 +88,5 @@ ShadowGBA/
 ## 🔒 Fronteiras e Invariantes
 
 1. **Core vs Interface:** Mudanças visuais (novo tema *Pixel GBA*, paleta dark, placeholders de capa e dicas de botões `○`/`×`/`△`/`□`) devem permanecer confinadas em `gui.*`, renderização de texto/UI e recursos em `res/` — sem introduzir regressões em `cpu.*`, `memory.*`, `sound.*` ou `video.*`.
-2. **Compilação moderna (`pspdev/pspdev:latest`):** `source/Makefile` compila com GCC 15.2.0 usando `-fcommon` (sem `-Werror` devido a warnings legados de `sprintf`) e `-O3` seletivo em `video.o`, `sound.o` e `speed_ctrl.o`. **Atenção:** como `source/Makefile` não rastreia headers automaticamente, após alterar `mips_emit.h` remova `source/cpu.o` antes do rebuild incremental. Novos códigos devem compilar limpos e ter testes unitários C em host com `gcc -Wall -Wextra -Werror` quando aplicável.
+2. **Compilação moderna (`pspdev/pspdev:latest`):** `source/Makefile` compila com GCC 15.2.0 usando `-fcommon` (sem `-Werror` devido a warnings legados de `sprintf`), `-O3` seletivo em `video.o`, `sound.o` e `speed_ctrl.o`, e `-MMD -MP` com `-include $(OBJS:.o=.d)` para rastreamento automático de dependências de headers (arquivos `*.d` são ignorados no Git). Novos códigos devem compilar limpos e ter testes unitários C em host com `gcc -Wall -Wextra -Werror` quando aplicável.
 3. **Alinhamento de assets PSP:** As artes integradas em `source/res/` (`ICON0.png`, `PIC0.PNG`, `PIC1.PNG`) devem respeitar as dimensões do XMB detalhadas em [`docs/DESIGN.md`](./DESIGN.md).

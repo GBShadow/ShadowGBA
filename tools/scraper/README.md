@@ -53,14 +53,18 @@ Dentro da pasta de ROMs selecionada (`ShadowGBA/roms/gba/`), o scraper cria e at
    - *Nota:* Se rodar direto de um clone do repositório sem `dist/` compilado, os scripts executam `npm install` + `npm run build` automaticamente na primeira vez.
 3. O navegador abre automaticamente em **`http://127.0.0.1:4321`** (acesso apenas local).
 4. *(Opcional)* Clique em **`CONTA / LOGIN`** no canto superior direito para conectar sua conta:
-   - **Libretro Thumbnails:** **já vem ativo sem login** — baixa capas oficiais No-Intro diretamente (não inclui ano/gênero/sinopse).
+   - **Libretro Thumbnails:** **já vem ativo sem login** — baixa capas oficiais No-Intro com fallback automático **`Named_Boxarts` → `Named_Titles` → `Named_Snaps`** (não inclui ano/gênero/sinopse).
    - **TheGamesDB:** crie conta gratuita em `https://thegamesdb.net/`, gere sua **API Key** e clique em **`VALIDAR & SALVAR`**.
    - **ScreenScraper:** crie conta gratuita em `https://www.screenscraper.fr/`. A API também exige `devId` e `devPassword` registrados para o aplicativo; preencha no formulário para validar via `/api2/ssuserInfos.php`.
 5. Informe o caminho de **`ShadowGBA/roms/gba/`**, escolha a região (`USA`, `EUR`, `BR`, `JPN`) e clique em **`ESCANEAR`**.
-6. Clique em **`BUSCAR CAPAS`**:
+   - As últimas **8 pastas** escaneadas ficam salvas no histórico local do navegador (chips de acesso rápido + autocomplete).
+   - Metadados já existentes em `covers/<rom>.txt` são carregados automaticamente no painel lateral e no **Preview PSP (`480×272`)**.
+6. Clique em **`BUSCAR CAPAS`** (ou ajuste um jogo individualmente):
    - Arquivos já existentes (capa + `.txt`) são ignorados automaticamente no modo incremental (marque **Sobrescrever existentes** se quiser atualizar).
    - Se a primeira fonte trouxer metadados **sem capa** (ou com campos em branco), o scraper consulta automaticamente as próximas fontes habilitadas para completar.
+   - Para um único jogo, use **`REFAZER SCRAPE`** (`POST /api/scrape-one`) ou **`ENVIAR CAPA`** (`POST /api/cover/upload`, PNG/JPEG até `4 MB` convertido para `124×84` PNG) — útil para traduções e romhacks.
    - Marque **Exportar gamelist.xml** se também usar Batocera/EmulationStation.
+   - O **Preview PSP (`480×272`)** replica a mesma quebra de **3 linhas × 38 colunas** (`source/src/metadata.c`) e truncamento de título (`source/src/gui.c`) exibidos no console.
 
 ### 2. Modo CLI (linha de comando)
 
@@ -95,13 +99,24 @@ Para referência, `source/src/cover.c` e `source/src/metadata.c` procuram os arq
 ```bash
 cd tools/scraper
 npm install
-npm test        # compila TS do servidor e roda todos os testes (node --test)
+npm test        # compila TS do servidor e roda os 19 testes (node --test)
 npm run build   # gera dist/ (Svelte 5 + Vite) e dist-server/ (Node.js)
 npm start       # inicia em http://127.0.0.1:4321
 ```
+
+## 🔌 Rotas da API Local (`127.0.0.1:4321`)
+
+- `GET /api/config` — status dos provedores configurados (nunca expõe segredos)
+- `POST /api/auth/login` / `POST /api/auth/logout` — validação e gravação em `.env.local`
+- `POST /api/scan` — lista ROMs (redirecionando raiz `ShadowGBA/` → `roms/gba/`)
+- `POST /api/scrape` / `GET /api/status` — busca em lote incremental e progresso
+- `POST /api/scrape-one` — re-scrape individual (`409` se houver lote ativo)
+- `GET /api/metadata` — lê `covers/<rom>.txt` existente (anti-traversal)
+- `GET /api/cover` — serve `covers/<rom>.png` (anti-traversal)
+- `POST /api/cover/upload` — envia PNG/JPEG (até `4 MB`, JSON `<= 6 MB`) e grava `124×84` PNG atomicamente
 
 ## ❓ Solução de Problemas
 
 - **Capa baixada mas sem ano/gênero/sinopse:** isso acontece quando apenas **Libretro Thumbnails** está ativo (ele fornece somente imagens). Conecte **ScreenScraper** (com `devId`/`devPassword`) ou **TheGamesDB** (`API Key`) em **`CONTA / LOGIN`** e rode novamente com **Sobrescrever existentes**.
 - **Aviso sobre `devId`/`devPassword` no ScreenScraper:** a API oficial `screenscraper.fr/api2/jeuInfos.php` exige credenciais de desenvolvedor para qualquer app próprio; salvar apenas usuário/senha não autentica a API até que `devId`/`devPassword` sejam informados.
-- **ROM não encontrada:** mantenha nomes padrão No-Intro (ex.: `Pokemon - Emerald Version (USA, Europe).gba`). O provedor Libretro consulta diretamente o repositório oficial `raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/` e tenta variações de região automaticamente.
+- **ROM não encontrada:** mantenha nomes padrão No-Intro (ex.: `Pokemon - Emerald Version (USA, Europe).gba`). O provedor Libretro consulta `raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/` na ordem **`Named_Boxarts` → `Named_Titles` → `Named_Snaps`** com variações de região automaticamente. Para romhacks sem arte nas APIs, use **`ENVIAR CAPA`**.
