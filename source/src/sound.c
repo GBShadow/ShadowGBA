@@ -106,7 +106,7 @@ typedef struct
 DirectSoundStruct ALIGN_DATA direct_sound_channel[2];
 GBCSoundStruct    ALIGN_DATA gbc_sound_channel[4];
 
-s16 ALIGN_DATA psp_sound_buffer[2][SOUND_BUFFER_SIZE];
+s16 __attribute__((aligned(64))) psp_sound_buffer[2][SOUND_BUFFER_SIZE];
 s16 ALIGN_DATA sound_buffer[RING_BUFFER_SIZE];
 
 int sound_volume = PSP_AUDIO_VOLUME_MAX;
@@ -119,8 +119,11 @@ static int psp_sound_release(void);
 volatile int sound_active = 0;
 static void fill_sound_buffer(s16 *stream, u16 length);
 static int sound_update_thread(SceSize args, void *argp);
+static void drain_ring_buffer(u32 length);
 
-u8 sound_sleep = 0;
+static s32 sound_lp_state[2] = { 0, 0 };
+
+volatile u8 sound_sleep = 0;
 static void sound_thread_wakeup(void);
 
 u32 sound_buffer_base = 0;
@@ -954,25 +957,69 @@ void set_sound_volume(void)
   sound_volume = PSP_AUDIO_VOLUME_MAX * (option_sound_volume * 10) / 100;
 }
 
+static s16 soft_limit_sample(s32 sample)
+{
+  const s32 knee = 24576;
+  const s32 headroom = 8191;
+
+  if (sample > knee)
+  {
+    s32 excess = sample - knee;
+    return (s16)(knee + (excess * headroom) / (excess + headroom));
+  }
+  if (sample < -knee)
+  {
+    s32 excess = (-sample) - knee;
+    return (s16)(-(knee + (excess * headroom) / (excess + headroom)));
+  }
+  return (s16)sample;
+}
+
+static void drain_ring_buffer(u32 length)
+{
+  u32 i;
+  for (i = 0; i < length; i++)
+  {
+    sound_buffer[sound_buffer_base] = 0;
+    sound_buffer_base = (sound_buffer_base + 1) & RING_BUFFER_MASK;
+  }
+  sound_lp_state[0] = 0;
+  sound_lp_state[1] = 0;
+}
+
 static void fill_sound_buffer(s16 *stream, u16 length)
 {
   u32 i;
-  s16 current_sample;
 
   if ((option_sound_volume != 0) && (reg[CPU_HALT_STATE] != CPU_STOP))
   {
+    s32 lp_l = sound_lp_state[0];
+    s32 lp_r = sound_lp_state[1];
+
     for (i = 0; i < length; i++)
     {
-      current_sample = sound_buffer[sound_buffer_base];
+      s32 raw = ((s32)sound_buffer[sound_buffer_base]) << 4;
+      s32 filtered;
 
-      current_sample = LIMIT_MAX(current_sample,  2047);
-      current_sample = LIMIT_MIN(current_sample, -2048);
-
-      stream[i] = current_sample << 4;
       sound_buffer[sound_buffer_base] = 0;
-
       sound_buffer_base = (sound_buffer_base + 1) & RING_BUFFER_MASK;
+
+      if ((i & 1) == 0)
+      {
+        lp_l += ((raw - lp_l) * 3) >> 2;
+        filtered = lp_l;
+      }
+      else
+      {
+        lp_r += ((raw - lp_r) * 3) >> 2;
+        filtered = lp_r;
+      }
+
+      stream[i] = soft_limit_sample(filtered);
     }
+
+    sound_lp_state[0] = lp_l;
+    sound_lp_state[1] = lp_r;
   }
   else
   {
@@ -983,6 +1030,8 @@ static void fill_sound_buffer(s16 *stream, u16 length)
 
       sound_buffer_base = (sound_buffer_base + 1) & RING_BUFFER_MASK;
     }
+    sound_lp_state[0] = 0;
+    sound_lp_state[1] = 0;
   }
 }
 
@@ -997,11 +1046,13 @@ static int sound_update_thread(SceSize args, void *argp)
   u32 buf_idx = 0;
   int output_volume = PSP_AUDIO_VOLUME_MAX;
   int channel_held = 1;
+  int buffering = 1;
 
   while (sound_active != 0)
   {
     if (sleep_flag != 0)
     {
+      buffering = 1;
       do
       {
         sceKernelDelayThread(500 * 1000);
@@ -1018,8 +1069,9 @@ static int sound_update_thread(SceSize args, void *argp)
         sceKernelSignalSema(sound_sema, 1);
         channel_held = 0;
       }
+      buffering = 1;
       /* Drain ring buffer cleanly without holding/blocking PSP audio hardware */
-      sound_buffer_base = (sound_buffer_base + SOUND_BUFFER_SIZE) & RING_BUFFER_MASK;
+      drain_ring_buffer(SOUND_BUFFER_SIZE);
       sceKernelDelayThread(4000);
       continue;
     }
@@ -1027,7 +1079,10 @@ static int sound_update_thread(SceSize args, void *argp)
     if (!channel_held)
     {
       if (psp_sound_frequency(SOUND_SAMPLES, SOUND_FREQUENCY) >= 0)
+      {
         channel_held = 1;
+        buffering = 1;
+      }
       else
       {
         sceKernelDelayThread(10000);
@@ -1035,32 +1090,37 @@ static int sound_update_thread(SceSize args, void *argp)
       }
     }
 
-    if (SOUND_BUFFER_LENGTH < SOUND_BUFFER_SIZE)
+    if (sound_pause)
     {
-      gbc_sound_update = 1;
-      sound_sleep = 1;
-      sceKernelSleepThread();
-
-      sound_sleep = 0;
-      sceKernelDelayThread(1);
+      buffering = 1;
+      drain_ring_buffer(SOUND_BUFFER_SIZE);
+      sceKernelDelayThread(2000);
       continue;
+    }
+
+    {
+      u32 threshold = buffering ? (SOUND_BUFFER_SIZE * 2) : SOUND_BUFFER_SIZE;
+      if (SOUND_BUFFER_LENGTH < threshold)
+      {
+        buffering = 1;
+        gbc_sound_update = 1;
+        sound_sleep = 1;
+        if (SOUND_BUFFER_LENGTH < (SOUND_BUFFER_SIZE * 2))
+          sceKernelSleepThread();
+        sound_sleep = 0;
+        sceKernelDelayThread(1);
+        continue;
+      }
+      buffering = 0;
     }
 
     if (output_volume != sound_volume) output_volume = sound_volume;
 
-    if (!sound_pause)
-    {
-      fill_sound_buffer(psp_sound_buffer[buf_idx], SOUND_BUFFER_SIZE);
-      sceKernelWaitSema(sound_sema, 1, 0);
-      sceAudioSRCOutputBlocking(output_volume, psp_sound_buffer[buf_idx]);
-      sceKernelSignalSema(sound_sema, 1);
-      buf_idx ^= 1;
-    }
-    else
-    {
-      sound_buffer_base = (sound_buffer_base + SOUND_BUFFER_SIZE) & RING_BUFFER_MASK;
-      sceKernelDelayThread(2000);
-    }
+    fill_sound_buffer(psp_sound_buffer[buf_idx], SOUND_BUFFER_SIZE);
+    sceKernelWaitSema(sound_sema, 1, 0);
+    sceAudioSRCOutputBlocking(output_volume, psp_sound_buffer[buf_idx]);
+    sceKernelSignalSema(sound_sema, 1);
+    buf_idx ^= 1;
   }
 
   sceKernelExitThread(0);
@@ -1166,6 +1226,8 @@ void reset_sound(void)
   sound_buffer_base = 0;
 
   memset(sound_buffer, 0, sizeof(sound_buffer));
+  sound_lp_state[0] = 0;
+  sound_lp_state[1] = 0;
 
   for (i = 0; i < 2; i++, ds++)
   {
@@ -1253,6 +1315,8 @@ void sound_read_savestate(SceUID savestate_file)
   u32 i;
 
   memset(sound_buffer, 0, sizeof(sound_buffer));
+  sound_lp_state[0] = 0;
+  sound_lp_state[1] = 0;
 
   SOUND_SAVESTATE_BODY(READ);
 
