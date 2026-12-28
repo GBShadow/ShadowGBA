@@ -21,11 +21,13 @@
 #include "common.h"
 #include "cover.h"
 #include "metadata.h"
+#include "library_meta.h"
 
 #define GPSP_CONFIG_FILENAME  "tempgba.cfg"
 #define GPSP_LEGACY_CONFIG_NUM   (15 + 16) /* 31 words */
 #define GPSP_AUTOSAVE_CONFIG_NUM (16 + 16) /* 32 words */
-#define GPSP_CONFIG_NUM          (24 + 16) /* 40 words: + rewind, bios, solar, turbo*, sound_en, link_log */
+#define GPSP_CONFIG_40_NUM       (24 + 16) /* 40 words */
+#define GPSP_CONFIG_NUM          (25 + 16) /* 41 words: + lcd_filter */
 #define GPSP_GAME_CONFIG_NUM   (7 + 16)
 
 /* Pixel GBA Design Tokens (COLOR15 = BGR555) */
@@ -310,8 +312,32 @@ u32 option_autosave_interval = 0; /* index: 0=Off, 1=5m, 2=10m, 3=15m, 4=20m, 5=
 u32 option_rewind_mode = 0;       /* 0=Off, 1=1s, 2=2s */
 u32 option_bios_mode = BIOS_MODE_AUTO; /* 0=Auto, 1=External, 2=HLE */
 u32 option_solar_level = SOLAR_DEFAULT_LEVEL; /* 0..10 (Boktai) */
+u32 option_save_type_override = 0; /* 0=Auto..6=None */
 u32 option_link_debug_overlay = 0;
 u32 option_link_log_level = 1; /* 0=Off, 1=Info, 2=Verbose */
+static const char *save_type_options[7] = {
+  "Auto", "SRAM", "EEPROM 512B", "EEPROM 8K", "Flash 64K", "Flash 128K", "None"
+};
+static const char *lcd_filter_options[4] = {
+  "Off", "LCD Grid", "GBA Color", "LCD+Color"
+};
+static int  g_lib_view_mode = LIB_VIEW_ALL;
+static char g_lib_query[LIB_META_QUERY_MAX + 1];
+static char g_lib_genre[LIB_META_FACET_MAX];
+static char g_lib_year[12];
+static const char *g_lib_view_names[3] = { "All", "Favorites", "Recent" };
+
+static int sort_recent_function(const void *a, const void *b)
+{
+  const char *na = *(const char * const *)a;
+  const char *nb = *(const char * const *)b;
+  int ia = library_meta_get_recent_index(na);
+  int ib = library_meta_get_recent_index(nb);
+  if (ia < 0) ia = 9999;
+  if (ib < 0) ib = 9999;
+  if (ia != ib) return ia - ib;
+  return strcasecmp(na, nb);
+}
 
 static u32 g_rewind_frames = 0;
 static u8 *g_rewind_raw_buf = NULL;
@@ -667,6 +693,268 @@ static void truncate_label(const char *src, char *dst, u32 max_chars)
   dst[max_chars] = '\0';
 }
 
+static void run_library_search_dialog(char *query, size_t max_len)
+{
+  static const char *keys = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
+  int cursor = 0;
+  char buf[LIB_META_QUERY_MAX + 1];
+  int running = 1;
+  size_t cap = (max_len > LIB_META_QUERY_MAX) ? LIB_META_QUERY_MAX : max_len;
+
+  strncpy(buf, query, cap);
+  buf[cap] = '\0';
+
+  while (running)
+  {
+    int i;
+    GUI_ACTION_TYPE act;
+    pixel_fill_rect(76, 48, 404, 218, COLOR_PIXEL_GROUND2);
+    pixel_draw_rect(76, 48, 404, 218, COLOR_PIXEL_ACCENT);
+    pixel_draw_rect(77, 49, 403, 217, COLOR_PIXEL_ACCENT);
+    print_string("SEARCH GAMES", 92, 60, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+
+    pixel_fill_rect(92, 78, 388, 96, COLOR_PIXEL_GROUND);
+    pixel_draw_rect(92, 78, 388, 96, COLOR_PIXEL_BORDER);
+    print_string(buf[0] ? buf : "_", 98, 82, COLOR_PIXEL_INK, BG_NO_FILL);
+
+    for (i = 0; i < 40; i++)
+    {
+      int col = i % 8;
+      int row = i / 8;
+      u16 bx = (u16)(94 + col * 36);
+      u16 by = (u16)(106 + row * 19);
+      const char *lbl;
+      char single[2];
+      int is_cur = (i == cursor);
+
+      if (i < 36) { single[0] = keys[i]; single[1] = '\0'; lbl = single; }
+      else if (i == 36) lbl = "SPC";
+      else if (i == 37) lbl = "DEL";
+      else if (i == 38) lbl = "CLR";
+      else lbl = "OK";
+
+      pixel_fill_rect(bx, by, bx + 32, by + 15, is_cur ? COLOR_PIXEL_ACCENT : COLOR_PIXEL_GROUND);
+      pixel_draw_rect(bx, by, bx + 32, by + 15, is_cur ? COLOR_PIXEL_INK : COLOR_PIXEL_BORDER);
+      print_string(lbl, bx + (strlen(lbl) == 1 ? 13 : 7), by + 3,
+                   is_cur ? COLOR_PIXEL_FOCUS_FG : COLOR_PIXEL_INK, BG_NO_FILL);
+    }
+
+    print_string("O: Type/OK   X: Cancel", 150, 204, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    flip_screen_cpu(1);
+
+    act = get_gui_input();
+    if (act == CURSOR_RIGHT) cursor = (cursor + 1) % 40;
+    else if (act == CURSOR_LEFT) cursor = (cursor + 39) % 40;
+    else if (act == CURSOR_DOWN) cursor = (cursor + 8) % 40;
+    else if (act == CURSOR_UP) cursor = (cursor + 32) % 40;
+    else if (act == CURSOR_EXIT) return;
+    else if (act == CURSOR_SELECT)
+    {
+      size_t blen = strlen(buf);
+      if (cursor < 37)
+      {
+        if (blen < cap)
+        {
+          buf[blen] = keys[cursor];
+          buf[blen + 1] = '\0';
+        }
+      }
+      else if (cursor == 37)
+      {
+        if (blen > 0) buf[blen - 1] = '\0';
+      }
+      else if (cursor == 38)
+      {
+        buf[0] = '\0';
+      }
+      else
+      {
+        strncpy(query, buf, cap);
+        query[cap] = '\0';
+        running = 0;
+      }
+    }
+  }
+}
+
+static void collect_dir_facets(const char *current_dir_name, const char **wildcards,
+                               char genres[][LIB_META_FACET_MAX], int *genre_count,
+                               char years[][12], int *year_count)
+{
+  SceUID dir;
+  SceIoDirent ent;
+  int scanned = 0;
+
+  *genre_count = 0;
+  *year_count = 0;
+  memset(&ent, 0, sizeof(ent));
+  dir = sceIoDopen(current_dir_name);
+  if (dir < 0)
+    return;
+
+  while (sceIoDread(dir, &ent) > 0 && scanned < 128)
+  {
+    const char *ext;
+    int match = 0;
+    int k;
+    if (ent.d_name[0] == '.' || FIO_S_ISDIR(ent.d_stat.st_mode))
+      continue;
+    ext = strrchr(ent.d_name, '.');
+    if (!ext)
+      continue;
+    for (k = 0; wildcards[k] != NULL; k++)
+    {
+      if (strcasecmp(ext, wildcards[k]) == 0) { match = 1; break; }
+    }
+    if (!match)
+      continue;
+    scanned++;
+    {
+      const RomMetadata *m = metadata_get_for_rom(current_dir_name, ent.d_name, 0);
+      if (!m)
+        continue;
+      if (m->genre[0] != '\0' && *genre_count < 16)
+      {
+        int dup = 0;
+        for (k = 0; k < *genre_count; k++)
+          if (strcasecmp(genres[k], m->genre) == 0) { dup = 1; break; }
+        if (!dup)
+        {
+          strncpy(genres[*genre_count], m->genre, LIB_META_FACET_MAX - 1);
+          genres[*genre_count][LIB_META_FACET_MAX - 1] = '\0';
+          (*genre_count)++;
+        }
+      }
+      if (m->year[0] != '\0' && *year_count < 16)
+      {
+        int dup = 0;
+        for (k = 0; k < *year_count; k++)
+          if (strcmp(years[k], m->year) == 0) { dup = 1; break; }
+        if (!dup)
+        {
+          strncpy(years[*year_count], m->year, 11);
+          years[*year_count][11] = '\0';
+          (*year_count)++;
+        }
+      }
+    }
+  }
+  sceIoDclose(dir);
+}
+
+static int run_library_options_dialog(const char *current_dir_name, const char **wildcards,
+                                      const char *focused_rom, int has_focused_rom)
+{
+  char genres[16][LIB_META_FACET_MAX];
+  char years[16][12];
+  int genre_count = 0;
+  int year_count = 0;
+  int g_idx = 0;
+  int y_idx = 0;
+  int sel = 0;
+  int changed = 0;
+  int running = 1;
+  int k;
+
+  collect_dir_facets(current_dir_name, wildcards, genres, &genre_count, years, &year_count);
+  for (k = 0; k < genre_count; k++)
+    if (g_lib_genre[0] && strcasecmp(g_lib_genre, genres[k]) == 0) g_idx = k + 1;
+  for (k = 0; k < year_count; k++)
+    if (g_lib_year[0] && strcmp(g_lib_year, years[k]) == 0) y_idx = k + 1;
+
+  while (running)
+  {
+    char rows[7][48];
+    int is_fav = (has_focused_rom && focused_rom && library_meta_is_favorite(focused_rom));
+    GUI_ACTION_TYPE act;
+
+    snprintf(rows[0], sizeof(rows[0]), "View: %s", g_lib_view_names[g_lib_view_mode]);
+    snprintf(rows[1], sizeof(rows[1]), "Favorite: %s",
+             !has_focused_rom ? "(select ROM)" : (is_fav ? "Remove [*]" : "Add [*]"));
+    snprintf(rows[2], sizeof(rows[2]), "Genre: %s",
+             g_idx == 0 ? "All" : genres[g_idx - 1]);
+    snprintf(rows[3], sizeof(rows[3]), "Year: %s",
+             y_idx == 0 ? "All" : years[y_idx - 1]);
+    snprintf(rows[4], sizeof(rows[4]), "Search: %s",
+             g_lib_query[0] ? g_lib_query : "(none)");
+    snprintf(rows[5], sizeof(rows[5]), "Clear filters");
+    snprintf(rows[6], sizeof(rows[6]), "Close");
+
+    pixel_fill_rect(96, 54, 384, 212, COLOR_PIXEL_GROUND2);
+    pixel_draw_rect(96, 54, 384, 212, COLOR_PIXEL_ACCENT);
+    pixel_draw_rect(97, 55, 383, 211, COLOR_PIXEL_ACCENT);
+    print_string("LIBRARY OPTIONS", 112, 66, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+
+    for (k = 0; k < 7; k++)
+    {
+      u16 ry = (u16)(88 + k * 16);
+      int foc = (k == sel);
+      if (foc)
+        pixel_fill_rect(104, ry - 1, 376, ry + 13, COLOR_PIXEL_ACCENT);
+      print_string(rows[k], 114, ry + 1, foc ? COLOR_PIXEL_FOCUS_FG : COLOR_PIXEL_INK, BG_NO_FILL);
+    }
+
+    draw_pixel_footer(FOOTER_MODE_SETTING, "");
+    flip_screen_cpu(1);
+
+    act = get_gui_input();
+    if (act == CURSOR_DOWN) sel = (sel + 1) % 7;
+    else if (act == CURSOR_UP) sel = (sel + 6) % 7;
+    else if (act == CURSOR_EXIT || act == CURSOR_BACK) running = 0;
+    else if (act == CURSOR_RIGHT || act == CURSOR_LEFT || act == CURSOR_SELECT)
+    {
+      int dir = (act == CURSOR_LEFT) ? -1 : 1;
+      if (sel == 0)
+      {
+        g_lib_view_mode = (g_lib_view_mode + 3 + dir) % 3;
+        changed = 1;
+      }
+      else if (sel == 1 && act == CURSOR_SELECT && has_focused_rom && focused_rom)
+      {
+        (void)library_meta_toggle_favorite(focused_rom);
+        changed = 1;
+      }
+      else if (sel == 2 && genre_count > 0)
+      {
+        int total_g = genre_count + 1;
+        g_idx = (g_idx + total_g + dir) % total_g;
+        if (g_idx == 0) g_lib_genre[0] = '\0';
+        else snprintf(g_lib_genre, sizeof(g_lib_genre), "%s", genres[g_idx - 1]);
+        changed = 1;
+      }
+      else if (sel == 3 && year_count > 0)
+      {
+        int total_y = year_count + 1;
+        y_idx = (y_idx + total_y + dir) % total_y;
+        if (y_idx == 0) g_lib_year[0] = '\0';
+        else snprintf(g_lib_year, sizeof(g_lib_year), "%s", years[y_idx - 1]);
+        changed = 1;
+      }
+      else if (sel == 4 && act == CURSOR_SELECT)
+      {
+        run_library_search_dialog(g_lib_query, LIB_META_QUERY_MAX);
+        changed = 1;
+      }
+      else if (sel == 5 && act == CURSOR_SELECT)
+      {
+        g_lib_view_mode = LIB_VIEW_ALL;
+        g_lib_query[0] = '\0';
+        g_lib_genre[0] = '\0';
+        g_lib_year[0] = '\0';
+        g_idx = 0;
+        y_idx = 0;
+        changed = 1;
+      }
+      else if (sel == 6 && act == CURSOR_SELECT)
+      {
+        running = 0;
+      }
+    }
+  }
+
+  return changed;
+}
+
 s32 load_file(const char **wildcards, char *result, char *default_dir_name)
 {
   char current_dir_name[MAX_PATH];
@@ -805,10 +1093,25 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
           {
             if (strcasecmp(ext_pos, wildcards[i]) == 0)
             {
-              file_list[num[FILE_LIST]] = (char *)safe_malloc(strlen(current_file.d_name) + 1);
-
-              sprintf(file_list[num[FILE_LIST]], "%s", current_file.d_name);
-              num[FILE_LIST]++;
+              const char *rom_genre = NULL;
+              const char *rom_year = NULL;
+              if (g_lib_genre[0] != '\0' || g_lib_year[0] != '\0')
+              {
+                const RomMetadata *rm = metadata_get_for_rom(current_dir_name, current_file.d_name, 0);
+                if (rm)
+                {
+                  rom_genre = rm->genre;
+                  rom_year = rm->year;
+                }
+              }
+              if (library_meta_matches_filter(current_file.d_name, g_lib_view_mode,
+                                              g_lib_query, g_lib_genre, g_lib_year,
+                                              rom_genre, rom_year))
+              {
+                file_list[num[FILE_LIST]] = (char *)safe_malloc(strlen(current_file.d_name) + 1);
+                sprintf(file_list[num[FILE_LIST]], "%s", current_file.d_name);
+                num[FILE_LIST]++;
+              }
               break;
             }
           }
@@ -838,7 +1141,10 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
     sceIoDclose(current_dir);
     scePowerUnlock(0);
 
-    qsort((void *)file_list, num[FILE_LIST], sizeof(char *), sort_function);
+    if (g_lib_view_mode == LIB_VIEW_RECENT && num[FILE_LIST] > 1)
+      qsort((void *)file_list, num[FILE_LIST], sizeof(char *), sort_recent_function);
+    else
+      qsort((void *)file_list, num[FILE_LIST], sizeof(char *), sort_function);
     qsort((void *)dir_list,  num[DIR_LIST],  sizeof(char *), sort_function);
 
 
@@ -866,6 +1172,9 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
     while (repeat)
     {
       u32 total_items = num[FILE_LIST] + num[DIR_LIST];
+      int filter_active = (g_lib_view_mode != LIB_VIEW_ALL || g_lib_query[0] != '\0' ||
+                           g_lib_genre[0] != '\0' || g_lib_year[0] != '\0');
+      char topbar_title[40];
       char items_str[24];
       char name_buf[48];
       char dir_buf[40];
@@ -874,8 +1183,17 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
       u32 list_y0 = 32;
       u32 drawn = 0;
 
+      if (g_lib_view_mode == LIB_VIEW_FAVORITES)
+        snprintf(topbar_title, sizeof(topbar_title), "Library [FAV]");
+      else if (g_lib_view_mode == LIB_VIEW_RECENT)
+        snprintf(topbar_title, sizeof(topbar_title), "Library [REC]");
+      else if (filter_active)
+        snprintf(topbar_title, sizeof(topbar_title), "Library [FLT]");
+      else
+        snprintf(topbar_title, sizeof(topbar_title), "Game Library");
+
       pixel_fill_rect(0, 0, PSP_SCREEN_WIDTH - 1, PSP_SCREEN_HEIGHT - 1, COLOR_PIXEL_GROUND);
-      draw_pixel_topbar("Game Library");
+      draw_pixel_topbar(topbar_title);
 
       if ((counter % 30) == 0)
       {
@@ -892,11 +1210,20 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
 
       sprintf(items_str, "%lu items", (unsigned long)total_items);
 
-      if (total_items == 0)
+      if (num[FILE_LIST] == 0 && (total_items == 0 || filter_active))
       {
-        print_string("NO GAMES FOUND", 56, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
-        print_string("Place .gba files in", 42, 132, COLOR_PIXEL_MUTED, BG_NO_FILL);
-        print_string("/roms/gba", 76, 146, COLOR_PIXEL_INK, BG_NO_FILL);
+        if (filter_active)
+        {
+          print_string("NO MATCHES", 74, 96, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+          print_string("Use [] Options to clear", 38, 122, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string("or SELECT to switch view.", 32, 138, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        }
+        else
+        {
+          print_string("NO GAMES FOUND", 56, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string("Place .gba files in", 42, 132, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string("/roms/gba", 76, 146, COLOR_PIXEL_INK, BG_NO_FILL);
+        }
 
         pixel_draw_rect(264, 72, 434, 198, COLOR_PIXEL_BORDER);
         print_string("Selected game details", 282, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
@@ -904,7 +1231,7 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
         print_string("Cover art placeholder", 282, 148, COLOR_PIXEL_MUTED, BG_NO_FILL);
         print_string("is shown when missing.", 278, 162, COLOR_PIXEL_MUTED, BG_NO_FILL);
 
-        draw_pixel_footer(FOOTER_MODE_EMPTY, "0 items");
+        draw_pixel_footer(FOOTER_MODE_EMPTY, filter_active ? "0 match" : "0 items");
       }
       else
       {
@@ -929,8 +1256,11 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
               pixel_fill_rect(0, row_y, 2, row_y + row_h - 1, COLOR_PIXEL_INK);
             }
             draw_entry_badge(8, row_y + 2, is_dir, is_focused);
-            truncate_label(raw_name, name_buf, 27);
+            truncate_label(raw_name, name_buf, (!is_dir && library_meta_is_favorite(raw_name)) ? 25 : 27);
             print_string(name_buf, 8 + PIXEL_BADGE_W + PIXEL_BADGE_GAP, row_y + 3, text_fg, BG_NO_FILL);
+            if (!is_dir && library_meta_is_favorite(raw_name))
+              pixel_fill_rect(PIXEL_LIST_W - 10, row_y + 6, PIXEL_LIST_W - 6, row_y + 10,
+                              is_focused ? COLOR_PIXEL_FOCUS_FG : COLOR_PIXEL_ACCENT);
             drawn++;
           }
         }
@@ -1180,12 +1510,20 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
           break;
 
         case CURSOR_BACK:
-          // ROOT
-          if (strlen(strstr(current_dir_name, ":/")) == 2)
-            break;
+        {
+          const char *foc_rom = (column == FILE_LIST && num[FILE_LIST] > 0)
+                                  ? file_list[selection[FILE_LIST]]
+                                  : NULL;
+          if (run_library_options_dialog(current_dir_name, wildcards, foc_rom, foc_rom != NULL))
+            repeat = 0;
+          break;
+        }
 
-          repeat = 0;
-          chdir("..");
+        case CURSOR_FOLDER:
+          if (column == FILE_LIST && num[DIR_LIST] > 0)
+            column = DIR_LIST;
+          else if (column == DIR_LIST && num[FILE_LIST] > 0)
+            column = FILE_LIST;
           break;
 
         case CURSOR_EXIT:
@@ -1194,6 +1532,8 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
           break;
 
         case CURSOR_DEFAULT:
+          g_lib_view_mode = (g_lib_view_mode + 1) % 3;
+          repeat = 0;
           break;
 
         case CURSOR_NONE:
@@ -1210,12 +1550,9 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
 }
 
 
-static void get_savestate_info(char *filename, u16 *snapshot, char *timestamp)
+static void get_savestate_info_path(const char *savestate_path, u16 *snapshot, char *timestamp)
 {
   SceUID savestate_file;
-  char savestate_path[MAX_PATH];
-
-  sprintf(savestate_path, "%s%s", dir_state, filename);
 
   scePowerLock(0);
 
@@ -1258,6 +1595,13 @@ static void get_savestate_info(char *filename, u16 *snapshot, char *timestamp)
   }
 
   scePowerUnlock(0);
+}
+
+static void get_savestate_info(char *filename, u16 *snapshot, char *timestamp)
+{
+  char savestate_path[MAX_PATH];
+  sprintf(savestate_path, "%s%s", dir_state, filename);
+  get_savestate_info_path(savestate_path, snapshot, timestamp);
 }
 
 static void get_savestate_filename(u32 slot, char *name_buffer)
@@ -1312,6 +1656,10 @@ u32 menu(void)
 
   u32 savestate_action = 0;
   char savestate_timestamps[10][40];
+  u32 last_preview_mode = 0;
+  u32 last_preview_slot = 0xFFFFFFFFu;
+  int menu_scroll = 0;
+  char preview_caption[64] = "";
 
   char time_str[40];
   char batt_str[40];
@@ -1590,6 +1938,7 @@ u32 menu(void)
 
       reset_gba();
       reg[CHANGED_PC_STATUS] = 1;
+      library_meta_record_recent(filename_buffer);
 
       return_value = 1;
       repeat = 0;
@@ -1608,6 +1957,7 @@ u32 menu(void)
     {
       reset_gba();
       reg[CHANGED_PC_STATUS] = 1;
+      library_meta_record_recent(filename_buffer);
 
       return_value = 1;
       repeat = 0;
@@ -1792,6 +2142,30 @@ u32 menu(void)
   {
     solar_set_level((int)option_solar_level);
     option_solar_level = (u32)solar_get_level();
+  }
+
+  void menu_save_type_changed(void)
+  {
+    if (first_load)
+    {
+      option_save_type_override = 0;
+      pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
+      pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
+      print_string("Load a game first", 180, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+      flip_screen_cpu(1);
+      sceKernelDelayThread(800000);
+      return;
+    }
+    if (option_save_type_override >= 7)
+      option_save_type_override = 0;
+    memory_set_save_type_override((int)option_save_type_override);
+    memory_save_type_sidecar(dir_cfg, gamepak_filename, (int)option_save_type_override);
+    pixel_fill_rect(64, 108, 416, 156, COLOR_PIXEL_GROUND2);
+    pixel_draw_rect(64, 108, 416, 156, COLOR_PIXEL_ACCENT);
+    print_string("Save type saved! Reload game.", 142, 120, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+    print_string("Existing .sav kept untouched.", 142, 136, COLOR_PIXEL_INK, BG_NO_FILL);
+    flip_screen_cpu(1);
+    sceKernelDelayThread(1100000);
   }
 
   void menu_link_room_changed(void)
@@ -2006,7 +2380,7 @@ u32 menu(void)
 
   void submenu_emulator(void)
   {
-    DRAW_TITLE_OPT_GBK(MSG_OPTION_MENU_TITLE);
+    draw_pixel_topbar("Emulator options");
   }
 
 
@@ -2063,6 +2437,9 @@ u32 menu(void)
     if (menu_init_flag != 0)
     {
       screen_image_ptr = current_screen;
+      last_preview_mode = 0;
+      preview_caption[0] = '\0';
+      option_save_type_override = (u32)memory_get_save_type_override();
 
       current_option_num = menu_main_option_num;
       current_option = current_menu->options + current_option_num;
@@ -2072,6 +2449,47 @@ u32 menu(void)
 
     if (menu_main_option_num != current_option_num)
       menu_main_option_num = current_option_num;
+
+    if (!first_load && current_option != NULL)
+    {
+      if (current_option->action_function == menu_save_state ||
+          current_option->action_function == menu_load_state)
+      {
+        if (last_preview_mode != 1 || last_preview_slot != savestate_slot)
+        {
+          get_savestate_filename(savestate_slot, filename_buffer);
+          get_savestate_info(filename_buffer, savestate_screen, line_buffer);
+          sprintf(savestate_timestamps[savestate_slot], "%d: %s", (int)savestate_slot, line_buffer);
+          snprintf(preview_caption, sizeof(preview_caption), "Slot %d: %s", (int)savestate_slot, line_buffer);
+          last_preview_mode = 1;
+          last_preview_slot = savestate_slot;
+        }
+        screen_image_ptr = savestate_screen;
+      }
+      else if (current_option->action_function == menu_load_autosave)
+      {
+        if (last_preview_mode != 2)
+        {
+          char auto_path[MAX_PATH];
+          if (get_autosave_filename(auto_path, sizeof(auto_path)))
+            get_savestate_info_path(auto_path, savestate_screen, line_buffer);
+          else
+          {
+            memset(savestate_screen, 0, GBA_SCREEN_SIZE);
+            strcpy(line_buffer, "None");
+          }
+          snprintf(preview_caption, sizeof(preview_caption), "Auto-Save: %s", line_buffer);
+          last_preview_mode = 2;
+        }
+        screen_image_ptr = savestate_screen;
+      }
+      else if (last_preview_mode != 0)
+      {
+        screen_image_ptr = current_screen;
+        preview_caption[0] = '\0';
+        last_preview_mode = 0;
+      }
+    }
 
     if (!first_load)
     {
@@ -2191,35 +2609,39 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_2], on_off_options, &option_screen_filter, 2, MSG_OPTION_MENU_HELP_2, 2),
 
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_SHOW_FPS], on_off_options, &psp_fps_debug, 2, MSG_OPTION_MENU_HELP_SHOW_FPS, 3),
+    STRING_SELECTION_OPTION(NULL, "LCD filter: %s", lcd_filter_options, &option_lcd_filter, 4, MSG_OPTION_MENU_HELP_2, 3),
 
-    STRING_SELECTION_ACTION_OPTION(menu_rewind_changed, NULL, "Rewind: %s", rewind_options, &option_rewind_mode, 3, MSG_OPTION_MENU_HELP_9, 4),
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_SHOW_FPS], on_off_options, &psp_fps_debug, 2, MSG_OPTION_MENU_HELP_SHOW_FPS, 4),
 
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_3], frameskip_options, &option_frameskip_type, 3, MSG_OPTION_MENU_HELP_3, 5),
+    STRING_SELECTION_ACTION_OPTION(menu_rewind_changed, NULL, "Rewind: %s", rewind_options, &option_rewind_mode, 3, MSG_OPTION_MENU_HELP_9, 5),
 
-    NUMERIC_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_4], &option_frameskip_value, 10, MSG_OPTION_MENU_HELP_4, 6),
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_3], frameskip_options, &option_frameskip_type, 3, MSG_OPTION_MENU_HELP_3, 6),
 
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_5], clock_speed_options, &option_clock_speed, 4, MSG_OPTION_MENU_HELP_5, 7), 
+    NUMERIC_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_4], &option_frameskip_value, 10, MSG_OPTION_MENU_HELP_4, 7),
 
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_6], sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 8),
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_5], clock_speed_options, &option_clock_speed, 4, MSG_OPTION_MENU_HELP_5, 8), 
 
-    STRING_SELECTION_OPTION(NULL, "BIOS mode: %s", bios_mode_options, &option_bios_mode, 3, MSG_OPTION_MENU_HELP_8, 9),
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_6], sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 9),
 
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_7], stack_optimize_options, &option_stack_optimize, 2, MSG_OPTION_MENU_HELP_7, 10),
+    STRING_SELECTION_OPTION(NULL, "BIOS mode: %s", bios_mode_options, &option_bios_mode, 3, MSG_OPTION_MENU_HELP_8, 10),
 
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_8], yes_no_options, &option_boot_mode, 2, MSG_OPTION_MENU_HELP_8, 11),
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_7], stack_optimize_options, &option_stack_optimize, 2, MSG_OPTION_MENU_HELP_7, 11),
 
-    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_9], update_backup_options, &option_update_backup, 2, MSG_OPTION_MENU_HELP_9, 12),
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_8], yes_no_options, &option_boot_mode, 2, MSG_OPTION_MENU_HELP_8, 12),
 
-    STRING_SELECTION_ACTION_OPTION(menu_autosave_changed, NULL, "Auto-save: %s", autosave_options, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 13),
+    STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_9], update_backup_options, &option_update_backup, 2, MSG_OPTION_MENU_HELP_9, 13),
 
-    STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 4, MSG_OPTION_MENU_HELP_10, 14),
+    STRING_SELECTION_ACTION_OPTION(menu_autosave_changed, NULL, "Auto-save: %s", autosave_options, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 14),
 
-    NUMERIC_SELECTION_ACTION_OPTION(menu_solar_changed, NULL, "Solar level: %d", &option_solar_level, 11, MSG_OPTION_MENU_HELP_9, 15),
+    STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 4, MSG_OPTION_MENU_HELP_10, 15),
 
-    ACTION_OPTION(menu_default, NULL, MSG[MSG_OPTION_MENU_DEFAULT], MSG_OPTION_MENU_HELP_DEFAULT, 16),
+    NUMERIC_SELECTION_ACTION_OPTION(menu_solar_changed, NULL, "Solar level: %d", &option_solar_level, 11, MSG_OPTION_MENU_HELP_9, 16),
 
-    ACTION_SUBMENU_OPTION(NULL, menu_init, MSG[MSG_OPTION_MENU_11], MSG_OPTION_MENU_HELP_11, 17)
+    STRING_SELECTION_ACTION_OPTION(menu_save_type_changed, NULL, "Save type: %s", save_type_options, &option_save_type_override, 7, MSG_OPTION_MENU_HELP_9, 17),
+
+    ACTION_OPTION(menu_default, NULL, MSG[MSG_OPTION_MENU_DEFAULT], MSG_OPTION_MENU_HELP_DEFAULT, 18),
+
+    ACTION_SUBMENU_OPTION(NULL, menu_init, MSG[MSG_OPTION_MENU_11], MSG_OPTION_MENU_HELP_11, 19)
   };
 
   MAKE_MENU(emulator, submenu_emulator, NULL);
@@ -2450,6 +2872,13 @@ u32 menu(void)
                     COLOR_PIXEL_BORDER);
     blit_to_screen(screen_image_ptr, GBA_SCREEN_WIDTH, GBA_SCREEN_HEIGHT, SCREEN_IMAGE_POS_X, SCREEN_IMAGE_POS_Y);
 
+    if (preview_caption[0] != '\0')
+    {
+      char cap_buf[44];
+      truncate_label(preview_caption, cap_buf, 39);
+      print_string(cap_buf, 228, 212, COLOR_PIXEL_INK, BG_NO_FILL);
+    }
+
     /* Time & battery under preview */
     if (option_language == 0)
     {
@@ -2467,12 +2896,28 @@ u32 menu(void)
       current_menu->init_function();
     }
 
+    {
+      int max_vis = (PIXEL_FOOTER_Y - 28) / FONTHEIGHT;
+      int foc_line = current_option ? (int)current_option->line_number : 0;
+      if (foc_line < menu_scroll)
+        menu_scroll = foc_line;
+      else if (foc_line >= menu_scroll + max_vis)
+        menu_scroll = foc_line - max_vis + 1;
+      if (current_menu->options[current_menu->num_options - 1].line_number < (u32)max_vis)
+        menu_scroll = 0;
+    }
+
     display_option = current_menu->options;
 
     for (i = 0; i < current_menu->num_options; i++, display_option++)
     {
-      u16 row_y = (u16)((display_option->line_number * FONTHEIGHT) + 28);
+      int vis_line = (int)display_option->line_number - menu_scroll;
+      u16 row_y;
       int is_focused = (display_option == current_option);
+
+      if (vis_line < 0)
+        continue;
+      row_y = (u16)((vis_line * FONTHEIGHT) + 28);
 
       if (display_option->option_type & NUMBER_SELECTION_OPTION)
       {
@@ -2917,6 +3362,7 @@ s32 save_config_file(void)
     file_options[37] = option_turbo_mute % 2;
     file_options[38] = option_sound_enabled % 2;
     file_options[39] = option_link_log_level % 3;
+    file_options[40] = option_lcd_filter % 4;
 
     FILE_WRITE_ARRAY(config_file, file_options);
     FILE_CLOSE(config_file);
@@ -3013,8 +3459,9 @@ s32 load_config_file(void)
   {
     u32 file_size = file_length(config_path);
 
-    // Sanity check: Accept current (40), autosave-era (32), and legacy (31) config sizes
+    // Sanity check: Accept current (41), 40-word, autosave-era (32), and legacy (31) config sizes
     if ((file_size == (GPSP_CONFIG_NUM * 4)) ||
+        (file_size == (GPSP_CONFIG_40_NUM * 4)) ||
         (file_size == (GPSP_AUTOSAVE_CONFIG_NUM * 4)) ||
         (file_size == (GPSP_LEGACY_CONFIG_NUM * 4)))
     {
@@ -3053,7 +3500,7 @@ s32 load_config_file(void)
       else
         option_autosave_interval = 0;
 
-      if (file_size == (GPSP_CONFIG_NUM * 4))
+      if (file_size >= (GPSP_CONFIG_40_NUM * 4))
       {
         option_rewind_mode     = file_options[32] % 3;
         option_bios_mode       = file_options[33] % 3;
@@ -3067,6 +3514,10 @@ s32 load_config_file(void)
         adhoc_log_set_level((AdhocLogLevel)option_link_log_level);
         rewind_apply_mode();
       }
+      if (file_size == (GPSP_CONFIG_NUM * 4))
+        option_lcd_filter = file_options[40] % 4;
+      else
+        option_lcd_filter = LCD_FILTER_OFF;
 
       if ((enable_home_menu == 0) && (menu_button == -1))
         gamepad_config_map[0] = BUTTON_ID_MENU;
@@ -3080,6 +3531,7 @@ s32 load_config_file(void)
   option_screen_scale = SCALED_X15_GU;
   option_screen_mag = 170;
   option_screen_filter = FILTER_BILINEAR;
+  option_lcd_filter = LCD_FILTER_OFF;
   psp_fps_debug = 0;
   option_sound_volume = 10;
   option_stack_optimize = 1;

@@ -48,6 +48,39 @@ static u32 ALIGN_PSPDATA display_list[512];
 static u32 ALIGN_PSPDATA display_list_0[256];
 
 static u16 *screen_texture = (u16 *)(0x4000000 + (PSP_FRAME_SIZE * 2));
+static u16 ALIGN_PSPDATA g_filtered_texture[GBA_LINE_SIZE * GBA_SCREEN_HEIGHT];
+static u16 g_color_lut[32768];
+static int g_color_lut_ready = 0;
+static s32 g_vp_x = 60;
+static s32 g_vp_y = 16;
+static s32 g_vp_w = 360;
+static s32 g_vp_h = 240;
+
+u32 option_lcd_filter = LCD_FILTER_OFF;
+
+u16 video_color_correct_pixel(u16 c)
+{
+  u32 r = c & 0x1Fu;
+  u32 g = (c >> 5) & 0x1Fu;
+  u32 b = (c >> 10) & 0x1Fu;
+  u32 nr = (r * 860u + g * 120u + b *  44u) >> 10;
+  u32 ng = (r *  48u + g * 760u + b * 216u) >> 10;
+  u32 nb = (r *  32u + g * 168u + b * 824u) >> 10;
+  if (nr > 31u) nr = 31u;
+  if (ng > 31u) ng = 31u;
+  if (nb > 31u) nb = 31u;
+  return (u16)((c & 0x8000u) | (nb << 10) | (ng << 5) | nr);
+}
+
+static void video_ensure_color_lut(void)
+{
+  u32 i;
+  if (g_color_lut_ready)
+    return;
+  for (i = 0; i < 32768u; i++)
+    g_color_lut[i] = video_color_correct_pixel((u16)i);
+  g_color_lut_ready = 1;
+}
 
 void *disp_frame;
 void *draw_frame;
@@ -3281,6 +3314,10 @@ static void generate_display_list_wh(u32 dw, u32 dh)
 
   dx = ((s32)PSP_SCREEN_WIDTH  - (s32)dw) >> 1;
   dy = ((s32)PSP_SCREEN_HEIGHT - (s32)dh) >> 1;
+  g_vp_x = dx;
+  g_vp_y = dy;
+  g_vp_w = (s32)dw;
+  g_vp_h = (s32)dh;
 
   sceGuStart(GU_CALL, display_list_0);
 
@@ -3337,12 +3374,74 @@ static void generate_display_list(float mag)
 
 static void bitbilt_gu(void)
 {
+  int mode = (int)(option_lcd_filter & 3u);
+
   video_gu_sync_if_pending();
-  sceKernelDcacheWritebackRange(screen_texture, GBA_TEXTURE_WRITEBACK_BYTES);
+
+  if (mode & LCD_FILTER_GBA_COLOR)
+  {
+    u32 y, x;
+    video_ensure_color_lut();
+    for (y = 0; y < GBA_SCREEN_HEIGHT; y++)
+    {
+      const u16 *src_row = screen_texture + (y * GBA_LINE_SIZE);
+      u16 *dst_row = g_filtered_texture + (y * GBA_LINE_SIZE);
+      for (x = 0; x < GBA_SCREEN_WIDTH; x++)
+        dst_row[x] = g_color_lut[src_row[x] & 0x7FFFu];
+    }
+    sceKernelDcacheWritebackRange(g_filtered_texture, GBA_TEXTURE_WRITEBACK_BYTES);
+  }
+  else
+  {
+    sceKernelDcacheWritebackRange(screen_texture, GBA_TEXTURE_WRITEBACK_BYTES);
+  }
 
   sceGuStart(GU_DIRECT, display_list);
 
+  if (mode & LCD_FILTER_GBA_COLOR)
+  {
+    sceGuTexImage(0, 256, 256, GBA_LINE_SIZE, g_filtered_texture);
+    sceGuTexFlush();
+  }
+
   sceGuCallList(display_list_0);
+
+  if (mode & LCD_FILTER_GBA_COLOR)
+  {
+    sceGuTexImage(0, 256, 256, GBA_LINE_SIZE, screen_texture);
+    sceGuTexFlush();
+  }
+
+  if ((mode & LCD_FILTER_GRID) && g_vp_w >= GBA_SCREEN_WIDTH && g_vp_h >= GBA_SCREEN_HEIGHT)
+  {
+    u32 total_lines = (u32)(GBA_SCREEN_HEIGHT + GBA_SCREEN_WIDTH);
+    VertexLineCol32 *lv = (VertexLineCol32 *)sceGuGetMemory(total_lines * 2 * sizeof(VertexLineCol32));
+    if (lv != NULL)
+    {
+      u32 idx = 0;
+      u32 r, c;
+      const u32 grid_col = 0x32000000u; /* subtle ~20% black LCD grid */
+
+      for (r = 0; r < GBA_SCREEN_HEIGHT; r++)
+      {
+        u16 py = (u16)(g_vp_y + (s32)((r * (u32)g_vp_h) / GBA_SCREEN_HEIGHT));
+        lv[idx].color = grid_col; lv[idx].x = (u16)g_vp_x; lv[idx].y = py; lv[idx].z = 0; idx++;
+        lv[idx].color = grid_col; lv[idx].x = (u16)(g_vp_x + g_vp_w); lv[idx].y = py; lv[idx].z = 0; idx++;
+      }
+      for (c = 0; c < GBA_SCREEN_WIDTH; c++)
+      {
+        u16 px = (u16)(g_vp_x + (s32)((c * (u32)g_vp_w) / GBA_SCREEN_WIDTH));
+        lv[idx].color = grid_col; lv[idx].x = px; lv[idx].y = (u16)g_vp_y; lv[idx].z = 0; idx++;
+        lv[idx].color = grid_col; lv[idx].x = px; lv[idx].y = (u16)(g_vp_y + g_vp_h); lv[idx].z = 0; idx++;
+      }
+
+      sceGuDisable(GU_TEXTURE_2D);
+      sceGuEnable(GU_BLEND);
+      sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, (int)idx, 0, lv);
+      sceGuDisable(GU_BLEND);
+      sceGuEnable(GU_TEXTURE_2D);
+    }
+  }
 
   sceGuFinish();
   gu_pending_sync = 1;
