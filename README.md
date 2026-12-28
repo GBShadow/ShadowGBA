@@ -45,6 +45,7 @@
   - **`scraper-enhancements`** (`d17e340`) — fallback **`Named_Boxarts` → `Named_Titles` → `Named_Snaps`** no **Libretro Thumbnails**, carregamento automático de metadados existentes (`GET /api/metadata`), re-scrape por jogo (`POST /api/scrape-one`), upload manual de capa (`POST /api/cover/upload`, até `4 MB` → `124×84` PNG), histórico de pastas recentes (`localStorage`, máx. `8`) e **Preview fiel ao PSP (`480×272`)** (`PspPreview.svelte`).
   - **`performance-and-cache`** (`f628079`) — display lists pré-compilados `display_list_grid` / `display_list_scan` (`sceGuCallList`), `video_blit_16_fast()` / `video_fill_rect_16_fast()` em `u32`, remoção de `sceKernelDcacheWritebackAll()` em `flip_screen_cpu()`, máscara bitwise `RING_BUFFER_MASK` e `sceKernelDelayThread(250)` em `sound.c`, caches **LRU de 8 slots** em `cover.c` e `metadata.c`, e pool assíncrono (`concurrency = 4` para Libretro-only, `1` nos demais) no scraper.
   - **`usability-polish`** (`2522392`) — no scraper: filtro rápido por nome/status, drag-and-drop PNG/JPEG no quadro de capa e botão **`ABRIR COVERS/`** (`POST /api/open-covers`, `shell: false`); no PSP: salto **`L`/`R` (`±5`)** nos submenus (`emulator`, `speed`, `link`, `gamepad`, `analog`), toasts de save/load/auto-save e tempo jogado acumulado em **`playtime.txt`** (`Played: Xh Ym` na biblioteca).
+  - **`portuguese-br`** (`fc72f14`, `f2b16e6`, `2c4bf63`) — idioma **Português (BR)** ASCII-safe (`message[5][MSG_END]`, `180/180` entradas), auto-detecção de `PSP_SYSTEMPARAM_LANGUAGE_PORTUGUESE` (`7`), tradução da UI **Pixel GBA** (`Biblioteca`, `OPCOES DA BIBLIOTECA`, `BUSCAR JOGOS`, `SOBRESCREVER?`, menus, opções e toasts) via `tr(en, pt)` e data **`dia/mes/ano`** (`%02d/%02d/%04d`).
 - **CI/CD & Download:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP` e **`ShadowGBA-Scraper`**, empacota ambos em **`ShadowGBA-PSP.zip`** (`ShadowGBA/` pronta para `ms0:/PSP/GAME/` + `ShadowGBA-Scraper/` pronta para Windows/Linux/macOS com Node.js 18+, sem BIOS/ROMs) e publica automaticamente na release **[`nightly`](https://github.com/GBShadow/ShadowGBA/releases/tag/nightly)** a cada push em `main`.
 - **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em hardware real PSP ↔ PSP e jogos reais (coletando `adhoc_debug.log`).
 
@@ -86,7 +87,7 @@ Todas as imagens foram criadas em pixel art seguindo a paleta **Pixel GBA** (`#0
 ShadowGBA/
 ├── .github/workflows/
 │   └── build-psp.yml   # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip (release nightly)
-├── .specs/features/    # Especificações spec-driven (23 specs: spec, design, tasks, validation)
+├── .specs/features/    # Especificações spec-driven (24 specs: spec, design, tasks, validation)
 ├── tools/scraper/      # ShadowGBA Scraper (Svelte 5 + Node.js/TS: ScreenScraper, TheGamesDB, Libretro)
 ├── source/             # Código-fonte C/ASM, zlib, PRXs, SDK e Makefile (PSPSDK)
 ├── documents/          # Documentação original do upstream (cheats, diretórios, créditos)

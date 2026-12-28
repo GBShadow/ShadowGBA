@@ -21,7 +21,7 @@ ShadowGBA/
 ├── AGENTS.md                  # Governança para agentes de IA e bloco agent-memory
 ├── .github/workflows/
 │   └── build-psp.yml          # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip na release nightly
-├── .specs/features/           # Specs, designs, tasks e validações de todas as features (23 specs)
+├── .specs/features/           # Specs, designs, tasks e validações de todas as features (24 specs)
 ├── tools/scraper/             # App companheiro multiplataforma (Svelte 5 + Vite + Node.js/TS)
 │   ├── README.md              # Guia de uso, login, API local, CLI e estrutura de saída
 │   ├── start-scraper.{bat,sh} # Launchers prontos (Windows / Linux) + ShadowGBA-Scraper.command (macOS)
@@ -43,7 +43,7 @@ ShadowGBA/
 │   │   ├── video.*            # PSP GU (escala 0..5), LCD Grid/Scanlines pré-compilados (GU_CALL), fill/blit u32, GBA Color LUT e flip_screen_cpu uncached
 │   │   ├── sound.*            # Saída de áudio sceAudioSRC (Emu sound = Off), RING_BUFFER_MASK bitwise e delay 250us
 │   │   ├── input.*            # Mapeamento de botões/analógico (CURSOR_FOLDER em △) e guarda FF Ad-Hoc
-│   │   ├── gui.*              # UI Pixel GBA, tempgba.cfg (41 words), LIBRARY OPTIONS, menu_scroll, L/R (±5), toasts, Played: e preview Auto-Save
+│   │   ├── gui.*              # UI Pixel GBA, tempgba.cfg (41 words, lang % 5), i18n PT-BR (`tr()` + data dd/mm/yyyy), LIBRARY OPTIONS, menu_scroll, L/R (±5), toasts e Played:
 │   │   ├── cover.*            # Carregamento de capas PNG (`covers/<rom>.png`) via stb_image.h com cache LRU de 8 slots
 │   │   ├── metadata.*         # Parser leve e cache LRU de 8 slots de metadados (`covers/<rom>.txt`, wrap 3 linhas)
 │   │   ├── library_meta.*     # Favoritos (`favorites.txt`, 128), recentes (`recent.txt`, 20), playtime (`playtime.txt`, 128), busca e filtros gênero/ano
@@ -57,6 +57,7 @@ ShadowGBA/
 │   │   ├── rewind.*           # Ring buffer de rewind comprimido em RAM (zlib, 2 MB)
 │   │   ├── hle_bios.*         # HLE BIOS clean-room (vetores ARM 0x00/0x08/0x18/0xC0/0xD0/0xD8 + SWIs)
 │   │   ├── speed_ctrl.*       # Pacing turbo (Max/1.5x/2x/3x), clamp skip e FPS seguro
+│   │   ├── message.* / text/  # Tabelas de idioma message[5][MSG_END] (JP, EN, CHS, CHT e PT-BR ASCII-safe)
 │   │   ├── mh_print.*         # Renderização de fonte/texto
 │   │   ├── ch_print.*         # Suporte a caracteres chineses
 │   │   ├── zip.* / png.*      # Leitura de arquivos compactados e PNG
