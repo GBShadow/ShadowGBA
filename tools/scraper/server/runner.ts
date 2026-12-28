@@ -43,11 +43,19 @@ export interface RunScrapeOptions {
   region: RegionCode;
   overwrite: boolean;
   exportXml: boolean;
+  concurrency?: number;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   maxRetries?: number;
   retryDelayMs?: number;
   onProgress?: (summary: ScrapeSummary) => void;
+}
+
+export function resolveConcurrency(providers: ScraperProvider[], requested?: number): number {
+  const allLibretro = providers.length > 0 && providers.every((p) => p.id === 'libretro');
+  const raw = requested ?? (allLibretro ? 4 : 1);
+  if (!Number.isFinite(raw)) return 1;
+  return Math.max(1, Math.min(4, Math.floor(raw)));
 }
 
 export function createInitialSummary(romDir: string, roms: ScannedRom[]): ScrapeSummary {
@@ -77,11 +85,13 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
   const coversDir = path.join(romDir, 'covers');
   const roms = await scanRomDirectory(romDir);
   const summary = createInitialSummary(romDir, roms);
-  const xmlEntries: GamelistEntry[] = [];
+  const xmlByIndex: Array<GamelistEntry | undefined> = new Array(roms.length);
+  const concurrency = resolveConcurrency(opts.providers, opts.concurrency);
+  let nextIdx = 0;
 
   opts.onProgress?.(structuredClone(summary));
 
-  for (let i = 0; i < roms.length; i++) {
+  const processOne = async (i: number): Promise<void> => {
     const rom = roms[i];
     const item = summary.items[i];
 
@@ -91,7 +101,7 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
       summary.skipped++;
       summary.done++;
       opts.onProgress?.(structuredClone(summary));
-      continue;
+      return;
     }
 
     item.status = 'running';
@@ -153,7 +163,7 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
       }
       summary.done++;
       opts.onProgress?.(structuredClone(summary));
-      continue;
+      return;
     }
 
     try {
@@ -174,11 +184,11 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
       item.hasMetadata = true;
       summary.downloaded++;
 
-      xmlEntries.push({
+      xmlByIndex[i] = {
         romFilename: rom.filename,
         coverRelativePath: wroteCover ? `./covers/${rom.basename}.png` : undefined,
         metadata: matched.metadata
-      });
+      };
     } catch (err) {
       item.status = 'error';
       item.reason = err instanceof Error ? err.message : String(err);
@@ -187,8 +197,20 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
 
     summary.done++;
     opts.onProgress?.(structuredClone(summary));
-  }
+  };
 
+  const workerCount = Math.min(concurrency, roms.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (true) {
+        const idx = nextIdx++;
+        if (idx >= roms.length) return;
+        await processOne(idx);
+      }
+    })
+  );
+
+  const xmlEntries = xmlByIndex.filter((e): e is GamelistEntry => e !== undefined);
   if (opts.exportXml && xmlEntries.length > 0) {
     await writeFileAtomic(path.join(romDir, 'gamelist.xml'), formatGamelistXml(xmlEntries));
     summary.xmlExported = true;

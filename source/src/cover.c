@@ -18,14 +18,31 @@
 
 char dir_covers[MAX_PATH];
 
-static u16  cover_cache[COVER_BOX_W * COVER_BOX_H];
-static char cached_cover_key[MAX_PATH];
-static int  cached_has_cover = 0;
+#define COVER_CACHE_SLOTS (8)
+
+typedef struct
+{
+  char key[MAX_PATH];
+  u32  last_used;
+  int  valid;
+  int  has_cover;
+  u16  pixels[COVER_BOX_W * COVER_BOX_H];
+} CoverCacheEntry;
+
+static CoverCacheEntry g_cover_cache[COVER_CACHE_SLOTS];
+static u32 g_cover_lru_clock = 0;
 
 void clear_cover_cache(void)
 {
-  cached_cover_key[0] = '\0';
-  cached_has_cover = 0;
+  int i;
+  for (i = 0; i < COVER_CACHE_SLOTS; i++)
+  {
+    g_cover_cache[i].valid = 0;
+    g_cover_cache[i].has_cover = 0;
+    g_cover_cache[i].last_used = 0;
+    g_cover_cache[i].key[0] = '\0';
+  }
+  g_cover_lru_clock = 0;
 }
 
 static void strip_extension(const char *filename, char *out, size_t out_size)
@@ -47,7 +64,7 @@ static void join_dir_path(char *out, size_t out_size, const char *dir, const cha
     snprintf(out, out_size, "%s/%s", dir, sub);
 }
 
-static int try_decode_cover_png(const char *path)
+static int try_decode_cover_png(const char *path, u16 *dst_pixels)
 {
   FILE *fp;
   long fsize;
@@ -115,7 +132,7 @@ static int try_decode_cover_png(const char *path)
   {
     for (x = 0; x < COVER_BOX_W; x++)
     {
-      cover_cache[y * COVER_BOX_W + x] = COVER_BG_COLOR;
+      dst_pixels[y * COVER_BOX_W + x] = COVER_BG_COLOR;
     }
   }
 
@@ -147,27 +164,27 @@ static int try_decode_cover_png(const char *path)
       unsigned int r = (p[0] * a + bg_r * (255u - a)) / 255u;
       unsigned int g = (p[1] * a + bg_g * (255u - a)) / 255u;
       unsigned int b = (p[2] * a + bg_b * (255u - a)) / 255u;
-      cover_cache[(off_y + y) * COVER_BOX_W + (off_x + x)] = COLOR15(r >> 3, g >> 3, b >> 3);
+      dst_pixels[(off_y + y) * COVER_BOX_W + (off_x + x)] = COLOR15(r >> 3, g >> 3, b >> 3);
     }
   }
 
   /* Crisp 1px steel-blue frame */
   for (x = 0; x < COVER_BOX_W; x++)
   {
-    cover_cache[x] = COVER_BORDER_COLOR;
-    cover_cache[(COVER_BOX_H - 1) * COVER_BOX_W + x] = COVER_BORDER_COLOR;
+    dst_pixels[x] = COVER_BORDER_COLOR;
+    dst_pixels[(COVER_BOX_H - 1) * COVER_BOX_W + x] = COVER_BORDER_COLOR;
   }
   for (y = 0; y < COVER_BOX_H; y++)
   {
-    cover_cache[y * COVER_BOX_W] = COVER_BORDER_COLOR;
-    cover_cache[y * COVER_BOX_W + (COVER_BOX_W - 1)] = COVER_BORDER_COLOR;
+    dst_pixels[y * COVER_BOX_W] = COVER_BORDER_COLOR;
+    dst_pixels[y * COVER_BOX_W + (COVER_BOX_W - 1)] = COVER_BORDER_COLOR;
   }
 
   stbi_image_free(rgba);
   return 1;
 }
 
-static int load_cover_for_rom(const char *current_dir, const char *rom_name)
+static int load_cover_for_rom(const char *current_dir, const char *rom_name, u16 *dst_pixels)
 {
   char base[MAX_PATH];
   char rel[MAX_PATH];
@@ -188,7 +205,7 @@ static int load_cover_for_rom(const char *current_dir, const char *rom_name)
       if (n > 0 && (size_t)n < sizeof(rel))
       {
         join_dir_path(cand, sizeof(cand), dir_covers, rel);
-        if (try_decode_cover_png(cand))
+        if (try_decode_cover_png(cand, dst_pixels))
           return 1;
       }
     }
@@ -203,7 +220,7 @@ static int load_cover_for_rom(const char *current_dir, const char *rom_name)
       if (n > 0 && (size_t)n < sizeof(rel))
       {
         join_dir_path(cand, sizeof(cand), current_dir, rel);
-        if (try_decode_cover_png(cand))
+        if (try_decode_cover_png(cand, dst_pixels))
           return 1;
       }
     }
@@ -218,7 +235,7 @@ static int load_cover_for_rom(const char *current_dir, const char *rom_name)
       if (n > 0 && (size_t)n < sizeof(rel))
       {
         join_dir_path(cand, sizeof(cand), main_path, rel);
-        if (try_decode_cover_png(cand))
+        if (try_decode_cover_png(cand, dst_pixels))
           return 1;
       }
     }
@@ -227,23 +244,57 @@ static int load_cover_for_rom(const char *current_dir, const char *rom_name)
   return 0;
 }
 
+static int cover_cache_find_slot(const char *rom_name)
+{
+  int i;
+  for (i = 0; i < COVER_CACHE_SLOTS; i++)
+  {
+    if (g_cover_cache[i].valid && strcmp(g_cover_cache[i].key, rom_name) == 0)
+      return i;
+  }
+  return -1;
+}
+
+static int cover_cache_pick_victim(void)
+{
+  int i;
+  int victim = 0;
+  for (i = 0; i < COVER_CACHE_SLOTS; i++)
+  {
+    if (!g_cover_cache[i].valid)
+      return i;
+    if (g_cover_cache[i].last_used < g_cover_cache[victim].last_used)
+      victim = i;
+  }
+  return victim;
+}
+
 void draw_selected_cover(const char *current_dir, const char *rom_name, int is_dir, u16 dest_x, u16 dest_y)
 {
+  int idx;
   if (is_dir || rom_name == NULL || rom_name[0] == '\0')
   {
     blit_to_screen((u16 *)no_cover_pixels, NO_COVER_WIDTH, NO_COVER_HEIGHT, dest_x, dest_y);
     return;
   }
 
-  if (strcmp(cached_cover_key, rom_name) != 0)
+  idx = cover_cache_find_slot(rom_name);
+  if (idx >= 0)
   {
-    strncpy(cached_cover_key, rom_name, sizeof(cached_cover_key) - 1);
-    cached_cover_key[sizeof(cached_cover_key) - 1] = '\0';
-    cached_has_cover = load_cover_for_rom(current_dir, rom_name);
+    g_cover_cache[idx].last_used = ++g_cover_lru_clock;
+  }
+  else
+  {
+    idx = cover_cache_pick_victim();
+    strncpy(g_cover_cache[idx].key, rom_name, sizeof(g_cover_cache[idx].key) - 1);
+    g_cover_cache[idx].key[sizeof(g_cover_cache[idx].key) - 1] = '\0';
+    g_cover_cache[idx].last_used = ++g_cover_lru_clock;
+    g_cover_cache[idx].valid = 1;
+    g_cover_cache[idx].has_cover = load_cover_for_rom(current_dir, rom_name, g_cover_cache[idx].pixels);
   }
 
-  if (cached_has_cover)
-    blit_to_screen(cover_cache, COVER_BOX_W, COVER_BOX_H, dest_x, dest_y);
+  if (g_cover_cache[idx].has_cover)
+    blit_to_screen(g_cover_cache[idx].pixels, COVER_BOX_W, COVER_BOX_H, dest_x, dest_y);
   else
     blit_to_screen((u16 *)no_cover_pixels, NO_COVER_WIDTH, NO_COVER_HEIGHT, dest_x, dest_y);
 }

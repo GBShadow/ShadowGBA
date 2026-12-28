@@ -46,6 +46,10 @@ s32 ALIGN_DATA affine_reference_y[2];
 
 static u32 ALIGN_PSPDATA display_list[512];
 static u32 ALIGN_PSPDATA display_list_0[256];
+static u32 ALIGN_PSPDATA display_list_grid[64];
+static u32 ALIGN_PSPDATA display_list_scan[64];
+static int g_grid_dl_ready = 0;
+static int g_scan_dl_ready = 0;
 
 static u16 *screen_texture = (u16 *)(0x4000000 + (PSP_FRAME_SIZE * 2));
 static u16 ALIGN_PSPDATA g_filtered_texture[GBA_LINE_SIZE * GBA_SCREEN_HEIGHT];
@@ -103,6 +107,9 @@ typedef struct
   u32 color;
   u16 x, y, z;
 } VertexLineCol32;
+
+static VertexLineCol32 ALIGN_PSPDATA g_grid_vertices[(GBA_SCREEN_HEIGHT + GBA_SCREEN_WIDTH) * 2];
+static VertexLineCol32 ALIGN_PSPDATA g_scan_vertices[GBA_SCREEN_HEIGHT * 2];
 
 
 // Map widths and heights
@@ -3296,7 +3303,6 @@ void flip_screen_cpu(u32 vsync)
   video_gu_sync_if_pending();
   if (vsync != 0) sceDisplayWaitVblankStart();
 
-  sceKernelDcacheWritebackAll();
   sceDisplaySetFrameBuf((void *)((u32)draw_frame | 0x44000000), PSP_LINE_SIZE, PSP_DISPLAY_PIXEL_FORMAT_5551, PSP_DISPLAY_SETBUF_NEXTFRAME);
 }
 
@@ -3363,6 +3369,53 @@ static void generate_display_list_wh(u32 dw, u32 dh)
   }
 
   sceGuFinish();
+
+  g_grid_dl_ready = 0;
+  g_scan_dl_ready = 0;
+  if (g_vp_w >= GBA_SCREEN_WIDTH && g_vp_h >= GBA_SCREEN_HEIGHT)
+  {
+    u32 r, c;
+    u32 gi = 0;
+    u32 si = 0;
+    const u32 grid_col = 0x32000000u;
+    const u32 scan_col = 0x5A000000u;
+
+    for (r = 0; r < GBA_SCREEN_HEIGHT; r++)
+    {
+      u16 py = (u16)(g_vp_y + (s32)((r * (u32)g_vp_h) / GBA_SCREEN_HEIGHT));
+      g_grid_vertices[gi].color = grid_col; g_grid_vertices[gi].x = (u16)g_vp_x;          g_grid_vertices[gi].y = py; g_grid_vertices[gi].z = 0; gi++;
+      g_grid_vertices[gi].color = grid_col; g_grid_vertices[gi].x = (u16)(g_vp_x + g_vp_w); g_grid_vertices[gi].y = py; g_grid_vertices[gi].z = 0; gi++;
+      g_scan_vertices[si].color = scan_col; g_scan_vertices[si].x = (u16)g_vp_x;          g_scan_vertices[si].y = py; g_scan_vertices[si].z = 0; si++;
+      g_scan_vertices[si].color = scan_col; g_scan_vertices[si].x = (u16)(g_vp_x + g_vp_w); g_scan_vertices[si].y = py; g_scan_vertices[si].z = 0; si++;
+    }
+    for (c = 0; c < GBA_SCREEN_WIDTH; c++)
+    {
+      u16 px = (u16)(g_vp_x + (s32)((c * (u32)g_vp_w) / GBA_SCREEN_WIDTH));
+      g_grid_vertices[gi].color = grid_col; g_grid_vertices[gi].x = px; g_grid_vertices[gi].y = (u16)g_vp_y;           g_grid_vertices[gi].z = 0; gi++;
+      g_grid_vertices[gi].color = grid_col; g_grid_vertices[gi].x = px; g_grid_vertices[gi].y = (u16)(g_vp_y + g_vp_h); g_grid_vertices[gi].z = 0; gi++;
+    }
+
+    sceKernelDcacheWritebackRange(g_grid_vertices, sizeof(g_grid_vertices));
+    sceKernelDcacheWritebackRange(g_scan_vertices, sizeof(g_scan_vertices));
+
+    sceGuStart(GU_CALL, display_list_grid);
+    sceGuDisable(GU_TEXTURE_2D);
+    sceGuEnable(GU_BLEND);
+    sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, (int)gi, 0, g_grid_vertices);
+    sceGuDisable(GU_BLEND);
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuFinish();
+    g_grid_dl_ready = 1;
+
+    sceGuStart(GU_CALL, display_list_scan);
+    sceGuDisable(GU_TEXTURE_2D);
+    sceGuEnable(GU_BLEND);
+    sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, (int)si, 0, g_scan_vertices);
+    sceGuDisable(GU_BLEND);
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuFinish();
+    g_scan_dl_ready = 1;
+  }
 }
 
 static void generate_display_list(float mag)
@@ -3417,38 +3470,13 @@ static void bitbilt_gu(void)
     sceGuTexFlush();
   }
 
-  if ((use_grid || use_scanlines) && g_vp_w >= GBA_SCREEN_WIDTH && g_vp_h >= GBA_SCREEN_HEIGHT)
+  if (use_scanlines && g_scan_dl_ready)
   {
-    u32 total_lines = (u32)(GBA_SCREEN_HEIGHT + (use_grid ? GBA_SCREEN_WIDTH : 0));
-    VertexLineCol32 *lv = (VertexLineCol32 *)sceGuGetMemory(total_lines * 2 * sizeof(VertexLineCol32));
-    if (lv != NULL)
-    {
-      u32 idx = 0;
-      u32 r, c;
-      const u32 line_col = use_scanlines ? 0x5A000000u : 0x32000000u;
-
-      for (r = 0; r < GBA_SCREEN_HEIGHT; r++)
-      {
-        u16 py = (u16)(g_vp_y + (s32)((r * (u32)g_vp_h) / GBA_SCREEN_HEIGHT));
-        lv[idx].color = line_col; lv[idx].x = (u16)g_vp_x; lv[idx].y = py; lv[idx].z = 0; idx++;
-        lv[idx].color = line_col; lv[idx].x = (u16)(g_vp_x + g_vp_w); lv[idx].y = py; lv[idx].z = 0; idx++;
-      }
-      if (use_grid)
-      {
-        for (c = 0; c < GBA_SCREEN_WIDTH; c++)
-        {
-          u16 px = (u16)(g_vp_x + (s32)((c * (u32)g_vp_w) / GBA_SCREEN_WIDTH));
-          lv[idx].color = line_col; lv[idx].x = px; lv[idx].y = (u16)g_vp_y; lv[idx].z = 0; idx++;
-          lv[idx].color = line_col; lv[idx].x = px; lv[idx].y = (u16)(g_vp_y + g_vp_h); lv[idx].z = 0; idx++;
-        }
-      }
-
-      sceGuDisable(GU_TEXTURE_2D);
-      sceGuEnable(GU_BLEND);
-      sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, (int)idx, 0, lv);
-      sceGuDisable(GU_BLEND);
-      sceGuEnable(GU_TEXTURE_2D);
-    }
+    sceGuCallList(display_list_scan);
+  }
+  else if (use_grid && g_grid_dl_ready)
+  {
+    sceGuCallList(display_list_grid);
   }
 
   sceGuFinish();
@@ -3628,38 +3656,70 @@ u16 *copy_screen(void)
   return copy;
 }
 
+/* BEGIN_VIDEO_FAST_UI */
+static void video_blit_16_fast(u16 *fb, u32 pitch, u16 max_w, u16 max_h,
+                               const u16 *src, u16 w, u16 h, u16 dest_x, u16 dest_y)
+{
+  u32 y;
+  u16 copy_w, copy_h;
+
+  if (!fb || !src || dest_x >= max_w || dest_y >= max_h || w == 0 || h == 0)
+    return;
+  copy_w = (dest_x + w > max_w) ? (u16)(max_w - dest_x) : w;
+  copy_h = (dest_y + h > max_h) ? (u16)(max_h - dest_y) : h;
+
+  for (y = 0; y < copy_h; y++)
+  {
+    const u16 *p_src = src + (y * w);
+    u16 *p_dst = fb + ((dest_y + y) * pitch) + dest_x;
+    memcpy(p_dst, p_src, (size_t)copy_w * sizeof(u16));
+  }
+}
+
+static void video_fill_rect_16_fast(u16 *fb, u32 pitch, u16 max_w, u16 max_h,
+                                    u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
+{
+  u32 y;
+  u32 color32 = ((u32)color << 16) | (u32)color;
+
+  if (!fb || x1 >= max_w || y1 >= max_h || x1 > x2 || y1 > y2)
+    return;
+  if (x2 >= max_w) x2 = (u16)(max_w - 1);
+  if (y2 >= max_h) y2 = (u16)(max_h - 1);
+
+  for (y = y1; y <= y2; y++)
+  {
+    u16 *p = fb + (y * pitch) + x1;
+    u32 rem = (u32)(x2 - x1 + 1);
+    if (rem > 0 && (((uintptr_t)p & 2u) != 0))
+    {
+      *p++ = color;
+      rem--;
+    }
+    while (rem >= 2u)
+    {
+      *((u32 *)p) = color32;
+      p += 2;
+      rem -= 2u;
+    }
+    if (rem != 0)
+      *p = color;
+  }
+}
+/* END_VIDEO_FAST_UI */
+
 void blit_to_screen(u16 *src, u16 w, u16 h, u16 dest_x, u16 dest_y)
 {
-  u32 x, y;
-  u16 *p_src, *p_dest, *p_dest0;
   u16 *fb = (u16 *)((u32)draw_frame | 0x44000000);
-
-  p_src   = src;
-  p_dest0 = fb + (dest_y * PSP_LINE_SIZE) + dest_x;
-
-  for (y = 0; y < h; y++)
-  {
-    p_dest = p_dest0;
-
-    for (x = 0; x < w; x++, p_src++, p_dest++)
-      *p_dest = *p_src;
-
-    p_dest0 += PSP_LINE_SIZE;
-  }
+  video_blit_16_fast(fb, PSP_LINE_SIZE, PSP_SCREEN_WIDTH, PSP_SCREEN_HEIGHT,
+                     src, w, h, dest_x, dest_y);
 }
 
 void pixel_fill_rect(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)
 {
   u16 *fb = (u16 *)((u32)draw_frame | 0x44000000);
-  u16 x, y;
-  if (x2 >= PSP_SCREEN_WIDTH) x2 = PSP_SCREEN_WIDTH - 1;
-  if (y2 >= PSP_SCREEN_HEIGHT) y2 = PSP_SCREEN_HEIGHT - 1;
-  for (y = y1; y <= y2; y++)
-  {
-    u16 *row = fb + (y * PSP_LINE_SIZE);
-    for (x = x1; x <= x2; x++)
-      row[x] = color;
-  }
+  video_fill_rect_16_fast(fb, PSP_LINE_SIZE, PSP_SCREEN_WIDTH, PSP_SCREEN_HEIGHT,
+                          x1, y1, x2, y2, color);
 }
 
 void pixel_draw_rect(u16 x1, u16 y1, u16 x2, u16 y2, u16 color)

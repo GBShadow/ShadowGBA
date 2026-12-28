@@ -23,6 +23,8 @@
 
 #define SOUND_BUFFER_SIZE (SOUND_SAMPLES * 2)
 #define RING_BUFFER_SIZE  (65536)
+#define RING_BUFFER_MASK  (RING_BUFFER_SIZE - 1)
+_Static_assert((RING_BUFFER_SIZE & RING_BUFFER_MASK) == 0, "RING_BUFFER_SIZE must be power of 2");
 
 u32 sound_pause = 0;
 u32 option_sound_enabled = 1;                  /* 0=Off (release sceAudioSRC), 1=On */
@@ -432,7 +434,7 @@ void adjust_direct_sound_buffer(u8 channel, u32 cpu_ticks)
   if (partial_ticks > 0x00FFFFFF)
     buffer_ticks++;
 
-  direct_sound_channel[channel].buffer_index = (gbc_sound_buffer_index + (buffer_ticks << 1)) % RING_BUFFER_SIZE;
+  direct_sound_channel[channel].buffer_index = (gbc_sound_buffer_index + (buffer_ticks << 1)) & RING_BUFFER_MASK;
 }
 
 void sound_timer_queue(u8 channel)
@@ -498,7 +500,7 @@ static u32 buffer_length(u32 top, u32 base, u32 length)
   {                                                                           \
     RENDER_SAMPLE_##type();                                                   \
     fifo_fractional += frequency_step;                                        \
-    buffer_index = (buffer_index + 2) % RING_BUFFER_SIZE;                     \
+    buffer_index = (buffer_index + 2) & RING_BUFFER_MASK;                     \
   }                                                                           \
 
 void sound_timer(FIXED08_24 frequency_step, u8 channel)
@@ -682,7 +684,7 @@ void sound_timer(FIXED08_24 frequency_step, u8 channel)
     GBC_SOUND_RENDER_SAMPLE_##type();                                         \
                                                                               \
     sample_index += frequency_step;                                           \
-    buffer_index = (buffer_index + 2) % RING_BUFFER_SIZE;                     \
+    buffer_index = (buffer_index + 2) & RING_BUFFER_MASK;                     \
                                                                               \
     UPDATE_TONE_COUNTERS(envelope_op, sweep_op);                              \
   }                                                                           \
@@ -711,7 +713,7 @@ void sound_timer(FIXED08_24 frequency_step, u8 channel)
       sample_index = FP08_24_FRACTIONAL_PART(sample_index);                   \
     }                                                                         \
                                                                               \
-    buffer_index = (buffer_index + 2) % RING_BUFFER_SIZE;                     \
+    buffer_index = (buffer_index + 2) & RING_BUFFER_MASK;                     \
                                                                               \
     UPDATE_TONE_COUNTERS(envelope_op, sweep_op);                              \
   }                                                                           \
@@ -795,7 +797,7 @@ void synchronize_sound(void)
 
       while (SOUND_BUFFER_LENGTH > (SOUND_BUFFER_SIZE * 4))
       {
-        sceKernelDelayThread(1);
+        sceKernelDelayThread(250);
       }
     }
   }
@@ -909,7 +911,7 @@ void update_gbc_sound(u32 cpu_ticks)
   pIO_REG(REG_SOUNDCNT_X) = sound_status;
 
   gbc_sound_last_cpu_ticks = cpu_ticks;
-  gbc_sound_buffer_index = (gbc_sound_buffer_index + (buffer_ticks << 1)) % RING_BUFFER_SIZE;
+  gbc_sound_buffer_index = (gbc_sound_buffer_index + (buffer_ticks << 1)) & RING_BUFFER_MASK;
 
   sound_thread_wakeup();
 }
@@ -969,7 +971,7 @@ static void fill_sound_buffer(s16 *stream, u16 length)
       stream[i] = current_sample << 4;
       sound_buffer[sound_buffer_base] = 0;
 
-      sound_buffer_base = (sound_buffer_base + 1) % RING_BUFFER_SIZE;
+      sound_buffer_base = (sound_buffer_base + 1) & RING_BUFFER_MASK;
     }
   }
   else
@@ -979,7 +981,7 @@ static void fill_sound_buffer(s16 *stream, u16 length)
       stream[i] = 0;
       sound_buffer[sound_buffer_base] = 0;
 
-      sound_buffer_base = (sound_buffer_base + 1) % RING_BUFFER_SIZE;
+      sound_buffer_base = (sound_buffer_base + 1) & RING_BUFFER_MASK;
     }
   }
 }
@@ -1017,7 +1019,7 @@ static int sound_update_thread(SceSize args, void *argp)
         channel_held = 0;
       }
       /* Drain ring buffer cleanly without holding/blocking PSP audio hardware */
-      sound_buffer_base = (sound_buffer_base + SOUND_BUFFER_SIZE) % RING_BUFFER_SIZE;
+      sound_buffer_base = (sound_buffer_base + SOUND_BUFFER_SIZE) & RING_BUFFER_MASK;
       sceKernelDelayThread(4000);
       continue;
     }
@@ -1056,7 +1058,7 @@ static int sound_update_thread(SceSize args, void *argp)
     }
     else
     {
-      sound_buffer_base = (sound_buffer_base + SOUND_BUFFER_SIZE) % RING_BUFFER_SIZE;
+      sound_buffer_base = (sound_buffer_base + SOUND_BUFFER_SIZE) & RING_BUFFER_MASK;
       sceKernelDelayThread(2000);
     }
   }

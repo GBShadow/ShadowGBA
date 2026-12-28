@@ -15,13 +15,23 @@ extern char main_path[MAX_PATH];
 
 #include "metadata.h"
 
-static RomMetadata g_cached_meta;
-static char g_cached_meta_key[MAX_PATH];
+#define META_CACHE_SLOTS (8)
+
+typedef struct
+{
+  char key[MAX_PATH];
+  unsigned int last_used;
+  int valid;
+  RomMetadata data;
+} MetaCacheEntry;
+
+static MetaCacheEntry g_meta_cache[META_CACHE_SLOTS];
+static unsigned int g_meta_lru_clock = 0;
 
 void clear_metadata_cache(void)
 {
-  g_cached_meta_key[0] = '\0';
-  memset(&g_cached_meta, 0, sizeof(g_cached_meta));
+  memset(g_meta_cache, 0, sizeof(g_meta_cache));
+  g_meta_lru_clock = 0;
 }
 
 static void strip_extension(const char *filename, char *out, size_t out_size)
@@ -335,18 +345,53 @@ static int load_metadata_for_rom(const char *current_dir, const char *rom_name, 
   return 0;
 }
 
+/* BEGIN_META_LRU_LOOKUP */
+static int meta_cache_find_slot(const char *rom_name)
+{
+  int i;
+  for (i = 0; i < META_CACHE_SLOTS; i++)
+  {
+    if (g_meta_cache[i].valid && strcmp(g_meta_cache[i].key, rom_name) == 0)
+      return i;
+  }
+  return -1;
+}
+
+static int meta_cache_pick_victim(void)
+{
+  int i;
+  int victim = 0;
+  for (i = 0; i < META_CACHE_SLOTS; i++)
+  {
+    if (!g_meta_cache[i].valid)
+      return i;
+    if (g_meta_cache[i].last_used < g_meta_cache[victim].last_used)
+      victim = i;
+  }
+  return victim;
+}
+
 const RomMetadata *metadata_get_for_rom(const char *current_dir, const char *rom_name, int is_dir)
 {
+  int idx;
   if (is_dir || !rom_name || rom_name[0] == '\0')
     return NULL;
 
-  if (strcmp(g_cached_meta_key, rom_name) != 0)
+  idx = meta_cache_find_slot(rom_name);
+  if (idx >= 0)
   {
-    strncpy(g_cached_meta_key, rom_name, sizeof(g_cached_meta_key) - 1);
-    g_cached_meta_key[sizeof(g_cached_meta_key) - 1] = '\0';
-    memset(&g_cached_meta, 0, sizeof(g_cached_meta));
-    (void)load_metadata_for_rom(current_dir, rom_name, &g_cached_meta);
+    g_meta_cache[idx].last_used = ++g_meta_lru_clock;
+    return g_meta_cache[idx].data.loaded ? &g_meta_cache[idx].data : NULL;
   }
 
-  return g_cached_meta.loaded ? &g_cached_meta : NULL;
+  idx = meta_cache_pick_victim();
+  memset(&g_meta_cache[idx], 0, sizeof(g_meta_cache[idx]));
+  strncpy(g_meta_cache[idx].key, rom_name, sizeof(g_meta_cache[idx].key) - 1);
+  g_meta_cache[idx].key[sizeof(g_meta_cache[idx].key) - 1] = '\0';
+  g_meta_cache[idx].last_used = ++g_meta_lru_clock;
+  g_meta_cache[idx].valid = 1;
+  (void)load_metadata_for_rom(current_dir, rom_name, &g_meta_cache[idx].data);
+
+  return g_meta_cache[idx].data.loaded ? &g_meta_cache[idx].data : NULL;
 }
+/* END_META_LRU_LOOKUP */
