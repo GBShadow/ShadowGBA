@@ -60,6 +60,42 @@ export function formatMetadataTxt(meta: GameMetadata): string {
   return lines.join('\n') + '\n';
 }
 
+export function parseMetadataTxt(raw: string): GameMetadata | null {
+  const cleaned = raw.replace(/^\uFEFF/, '');
+  const meta: GameMetadata = {
+    title: '',
+    year: '',
+    developer: '',
+    publisher: '',
+    genre: '',
+    players: '',
+    rating: '',
+    description: ''
+  };
+  let any = false;
+  for (const rawLine of cleaned.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#') || line.startsWith(';')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    const val = line.slice(eq + 1).trim();
+    if (!val) continue;
+    switch (key) {
+      case 'title': meta.title = val; any = true; break;
+      case 'year': meta.year = val; any = true; break;
+      case 'developer': meta.developer = val; any = true; break;
+      case 'publisher': meta.publisher = val; any = true; break;
+      case 'genre': meta.genre = val; any = true; break;
+      case 'players': meta.players = val; any = true; break;
+      case 'rating': meta.rating = val; any = true; break;
+      case 'description': meta.description = val; any = true; break;
+      default: break;
+    }
+  }
+  return any ? meta : null;
+}
+
 export function escapeXml(value: string): string {
   return value
     .replace(/&/g, '&amp;')

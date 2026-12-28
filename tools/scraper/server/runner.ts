@@ -198,3 +198,89 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
   opts.onProgress?.(structuredClone(summary));
   return summary;
 }
+
+export interface RunScrapeSingleOptions {
+  romDir: string;
+  basename: string;
+  providers: ScraperProvider[];
+  region: RegionCode;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+  maxRetries?: number;
+  retryDelayMs?: number;
+}
+
+export async function runScrapeSingle(opts: RunScrapeSingleOptions): Promise<ScrapeItemReport | null> {
+  const { romDir } = await resolveRomDirectory(opts.romDir);
+  const coversDir = path.join(romDir, 'covers');
+  const roms = await scanRomDirectory(romDir);
+  const rom = roms.find((r) => r.basename === opts.basename);
+  if (!rom) return null;
+
+  const item: ScrapeItemReport = {
+    filename: rom.filename,
+    basename: rom.basename,
+    crc32: rom.crc32,
+    status: 'running',
+    hasCover: rom.hasCover,
+    hasMetadata: rom.hasMetadata
+  };
+
+  let matched: ScrapeResult | null = null;
+  const errors: string[] = [];
+  for (const provider of opts.providers) {
+    try {
+      const res = await provider.lookup(rom, {
+        region: opts.region,
+        fetchImpl: opts.fetchImpl,
+        timeoutMs: opts.timeoutMs,
+        maxRetries: opts.maxRetries,
+        retryDelayMs: opts.retryDelayMs
+      });
+      if (res) {
+        if (!matched) {
+          matched = res;
+        } else {
+          const prev: ScrapeResult = matched;
+          const m = prev.metadata;
+          const r = res.metadata;
+          matched = {
+            provider: prev.provider,
+            coverBuffer: prev.coverBuffer ?? res.coverBuffer,
+            metadata: {
+              title: m.title || r.title,
+              year: m.year || r.year,
+              developer: m.developer || r.developer,
+              publisher: m.publisher || r.publisher,
+              genre: m.genre || r.genre,
+              players: m.players || r.players,
+              rating: m.rating || r.rating,
+              description: m.description || r.description
+            }
+          };
+        }
+        if (matched.coverBuffer) break;
+      }
+    } catch (err) {
+      errors.push(`${provider.id}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  if (!matched) {
+    item.status = errors.length > 0 ? 'error' : 'missing';
+    item.reason = errors.length > 0 ? errors.join(' | ') : 'not found in enabled sources';
+    return item;
+  }
+
+  if (matched.coverBuffer) {
+    const pngBuf = renderCoverPng(matched.coverBuffer);
+    await writeFileAtomic(path.join(coversDir, `${rom.basename}.png`), pngBuf);
+    item.hasCover = true;
+  }
+  await writeFileAtomic(path.join(coversDir, `${rom.basename}.txt`), formatMetadataTxt(matched.metadata));
+  item.hasMetadata = true;
+  item.status = 'downloaded';
+  item.provider = matched.provider;
+  item.metadata = matched.metadata;
+  return item;
+}

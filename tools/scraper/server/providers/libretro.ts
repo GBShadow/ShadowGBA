@@ -7,8 +7,9 @@ import {
   type ScrapeResult
 } from './base.js';
 
-const LIBRETRO_GBA_BOXARTS =
-  'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts';
+const LIBRETRO_GBA_BASE =
+  'https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master';
+const LIBRETRO_FOLDERS = ['Named_Boxarts', 'Named_Titles', 'Named_Snaps'] as const;
 
 /** Libretro replaces reserved filename characters with underscores. */
 export function sanitizeLibretroName(basename: string): string {
@@ -43,27 +44,29 @@ export class LibretroThumbnailsProvider implements ScraperProvider {
 
   async lookup(rom: ScannedRom, options: ProviderOptions): Promise<ScrapeResult | null> {
     const candidates = candidateNames(rom, options.region);
-    for (const name of candidates) {
-      const url = `${LIBRETRO_GBA_BOXARTS}/${encodeURIComponent(name)}.png`;
-      const res = await fetchWithRetry(this.id, url, options);
-      if (res.status === 404) continue;
+    for (const folder of LIBRETRO_FOLDERS) {
+      for (const name of candidates) {
+        const url = `${LIBRETRO_GBA_BASE}/${folder}/${encodeURIComponent(name)}.png`;
+        const res = await fetchWithRetry(this.id, url, options);
+        if (res.status === 404) continue;
 
-      const coverBuffer = Buffer.from(await res.arrayBuffer());
-      if (coverBuffer.length === 0) continue;
+        const coverBuffer = Buffer.from(await res.arrayBuffer());
+        if (coverBuffer.length === 0) continue;
 
-      return {
-        provider: this.id,
-        metadata: {
-          title: rom.cleanName || rom.basename,
-          year: '',
-          developer: '',
-          genre: '',
-          players: '',
-          rating: '',
-          description: ''
-        },
-        coverBuffer
-      };
+        return {
+          provider: this.id,
+          metadata: {
+            title: rom.cleanName || rom.basename,
+            year: '',
+            developer: '',
+            genre: '',
+            players: '',
+            rating: '',
+            description: ''
+          },
+          coverBuffer
+        };
+      }
     }
     return null;
   }

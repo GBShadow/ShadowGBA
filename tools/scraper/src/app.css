@@ -429,3 +429,35 @@ select.pixel-select {
   display: grid;
   gap: 6px;
 }
+
+.recent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.recent-chip {
+  background: var(--pixel-ground);
+  color: var(--pixel-ink-muted);
+  border: 1px solid var(--pixel-border);
+  padding: 3px 8px;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-chip:hover {
+  border-color: var(--pixel-accent);
+  color: var(--pixel-accent);
+}
+
+.item-note {
+  font-size: 12px;
+  color: var(--pixel-ok);
+}

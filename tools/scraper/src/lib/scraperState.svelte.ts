@@ -27,8 +27,37 @@ export interface RomItem {
   };
 }
 
+import { MAX_RECENT_DIRS, pushRecentDir } from './recentDirs';
+
+const RECENT_DIRS_KEY = 'shadowgba.recentDirs';
+
+function loadRecentDirs(): string[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(RECENT_DIRS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((v): v is string => typeof v === 'string' && v.trim().length > 0).slice(0, MAX_RECENT_DIRS);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentDirs(dirs: string[]): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(RECENT_DIRS_KEY, JSON.stringify(dirs));
+  } catch {
+    // Ignore storage quota / privacy mode errors.
+  }
+}
+
 export class ScraperStore {
   romDir = $state('');
+  recentDirs = $state<string[]>(loadRecentDirs());
+  itemBusy = $state(false);
+  itemMsg = $state('');
   region = $state<'us' | 'eu' | 'jp' | 'br'>('us');
   overwrite = $state(false);
   exportXml = $state(true);
@@ -99,7 +128,10 @@ export class ScraperStore {
       this.errorMsg = data.error ?? 'Falha ao escanear pasta.';
       return;
     }
-    if (data.romDir) this.romDir = data.romDir;
+    if (data.romDir) {
+      this.romDir = data.romDir;
+      this.rememberDir(data.romDir);
+    }
     const roms = data.roms ?? [];
     this.items = roms.map((r) => ({
       ...r,
@@ -114,6 +146,115 @@ export class ScraperStore {
     this.xmlExported = false;
     this.scanned = true;
     this.selectedBasename = this.items[0]?.basename ?? '';
+    await this.loadMetadataForSelected();
+  }
+
+  rememberDir(dir: string): void {
+    const next = pushRecentDir(this.recentDirs, dir, MAX_RECENT_DIRS);
+    this.recentDirs = next;
+    saveRecentDirs(next);
+  }
+
+  async selectItem(basename: string): Promise<void> {
+    this.selectedBasename = basename;
+    this.itemMsg = '';
+    await this.loadMetadataForSelected();
+  }
+
+  async loadMetadataForSelected(): Promise<void> {
+    const item = this.selectedItem;
+    if (!item || !this.romDir.trim() || !item.hasMetadata) return;
+    try {
+      const res = await fetch(
+        `/api/metadata?romDir=${encodeURIComponent(this.romDir.trim())}&basename=${encodeURIComponent(item.basename)}`
+      );
+      if (!res.ok) return;
+      const data = (await res.json()) as { metadata?: RomItem['metadata'] };
+      if (data.metadata) {
+        this.items = this.items.map((it) =>
+          it.basename === item.basename ? { ...it, metadata: data.metadata } : it
+        );
+      }
+    } catch {
+      // Non-fatal preview enrichment.
+    }
+  }
+
+  async rescrapeSelected(): Promise<void> {
+    const item = this.selectedItem;
+    if (!item || !this.romDir.trim()) return;
+    if (this.activeSources.length === 0) {
+      this.errorMsg = 'Selecione pelo menos uma fonte.';
+      return;
+    }
+    this.errorMsg = '';
+    this.itemMsg = '';
+    this.itemBusy = true;
+    try {
+      const res = await fetch('/api/scrape-one', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          romDir: this.romDir.trim(),
+          basename: item.basename,
+          sources: this.activeSources,
+          region: this.region
+        })
+      });
+      const data = (await res.json()) as { error?: string; item?: RomItem };
+      if (!res.ok || !data.item) {
+        this.errorMsg = data.error ?? 'Falha ao refazer scrape deste jogo.';
+        return;
+      }
+      const updated = data.item;
+      this.items = this.items.map((it) => (it.basename === updated.basename ? updated : it));
+      this.coverBust = Date.now();
+      this.itemMsg =
+        updated.status === 'downloaded'
+          ? `Atualizado via ${updated.provider ?? 'fonte'}.`
+          : (updated.reason ?? 'Nao encontrado nas fontes.');
+    } finally {
+      this.itemBusy = false;
+    }
+  }
+
+  async uploadCoverForSelected(file: File): Promise<void> {
+    const item = this.selectedItem;
+    if (!item || !this.romDir.trim()) return;
+    this.errorMsg = '';
+    this.itemMsg = '';
+    if (file.size > 4 * 1024 * 1024) {
+      this.errorMsg = 'A imagem deve ter no maximo 4 MB.';
+      return;
+    }
+    this.itemBusy = true;
+    try {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      const dataBase64 = btoa(bin);
+      const res = await fetch('/api/cover/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          romDir: this.romDir.trim(),
+          basename: item.basename,
+          dataBase64
+        })
+      });
+      const data = (await res.json()) as { error?: string; ok?: boolean };
+      if (!res.ok || !data.ok) {
+        this.errorMsg = data.error ?? 'Falha ao enviar capa.';
+        return;
+      }
+      this.items = this.items.map((it) =>
+        it.basename === item.basename ? { ...it, hasCover: true } : it
+      );
+      this.coverBust = Date.now();
+      this.itemMsg = 'Capa manual salva em 124×84 PNG.';
+    } finally {
+      this.itemBusy = false;
+    }
   }
 
   async startScrape(): Promise<void> {

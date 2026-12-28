@@ -1,7 +1,16 @@
 <script lang="ts">
   import { ScraperStore } from './lib/scraperState.svelte';
+  import PspPreview from './lib/PspPreview.svelte';
 
   const store = new ScraperStore();
+  let coverFileInput = $state<HTMLInputElement | null>(null);
+
+  async function onCoverFilePicked(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) await store.uploadCoverForSelected(file);
+  }
 
   let ssUser = $state('');
   let ssPass = $state('');
@@ -92,9 +101,15 @@
       <input
         class="path-input"
         type="text"
+        list="recent-rom-dirs"
         placeholder="Aponte para ShadowGBA/roms/gba (ex.: E:\PSP\GAME\ShadowGBA\roms\gba)"
         bind:value={store.romDir}
       />
+      <datalist id="recent-rom-dirs">
+        {#each store.recentDirs as dir (dir)}
+          <option value={dir}></option>
+        {/each}
+      </datalist>
       <button class="btn" onclick={() => store.scan()} disabled={store.running}>
         <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
           <polygon points="6,1 11,10 1,10" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -140,6 +155,17 @@
       </label>
     </div>
 
+    {#if store.recentDirs.length > 0}
+      <div class="recent-row">
+        <span class="meta-label">Recentes:</span>
+        {#each store.recentDirs as dir (dir)}
+          <button class="recent-chip" type="button" onclick={() => { store.romDir = dir; void store.scan(); }}>
+            {dir}
+          </button>
+        {/each}
+      </div>
+    {/if}
+
     <div class="stats">
       <span>Encontradas: <strong>{store.total}</strong></span>
       <span>Progresso: <strong>{store.done}/{store.total}</strong></span>
@@ -169,7 +195,7 @@
         {#each store.items as item (item.basename)}
           <button
             class={['rom-row', store.selectedItem?.basename === item.basename && 'selected']}
-            onclick={() => (store.selectedBasename = item.basename)}
+            onclick={() => void store.selectItem(item.basename)}
           >
             <span
               class={[
@@ -199,6 +225,26 @@
         <h2 class="detail-title">
           {store.selectedItem.metadata?.title ?? store.selectedItem.basename}
         </h2>
+
+        <div class="row">
+          <button class="btn" type="button" disabled={store.running || store.itemBusy} onclick={() => void store.rescrapeSelected()}>
+            REFAZER SCRAPE
+          </button>
+          <button class="btn" type="button" disabled={store.running || store.itemBusy} onclick={() => coverFileInput?.click()}>
+            ENVIAR CAPA
+          </button>
+          <input type="file" accept="image/png,image/jpeg" hidden bind:this={coverFileInput} onchange={onCoverFilePicked} />
+        </div>
+        {#if store.itemMsg}
+          <div class="item-note">{store.itemMsg}</div>
+        {/if}
+
+        <PspPreview
+          basename={store.selectedItem.basename}
+          hasCover={store.selectedItem.hasCover}
+          coverSrc={store.selectedItem.hasCover ? coverUrl(store.selectedItem.basename) : ''}
+          metadata={store.selectedItem.metadata ?? null}
+        />
 
         <div class="meta-grid">
           <div><span class="meta-label">CRC32:</span> {store.selectedItem.crc32}</div>

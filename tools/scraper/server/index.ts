@@ -14,8 +14,9 @@ import type { ProviderId, RegionCode, ScraperProvider } from './providers/base.j
 import { ScreenScraperProvider } from './providers/screenscraper.js';
 import { TheGamesDbProvider } from './providers/thegamesdb.js';
 import { LibretroThumbnailsProvider } from './providers/libretro.js';
-import { runScrapeBatch, type ScrapeSummary } from './runner.js';
+import { runScrapeBatch, runScrapeSingle, type ScrapeSummary } from './runner.js';
 import { resolveRomDirectory, scanRomDirectory } from './scanner.js';
+import { parseMetadataTxt, renderCoverPng, writeFileAtomic } from './writer.js';
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -45,13 +46,20 @@ function sendJson(res: http.ServerResponse, status: number, payload: unknown): v
   res.end(body);
 }
 
+class BodyTooLargeError extends Error {
+  constructor() {
+    super('Request body too large');
+    this.name = 'BodyTooLargeError';
+  }
+}
+
 async function readJsonBody(req: http.IncomingMessage, maxBytes = 32 * 1024): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let total = 0;
   for await (const chunk of req) {
     const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += b.length;
-    if (total > maxBytes) throw new Error('Request body too large');
+    if (total > maxBytes) throw new BodyTooLargeError();
     chunks.push(b);
   }
   if (total === 0) return {};
@@ -334,6 +342,131 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
         });
 
         sendJson(res, 202, { started: true, romDir: resolved });
+        return;
+      }
+
+      if (pathname === '/api/metadata' && req.method === 'GET') {
+        const romDir = urlObj.searchParams.get('romDir') ?? '';
+        const basename = urlObj.searchParams.get('basename') ?? '';
+        if (!romDir || !isSafeBasename(basename)) {
+          sendJson(res, 400, { error: 'Parametros invalidos.' });
+          return;
+        }
+        const coversDir = path.resolve(romDir, 'covers');
+        const candidates = [path.join(coversDir, `${basename}.txt`), path.join(coversDir, `${basename}.TXT`)];
+        for (const cand of candidates) {
+          const normCand = path.resolve(cand);
+          if (!normCand.startsWith(coversDir + path.sep)) {
+            sendJson(res, 403, { error: 'Acesso negado.' });
+            return;
+          }
+          if (existsSync(normCand)) {
+            const raw = await fs.readFile(normCand, 'utf8');
+            const metadata = parseMetadataTxt(raw);
+            if (!metadata) {
+              sendJson(res, 404, { error: 'Metadados vazios.' });
+              return;
+            }
+            sendJson(res, 200, { basename, metadata });
+            return;
+          }
+        }
+        sendJson(res, 404, { error: 'Metadados nao encontrados.' });
+        return;
+      }
+
+      if (pathname === '/api/scrape-one' && req.method === 'POST') {
+        if (currentSummary.running) {
+          sendJson(res, 409, { error: 'Ja existe uma busca em andamento.' });
+          return;
+        }
+        const body = await readJsonBody(req);
+        const romDir = typeof body.romDir === 'string' ? body.romDir.trim() : '';
+        const basename = typeof body.basename === 'string' ? body.basename.trim() : '';
+        if (!romDir || !isSafeBasename(basename)) {
+          sendJson(res, 400, { error: 'Parametros invalidos.' });
+          return;
+        }
+        const { romDir: resolved } = await resolveRomDirectory(romDir);
+        const st = await fs.stat(resolved).catch(() => null);
+        if (!st || !st.isDirectory()) {
+          sendJson(res, 400, { error: 'Pasta de ROMs invalida ou inacessivel.' });
+          return;
+        }
+        const rawSources = Array.isArray(body.sources) ? body.sources : ['screenscraper', 'thegamesdb', 'libretro'];
+        const sourceIds = rawSources.filter(
+          (s): s is ProviderId => s === 'screenscraper' || s === 'thegamesdb' || s === 'libretro'
+        );
+        if (sourceIds.length === 0) {
+          sendJson(res, 400, { error: 'Selecione ao menos uma fonte.' });
+          return;
+        }
+        const rawRegion = typeof body.region === 'string' ? body.region.toLowerCase() : 'us';
+        const region: RegionCode =
+          rawRegion === 'eu' || rawRegion === 'jp' || rawRegion === 'br' ? rawRegion : 'us';
+
+        const providers = sourceIds.map((id) => makeProvider(id, creds));
+        const item = await runScrapeSingle({
+          romDir: resolved,
+          basename,
+          providers,
+          region
+        });
+        if (!item) {
+          sendJson(res, 404, { error: 'ROM nao encontrada nessa pasta.' });
+          return;
+        }
+        sendJson(res, 200, { ok: true, item });
+        return;
+      }
+
+      if (pathname === '/api/cover/upload' && req.method === 'POST') {
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody(req, 6 * 1024 * 1024);
+        } catch (err) {
+          if (err instanceof BodyTooLargeError) {
+            sendJson(res, 400, { error: 'Imagem maior que 4 MB.' });
+            return;
+          }
+          throw err;
+        }
+        const romDir = typeof body.romDir === 'string' ? body.romDir.trim() : '';
+        const basename = typeof body.basename === 'string' ? body.basename.trim() : '';
+        const rawData = typeof body.dataBase64 === 'string' ? body.dataBase64.trim() : '';
+        if (!romDir || !isSafeBasename(basename) || !rawData) {
+          sendJson(res, 400, { error: 'Parametros invalidos para upload de capa.' });
+          return;
+        }
+        const { romDir: resolved } = await resolveRomDirectory(romDir);
+        const st = await fs.stat(resolved).catch(() => null);
+        if (!st || !st.isDirectory()) {
+          sendJson(res, 400, { error: 'Pasta de ROMs invalida.' });
+          return;
+        }
+        const b64 = rawData.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+        const decoded = Buffer.from(b64, 'base64');
+        if (decoded.length === 0 || decoded.length > 4 * 1024 * 1024) {
+          sendJson(res, 400, { error: 'Imagem invalida ou maior que 4 MB.' });
+          return;
+        }
+        const coversDir = path.resolve(resolved, 'covers');
+        const targetPath = path.resolve(coversDir, `${basename}.png`);
+        if (!targetPath.startsWith(coversDir + path.sep)) {
+          sendJson(res, 403, { error: 'Acesso negado.' });
+          return;
+        }
+        let pngBuf: Buffer;
+        try {
+          pngBuf = renderCoverPng(decoded);
+        } catch (err) {
+          sendJson(res, 400, {
+            error: `Imagem nao suportada: ${err instanceof Error ? err.message : String(err)}`
+          });
+          return;
+        }
+        await writeFileAtomic(targetPath, pngBuf);
+        sendJson(res, 200, { ok: true, hasCover: true, bytes: pngBuf.length });
         return;
       }
 
