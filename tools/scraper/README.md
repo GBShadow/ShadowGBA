@@ -1,30 +1,105 @@
-# ShadowGBA Scraper (Pixel GBA)
+# ShadowGBA Scraper — Guia de Uso
 
-Aplicação companheira multiplataforma (**Windows, Linux e macOS**) para escanear ROMs GBA e gerar capas PNG (`124×84`) + metadados (`covers/<rom>.txt`) prontos para o **ShadowGBA** no PSP, com exportação opcional de `gamelist.xml` (Batocera).
+Aplicação companheira multiplataforma (**Windows, Linux e macOS**) com interface web no estilo **Pixel GBA** (`http://127.0.0.1:4321`) para escanear suas ROMs GBA, baixar capas oficiais e informações do jogo e salvar tudo diretamente nos locais lidos pelo emulador **ShadowGBA** no PSP.
 
-## Requisitos
-- **Node.js 18+** (sem Python, sem compilação C++ nativa).
+> **Requisitos:** apenas **Node.js 18+** (não requer Python, Rust nem compilação C++ nativa).
 
-## Como usar (pacote `ShadowGBA-PSP.zip`)
-1. **Sem chave (zero-config):** **Libretro Thumbnails** já vem habilitado e baixa capas oficiais No-Intro diretamente (sem metadados de texto).
-2. *(Opcional, para metadados completos)* Copie `.env.example` para `.env.local` e preencha suas credenciais gratuitas:
-   - **ScreenScraper:** `SCREENSCRAPER_DEV_ID`, `SCREENSCRAPER_DEV_PASS`, `SCREENSCRAPER_USER`, `SCREENSCRAPER_PASS`
-   - **TheGamesDB:** `THEGAMESDB_API_KEY`
-3. Execute:
-   - **Windows:** `start-scraper.bat`
-   - **Linux / macOS:** `sh start-scraper.sh`
-4. A interface web **Pixel GBA** abre em `http://127.0.0.1:4321`.
+---
 
-## Modo CLI (opcional)
-```bash
-node dist-server/server/cli.js --dir /caminho/para/roms/gba --sources screenscraper,thegamesdb,libretro --region us --export-xml
+## ⚠️ Onde Apontar a Busca (Importante!)
+
+Sempre selecione a **pasta de ROMs dentro da pasta do emulador**:
+
+```text
+ShadowGBA/
+└── roms/
+    └── gba/            <-- APONTE O SCRAPER AQUI!
+        ├── Pokemon - Emerald Version (USA, Europe).gba
+        └── covers/     <-- Criada automaticamente pelo scraper
 ```
 
-## Desenvolvimento (repositório)
+- **Windows (exemplo com cartão SD do PSP):** `E:\PSP\GAME\ShadowGBA\roms\gba`
+- **macOS (exemplo):** `/Volumes/PSP/PSP/GAME/ShadowGBA/roms/gba`
+- **Linux (exemplo):** `/media/$USER/PSP/PSP/GAME/ShadowGBA/roms/gba`
+
+> **Proteção automática:** se você selecionar por engano a raiz **`ShadowGBA/`** (em vez de `ShadowGBA/roms/gba/`), o scraper detecta automaticamente a subpasta `roms/gba/` e salva os arquivos lá dentro. Mesmo assim, recomenda-se sempre apontar diretamente para `ShadowGBA/roms/gba/`.
+
+---
+
+## 📁 Onde os Arquivos São Gerados
+
+Dentro da pasta de ROMs selecionada (`ShadowGBA/roms/gba/`), o scraper cria e atualiza:
+
+| Arquivo gerado | Conteúdo | Como o ShadowGBA usa |
+| --- | --- | --- |
+| `covers/<nome_da_rom>.png` | Capa ajustada em **`124×84` PNG** (`<= 2 MB`, fundo `#0a1828` e borda `#1e3a55`) | Exibida automaticamente no painel direito da biblioteca |
+| `covers/<nome_da_rom>.txt` | Metadados em `chave=valor` (`title`, `year`, `developer`, `publisher`, `genre`, `players`, `rating`, `description`) sanitizados para ASCII (`<= 4096` B) | Exibidos logo abaixo da capa (`year - developer`, `Genre`, `Players / Score` e 3 linhas de sinopse) |
+| `gamelist.xml` *(opcional)* | Catálogo XML escapado referenciando `./covers/<nome_da_rom>.png` | Compatível com **Batocera / EmulationStation** |
+| `.env.local` *(na pasta `ShadowGBA-Scraper/`)* | Credenciais salvas pela tela **CONTA / LOGIN** (permissão `0600` em Linux/macOS, ignorado pelo Git) | Autenticação nas fontes **ScreenScraper** e **TheGamesDB** |
+
+> As ROMs originais (`.gba`, `.zip`, `.bin`, `.agb`, `.gbz`) são apenas lidas (incluindo o `CRC32` interno de arquivos `.zip`) e **nunca são modificadas ou renomeadas**.
+
+---
+
+## 🚀 Como Usar
+
+### 1. Pelo pacote `ShadowGBA-PSP.zip` (sem `npm install`)
+
+1. Extraia **`ShadowGBA-PSP.zip`** — ele contém as pastas `ShadowGBA/` (para copiar para `ms0:/PSP/GAME/`) e `ShadowGBA-Scraper/` (para rodar no PC).
+2. Abra o scraper:
+   - **Windows:** dê duplo clique em `ShadowGBA-Scraper\start-scraper.bat`
+   - **Linux / macOS:** execute `sh ShadowGBA-Scraper/start-scraper.sh`
+3. O navegador abre automaticamente em **`http://127.0.0.1:4321`** (acesso apenas local).
+4. *(Opcional)* Clique em **`CONTA / LOGIN`** no canto superior direito para conectar sua conta:
+   - **Libretro Thumbnails:** **já vem ativo sem login** — baixa capas oficiais No-Intro diretamente (não inclui ano/gênero/sinopse).
+   - **TheGamesDB:** crie conta gratuita em `https://thegamesdb.net/`, gere sua **API Key** e clique em **`VALIDAR & SALVAR`**.
+   - **ScreenScraper:** crie conta gratuita em `https://www.screenscraper.fr/`. A API também exige `devId` e `devPassword` registrados para o aplicativo; preencha no formulário para validar via `/api2/ssuserInfos.php`.
+5. Informe o caminho de **`ShadowGBA/roms/gba/`**, escolha a região (`USA`, `EUR`, `BR`, `JPN`) e clique em **`ESCANEAR`**.
+6. Clique em **`BUSCAR CAPAS`**:
+   - Arquivos já existentes (capa + `.txt`) são ignorados automaticamente no modo incremental (marque **Sobrescrever existentes** se quiser atualizar).
+   - Se a primeira fonte trouxer metadados **sem capa** (ou com campos em branco), o scraper consulta automaticamente as próximas fontes habilitadas para completar.
+   - Marque **Exportar gamelist.xml** se também usar Batocera/EmulationStation.
+
+### 2. Modo CLI (linha de comando)
+
+```bash
+node dist-server/server/cli.js \
+  --dir "/caminho/para/ShadowGBA/roms/gba" \
+  --sources screenscraper,thegamesdb,libretro \
+  --region us \
+  --export-xml
+```
+
+Flags disponíveis:
+- `--dir <pasta>` *(obrigatório)* — aponte para `ShadowGBA/roms/gba/` (ou `ShadowGBA/`, que é resolvido automaticamente)
+- `--sources <lista>` — `screenscraper`, `thegamesdb`, `libretro` (padrão: os três, nessa ordem)
+- `--region <cod>` — `us`, `eu`, `br`, `jp` (padrão: `us`)
+- `--overwrite` — rebaixa e sobrescreve capas e `.txt` existentes
+- `--export-xml` — gera `gamelist.xml` na pasta de ROMs
+
+---
+
+## 🔧 Ordem de Leitura no Emulador PSP
+
+Para referência, `source/src/cover.c` e `source/src/metadata.c` procuram os arquivos nesta ordem:
+1. `<cover_directory>/<nome_da_rom>.png|.txt` *(caso você defina `cover_directory` manualmente em `dir.ini`)*
+2. **`<pasta_atual_das_roms>/covers/<nome_da_rom>.png|.txt`** *(padrão usado pelo scraper: `ShadowGBA/roms/gba/covers/`)*
+3. `<ShadowGBA>/covers/<nome_da_rom>.png|.txt`
+
+---
+
+## 🧪 Desenvolvimento e Testes (repositório)
+
 ```bash
 cd tools/scraper
 npm install
-npm test
-npm run build
-npm start
+npm test        # compila TS do servidor e roda todos os testes (node --test)
+npm run build   # gera dist/ (Svelte 5 + Vite) e dist-server/ (Node.js)
+npm start       # inicia em http://127.0.0.1:4321
 ```
+
+## ❓ Solução de Problemas
+
+- **Capa baixada mas sem ano/gênero/sinopse:** isso acontece quando apenas **Libretro Thumbnails** está ativo (ele fornece somente imagens). Conecte **ScreenScraper** (com `devId`/`devPassword`) ou **TheGamesDB** (`API Key`) em **`CONTA / LOGIN`** e rode novamente com **Sobrescrever existentes**.
+- **Aviso sobre `devId`/`devPassword` no ScreenScraper:** a API oficial `screenscraper.fr/api2/jeuInfos.php` exige credenciais de desenvolvedor para qualquer app próprio; salvar apenas usuário/senha não autentica a API até que `devId`/`devPassword` sejam informados.
+- **ROM não encontrada:** mantenha nomes padrão No-Intro (ex.: `Pokemon - Emerald Version (USA, Europe).gba`). O provedor Libretro consulta diretamente o repositório oficial `raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/` e tenta variações de região automaticamente.

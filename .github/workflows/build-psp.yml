@@ -135,9 +135,10 @@ jobs:
 
             ### ShadowGBA-Scraper (Windows, Linux e macOS)
             Extraído junto na pasta **`ShadowGBA-Scraper/`** (requer apenas Node.js 18+):
-            1. Copie `.env.example` para `.env.local` e informe suas chaves **ScreenScraper** e/ou **TheGamesDB**.
-            2. Execute `start-scraper.bat` (Windows) ou `sh start-scraper.sh` (Linux/macOS).
-            3. A UI **Pixel GBA** abre em `http://127.0.0.1:4321` e gera capas `124×84` + metadados + `gamelist.xml` opcional.
+            1. Execute `start-scraper.bat` (Windows) ou `sh start-scraper.sh` (Linux/macOS).
+            2. Aponte a busca para **`ShadowGBA/roms/gba/`** (se apontar para a raiz `ShadowGBA/`, ele redireciona automaticamente para `roms/gba/`).
+            3. **Libretro Thumbnails** já baixa capas oficiais sem login. Para metadados completos, use o botão **`CONTA / LOGIN`** (**ScreenScraper** / **TheGamesDB**).
+            4. Veja detalhes em `ShadowGBA-Scraper/README.md`.
 
             *(Este pacote não inclui BIOS nem ROMs.)*
           files: ShadowGBA-PSP.zip

@@ -22,7 +22,13 @@ ShadowGBA/
 ├── .github/workflows/
 │   └── build-psp.yml          # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip na release nightly
 ├── .specs/features/           # Specs, designs, tasks e validações de todas as features (18 specs)
-├── tools/scraper/             # App companheiro multiplataforma (Svelte 5 + Vite + Node.js/TS, ScreenScraper + TheGamesDB)
+├── tools/scraper/             # App companheiro multiplataforma (Svelte 5 + Vite + Node.js/TS)
+│   ├── README.md              # Guia de uso, login, CLI e estrutura de saída
+│   ├── start-scraper.{bat,sh} # Launchers prontos (Windows / Linux / macOS)
+│   ├── server/                # Scanner (auto-resolve roms/gba), writer PNG/TXT/XML, env login/logout, API 127.0.0.1
+│   │   └── providers/         # ScreenScraper, TheGamesDB e Libretro Thumbnails (GitHub CDN zero-config)
+│   ├── src/                   # UI Svelte 5 (runes) no tema Pixel GBA + modal CONTA / LOGIN
+│   └── tests/                 # Testes unitários e de integração (node --test)
 ├── source/
 │   ├── Makefile               # Makefile principal (Target TempGBA / EBOOT.PBP; -O3 em video/sound/speed_ctrl)
 │   ├── res/

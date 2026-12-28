@@ -39,7 +39,7 @@
   - **`adhoc-guards-and-hud`** (PR #13) — bloqueio simultâneo de **Rewind** e **Fast-Forward** enquanto `adhoc_link_is_connected()`, popup `"Rewind disabled in Ad-Hoc"` no menu, indicadores **`[LINK ON]`** em gameplay (mesmo com overlay `Off`) e **`LINK ON [NO RWD/FF]`** no menu principal, telemetria `MEM:%luK`, `PSP_HEAP_SIZE_KB(-1536)` e flags `-O3` em `video.o`, `sound.o` e `speed_ctrl.o`.
   - **`video-gu-optimization`** (PR #13) — `sceKernelDcacheWritebackRange(screen_texture, 81920)` em `bitbilt_gu()`/`bitbilt_sw()` e `sceGuSync(0, GU_SYNC_FINISH)` diferido via `gu_pending_sync` + `video_gu_sync_if_pending()`.
   - **`hle-bios-swi-bridge`** (PR #13) — ponte runtime `execute_swi_hle` em `mips_stub.S` ligando `arm_swi()`/`thumb_swi()` a `hle_bios_exec_swi()`, correção de `hb_halt()` para `CPU_HALT` preservando `POSTFLG`, e correção dos vetores ARM `0x18` (`b 0xD0`) e `0xD8` (`add lr, pc, #0`) — validado ao vivo em *Pokemon - Emerald Version* (16 MB) nos modos **HLE** (sem `gba_bios.bin`) e **External**.
-  - **`rom-scraper-and-metadata`** — app companheiro multiplataforma **ShadowGBA Scraper** (`tools/scraper/`, **Svelte 5 + Vite + Node.js/TypeScript** no tema **Pixel GBA**) com adaptadores **ScreenScraper**, **TheGamesDB** e **Libretro Thumbnails** (capas oficiais No-Intro zero-config via GitHub CDN), geração de capas `124×84` (`covers/<rom>.png`) + metadados (`covers/<rom>.txt`) + `gamelist.xml` opcional, e exibição integrada no painel direito da biblioteca do PSP (`source/src/metadata.{h,c}` + `gui.c`).
+  - **`rom-scraper-and-metadata`** — app companheiro multiplataforma **ShadowGBA Scraper** ([`tools/scraper/README.md`](tools/scraper/README.md), **Svelte 5 + Vite + Node.js/TypeScript** no tema **Pixel GBA**) com tela **`CONTA / LOGIN`**, adaptadores **ScreenScraper**, **TheGamesDB** e **Libretro Thumbnails** (capas oficiais No-Intro zero-config), fallback automático de capa/campos entre provedores, geração de `covers/<rom>.png` (`124×84`) + `covers/<rom>.txt` + `gamelist.xml` opcional dentro de **`ShadowGBA/roms/gba/`**, e exibição integrada no painel direito da biblioteca do PSP (`source/src/metadata.{h,c}` + `gui.c`).
 - **CI/CD & Download:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP` e **`ShadowGBA-Scraper`**, empacota ambos em **`ShadowGBA-PSP.zip`** (`ShadowGBA/` pronta para `ms0:/PSP/GAME/` + `ShadowGBA-Scraper/` pronta para Windows/Linux/macOS com Node.js 18+, sem BIOS/ROMs) e publica automaticamente na release **[`nightly`](https://github.com/GBShadow/ShadowGBA/releases/tag/nightly)** a cada push em `main`.
 - **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em hardware real PSP ↔ PSP e jogos reais (coletando `adhoc_debug.log`).
 
@@ -100,6 +100,15 @@ ShadowGBA/
 
 ## Como Compilar e Testar (PSP + PPSSPP)
 
+### Baixar Capas e Metadados (ShadowGBA Scraper)
+
+O app companheiro multiplataforma (**Windows, Linux e macOS**) já acompanha o **`ShadowGBA-PSP.zip`** na pasta **`ShadowGBA-Scraper/`** (requer apenas Node.js 18+):
+
+1. Abra `start-scraper.bat` (Windows) ou `sh start-scraper.sh` (Linux/macOS).
+2. Aponte a busca para **`ShadowGBA/roms/gba/`** dentro da pasta do emulador (se apontar para a raiz `ShadowGBA/`, ele redireciona automaticamente para `roms/gba/`).
+3. As capas `124×84` (`covers/<rom>.png`), metadados (`covers/<rom>.txt`) e `gamelist.xml` opcional são gravados diretamente onde o emulador lê.
+4. Guia completo (incluindo tela **`CONTA / LOGIN`** e CLI): [`tools/scraper/README.md`](tools/scraper/README.md).
+
 ### Opção 1 — Docker (`pspdev`) + PPSSPP (Recomendado no Windows)
 
 1. Certifique-se de que o **Docker Desktop** está em execução.
@@ -133,6 +142,7 @@ O build gera o executável `EBOOT.PBP` (alvo `TempGBA`). Veja detalhes em [`sour
 - [`AGENTS.md`](AGENTS.md) — Guia do repositório e integração com `agent-memory`
 - [`docs/DESIGN.md`](docs/DESIGN.md) — Design system **Pixel GBA**, artes e protótipos no Doop
 - [`docs/CODE-STRUCTURE.md`](docs/CODE-STRUCTURE.md) — Arquitetura real do código-fonte
+- [`tools/scraper/README.md`](tools/scraper/README.md) — Guia de uso do **ShadowGBA Scraper** (Svelte 5, login, CLI e locais dos arquivos)
 - [`docs/INDEX.md`](docs/INDEX.md) — Catálogo de decisões, regras, erros e débitos técnicos
 - [`documents/readme.txt`](documents/readme.txt) — Documentação original do upstream
 
