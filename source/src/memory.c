@@ -324,6 +324,110 @@ static SAVE_TYPE_OVERRIDE parse_save_type_override(const char *raw_value)
   return SAVE_OVERRIDE_AUTO;
 }
 
+static const char *g_save_type_names[7] = {
+  "auto", "sram", "eeprom_512", "eeprom_8k", "flash_64k", "flash_128k", "none"
+};
+
+/* BEGIN_SAVE_TYPE_SIDECAR */
+int memory_parse_save_type_name(const char *raw_value)
+{
+  return (int)parse_save_type_override(raw_value);
+}
+
+const char *memory_save_type_override_name(int mode)
+{
+  if (mode < 0 || mode >= 7)
+    return g_save_type_names[0];
+  return g_save_type_names[mode];
+}
+
+int memory_get_save_type_override(void)
+{
+  return (int)save_type_override;
+}
+
+void memory_set_save_type_override(int mode)
+{
+  if (mode < 0 || mode >= 7)
+    mode = 0;
+  save_type_override = (SAVE_TYPE_OVERRIDE)mode;
+}
+
+static int build_savtype_path(const char *dir_cfg_path, const char *rom_filename, char *out, size_t out_size)
+{
+  const char *slash;
+  const char *base;
+  const char *dot;
+  size_t stem_len;
+  size_t dlen;
+  char stem[256];
+
+  if (!dir_cfg_path || !rom_filename || rom_filename[0] == '\0' || !out || out_size == 0)
+    return 0;
+
+  slash = strrchr(rom_filename, '/');
+  base = slash ? (slash + 1) : rom_filename;
+  dot = strrchr(base, '.');
+  stem_len = (dot && dot > base) ? (size_t)(dot - base) : strlen(base);
+  if (stem_len == 0)
+    return 0;
+  if (stem_len >= sizeof(stem))
+    stem_len = sizeof(stem) - 1;
+  memcpy(stem, base, stem_len);
+  stem[stem_len] = '\0';
+
+  dlen = strlen(dir_cfg_path);
+  if (dlen > 0 && dir_cfg_path[dlen - 1] == '/')
+    snprintf(out, out_size, "%s%s.savtype", dir_cfg_path, stem);
+  else
+    snprintf(out, out_size, "%s/%s.savtype", dir_cfg_path, stem);
+  return 1;
+}
+
+int memory_load_save_type_sidecar(const char *dir_cfg_path, const char *rom_filename)
+{
+  char path[MAX_PATH];
+  char buf[64];
+  FILE *fp;
+  size_t n;
+
+  if (!build_savtype_path(dir_cfg_path, rom_filename, path, sizeof(path)))
+    return 0;
+
+  fp = fopen(path, "rb");
+  if (!fp)
+    return 0;
+
+  n = fread(buf, 1, sizeof(buf) - 1, fp);
+  fclose(fp);
+  buf[n] = '\0';
+  save_type_override = parse_save_type_override(buf);
+  return 1;
+}
+
+int memory_save_type_sidecar(const char *dir_cfg_path, const char *rom_filename, int mode)
+{
+  char path[MAX_PATH];
+  FILE *fp;
+
+  if (!build_savtype_path(dir_cfg_path, rom_filename, path, sizeof(path)))
+    return -1;
+
+  if (mode <= 0 || mode >= 7)
+  {
+    remove(path);
+    return 0;
+  }
+
+  fp = fopen(path, "wb");
+  if (!fp)
+    return -1;
+  fprintf(fp, "%s\n", g_save_type_names[mode]);
+  fclose(fp);
+  return 0;
+}
+/* END_SAVE_TYPE_SIDECAR */
+
 static void apply_save_type_override(void)
 {
   switch (save_type_override)
@@ -3632,6 +3736,10 @@ s32 load_gamepak(char *name)
 	//load_backup_id();//up order to fix no game_code
     load_game_config(game_title, game_code, maker_code);
     load_game_config_file();
+    {
+      extern char dir_cfg[MAX_PATH];
+      memory_load_save_type_sidecar(dir_cfg, gamepak_filename);
+    }
 
     if (save_type_override != SAVE_OVERRIDE_AUTO)
       apply_save_type_override();

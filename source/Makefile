@@ -23,7 +23,7 @@ EXTRA_TARGETS = EBOOT.PBP
 
 COMMON_FILE = \
  common.h \
- cpu.h memory.h video.h input.h sound.h main.h message.h mh_print.h gui.h zip.h png.h cover.h metadata.h \
+ cpu.h memory.h video.h input.h sound.h main.h message.h mh_print.h gui.h zip.h png.h cover.h metadata.h library_meta.h \
  adhoc_log.h adhoc_link.h adhoc_psp.h \
  solar.h rom_patch.h \
  rewind.h \
@@ -32,7 +32,7 @@ COMMON_FILE = \
  ku_bridge.h exception.h ch_print.h
 
 MAINOBJS = \
- cpu.o memory.o video.o input.o sound.o main.o message.o mh_print.o gui.o zip.o png.o cover.o metadata.o \
+ cpu.o memory.o video.o input.o sound.o main.o message.o mh_print.o gui.o zip.o png.o cover.o metadata.o library_meta.o \
  adhoc_log.o adhoc_link.o adhoc_psp.o \
  solar.o rom_patch.o \
  rewind.o \
@@ -60,6 +60,7 @@ CFLAGS = \
  -DZLIB_CONST
 
 ASFLAGS = ${CFLAGS}
+CFLAGS += -MMD -MP
 
 INCDIR = SDK/include src src/zlib src/libpower
 LIBDIR = SDK/lib
@@ -70,4 +71,6 @@ LIBS = src/libpower/libpsppower.a -lpspgu -lpsprtc -lpspaudio -lpspkubridge -lps
 video.o sound.o speed_ctrl.o: CFLAGS += -O3
 
 include ${PSPSDK}/lib/build.mak
+
+-include $(OBJS:.o=.d)
 

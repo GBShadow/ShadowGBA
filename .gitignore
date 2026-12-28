@@ -1,5 +1,6 @@
 # PSP build artifacts
 *.o
+*.d
 *.elf
 *.ELF
 *.prx
@@ -45,3 +46,6 @@ source/GBA/
 source/covers/
 source/dir.ini
 source/tempgba.cfg
+source/favorites.txt
+source/recent.txt
+*.savtype

@@ -242,6 +242,12 @@ void memory_term(void);
 void update_backup(void);
 void update_backup_immediately(void);
 void get_backup_type_label(char *out_buf, size_t out_size);
+int  memory_parse_save_type_name(const char *raw_value);
+const char *memory_save_type_override_name(int mode);
+int  memory_get_save_type_override(void);
+void memory_set_save_type_override(int mode);
+int  memory_load_save_type_sidecar(const char *dir_cfg_path, const char *rom_filename);
+int  memory_save_type_sidecar(const char *dir_cfg_path, const char *rom_filename, int mode);
 
 extern u8 *write_mem_ptr;
 

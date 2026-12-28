@@ -20,6 +20,7 @@
 
 
 #include "common.h"
+#include "library_meta.h"
 
 
 // Main Thread Params
@@ -805,6 +806,9 @@ static void setup_main(void)
   getcwd(main_path, MAX_PATH);
   strcat(main_path, "/");
 
+  adhoc_psp_bootstrap(main_path);
+  library_meta_init(main_path);
+
   sceKernelRegisterSubIntrHandler(PSP_VBLANK_INT, 0, vblank_interrupt_handler, NULL);
   sceKernelEnableSubIntr(PSP_VBLANK_INT, 0);
 
@@ -838,7 +842,6 @@ int user_main(int argc, char *argv[])
   const char *file_ext[] = { ".zip", ".gba", ".bin", ".agb", ".gbz", NULL };
 
   setup_main();
-  adhoc_psp_bootstrap(main_path);
 
   gamepak_filename[0] = 0;
 
@@ -850,6 +853,7 @@ int user_main(int argc, char *argv[])
       error_msg(MSG[MSG_ERR_LOAD_GAMEPACK], CONFIRMATION_QUIT);
       quit();
     }
+    library_meta_record_recent(argv[1]);
   }
   else
   {
@@ -864,6 +868,10 @@ int user_main(int argc, char *argv[])
         clear_screen(COLOR32_BLACK);
         error_msg(MSG[MSG_ERR_LOAD_GAMEPACK], CONFIRMATION_CONT);
         menu();
+      }
+      else
+      {
+        library_meta_record_recent(load_filename);
       }
     }
   }
