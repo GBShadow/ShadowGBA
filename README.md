@@ -5,6 +5,10 @@
 <h1 align="center">ShadowGBA</h1>
 
 <p align="center">
+  <strong>Português (BR)</strong> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   Emulador de Game Boy Advance para PlayStation Portable (PSP), fork de <a href="https://github.com/phoe-nix/TempGBA4PSP-mod">TempGBA4PSP-mod</a> com identidade visual própria <strong>Pixel GBA</strong> (azul-escuro, creme e âmbar).
 </p>
 
@@ -48,6 +52,21 @@
   - **`portuguese-br`** (`fc72f14`, `f2b16e6`, `2c4bf63`) — idioma **Português (BR)** ASCII-safe (`message[5][MSG_END]`, `180/180` entradas), auto-detecção de `PSP_SYSTEMPARAM_LANGUAGE_PORTUGUESE` (`7`), tradução da UI **Pixel GBA** (`Biblioteca`, `OPCOES DA BIBLIOTECA`, `BUSCAR JOGOS`, `SOBRESCREVER?`, menus, opções e toasts) via `tr(en, pt)` e data **`dia/mes/ano`** (`%02d/%02d/%04d`).
 - **CI/CD & Download:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP` e **`ShadowGBA-Scraper`**, empacota ambos em **`ShadowGBA-PSP.zip`** (`ShadowGBA/` pronta para `ms0:/PSP/GAME/` + `ShadowGBA-Scraper/` pronta para Windows/Linux/macOS com Node.js 18+, sem BIOS/ROMs) e publica automaticamente na release **[`nightly`](https://github.com/GBShadow/ShadowGBA/releases/tag/nightly)** a cada push em `main`.
 - **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em hardware real PSP ↔ PSP e jogos reais (coletando `adhoc_debug.log`).
+
+---
+
+## Capturas de Tela
+
+| Biblioteca de Jogos | Opções da Biblioteca |
+| :---: | :---: |
+| <img src="docs/assets/screenshots/01-library.png" alt="Biblioteca de Jogos" width="420" /> | <img src="docs/assets/screenshots/02-library-options.png" alt="Opções da Biblioteca" width="420" /> |
+| **Menu Principal** | **Opções do Emulador** |
+| <img src="docs/assets/screenshots/03-main-menu.png" alt="Menu Principal" width="420" /> | <img src="docs/assets/screenshots/04-emulator-options.png" alt="Opções do Emulador" width="420" /> |
+
+<p align="center">
+  <img src="docs/assets/screenshots/05-gameplay.png" alt="Gameplay — Pokemon Emerald" width="480" /><br />
+  <em>Gameplay — Pokémon Emerald Version (PPSSPP 2.0.2, 480×272 nativo)</em>
+</p>
 
 ---
 
