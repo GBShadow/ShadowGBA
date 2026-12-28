@@ -7,7 +7,7 @@ Implement these tasks with the `spec-driven` skill: **activate it by name and fo
 ---
 
 **Spec**: `.specs/features/portuguese-br/spec.md`
-**Status**: Pending
+**Status**: Done
 
 ---
 
@@ -88,7 +88,7 @@ T1 → T2 → T3
 **Requirement**: I18N-01, I18N-02, I18N-03, I18N-04, I18N-05, I18N-06, I18N-07, I18N-08
 
 **Done when**:
-- [ ] `validate_state.py portuguese-br` retorna `0 error(s)` com `Result: PASS`
+- [x] `validate_state.py portuguese-br` retorna `0 error(s)` com `Result: PASS`
 
 **Tests**: build
 **Gate**: build
