@@ -8,6 +8,7 @@ import {
   cleanNoIntroName,
   crc32Buffer,
   formatCrc32,
+  resolveRomDirectory,
   scanRomDirectory
 } from '../server/scanner.js';
 import {
@@ -263,6 +264,20 @@ test('runner falls back from ScreenScraper to TheGamesDB, skips existing files, 
     assert.equal(s2.downloaded, 0);
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('resolveRomDirectory redirects emulator root ShadowGBA/ to ShadowGBA/roms/gba/', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sgba-root-'));
+  try {
+    const nested = path.join(root, 'roms', 'gba');
+    await fs.mkdir(nested, { recursive: true });
+    await fs.writeFile(path.join(nested, 'Mario Kart (USA).gba'), Buffer.from('MKSC'));
+    const res = await resolveRomDirectory(root);
+    assert.equal(res.romDir, path.resolve(nested));
+    assert.equal(res.autoResolved, true);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
   }
 });
 

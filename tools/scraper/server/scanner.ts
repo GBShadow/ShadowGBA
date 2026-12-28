@@ -133,6 +133,28 @@ async function fileExistsNonEmpty(p: string): Promise<boolean> {
   }
 }
 
+/**
+ * If the user selects the emulator root (ShadowGBA/) instead of ShadowGBA/roms/gba/,
+ * resolve automatically to <dir>/roms/gba so covers and metadata always land in the
+ * right folder read by the PSP emulator.
+ */
+export async function resolveRomDirectory(inputDir: string): Promise<{ romDir: string; autoResolved: boolean }> {
+  const resolved = path.resolve(inputDir);
+  const directEntries = await fs.readdir(resolved, { withFileTypes: true }).catch(() => []);
+  const hasDirectRom = directEntries.some(
+    (e) => e.isFile() && GBA_EXTENSIONS.has(path.extname(e.name).toLowerCase())
+  );
+  if (hasDirectRom) {
+    return { romDir: resolved, autoResolved: false };
+  }
+  const nested = path.join(resolved, 'roms', 'gba');
+  const nestedStat = await fs.stat(nested).catch(() => null);
+  if (nestedStat?.isDirectory()) {
+    return { romDir: nested, autoResolved: true };
+  }
+  return { romDir: resolved, autoResolved: false };
+}
+
 export async function scanRomDirectory(romDir: string): Promise<ScannedRom[]> {
   const resolved = path.resolve(romDir);
   const entries = await fs.readdir(resolved, { withFileTypes: true });

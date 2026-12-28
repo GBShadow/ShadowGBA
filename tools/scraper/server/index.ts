@@ -15,7 +15,7 @@ import { ScreenScraperProvider } from './providers/screenscraper.js';
 import { TheGamesDbProvider } from './providers/thegamesdb.js';
 import { LibretroThumbnailsProvider } from './providers/libretro.js';
 import { runScrapeBatch, type ScrapeSummary } from './runner.js';
-import { scanRomDirectory } from './scanner.js';
+import { resolveRomDirectory, scanRomDirectory } from './scanner.js';
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -246,14 +246,14 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
           sendJson(res, 400, { error: 'Informe a pasta de ROMs.' });
           return;
         }
-        const resolved = path.resolve(romDir);
+        const { romDir: resolved, autoResolved } = await resolveRomDirectory(romDir);
         const st = await fs.stat(resolved).catch(() => null);
         if (!st || !st.isDirectory()) {
           sendJson(res, 400, { error: 'Pasta de ROMs invalida ou inacessivel.' });
           return;
         }
         const roms = await scanRomDirectory(resolved);
-        sendJson(res, 200, { romDir: resolved, total: roms.length, roms });
+        sendJson(res, 200, { romDir: resolved, autoResolved, total: roms.length, roms });
         return;
       }
 
@@ -268,7 +268,7 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
           sendJson(res, 400, { error: 'Informe a pasta de ROMs.' });
           return;
         }
-        const resolved = path.resolve(romDir);
+        const { romDir: resolved } = await resolveRomDirectory(romDir);
         const st = await fs.stat(resolved).catch(() => null);
         if (!st || !st.isDirectory()) {
           sendJson(res, 400, { error: 'Pasta de ROMs invalida ou inacessivel.' });

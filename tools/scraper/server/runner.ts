@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { scanRomDirectory, type ScannedRom } from './scanner.js';
+import { resolveRomDirectory, scanRomDirectory, type ScannedRom } from './scanner.js';
 import {
   formatGamelistXml,
   formatMetadataTxt,
@@ -73,7 +73,7 @@ export function createInitialSummary(romDir: string, roms: ScannedRom[]): Scrape
 }
 
 export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSummary> {
-  const romDir = path.resolve(opts.romDir);
+  const { romDir } = await resolveRomDirectory(opts.romDir);
   const coversDir = path.join(romDir, 'covers');
   const roms = await scanRomDirectory(romDir);
   const summary = createInitialSummary(romDir, roms);

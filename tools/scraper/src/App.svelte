@@ -92,7 +92,7 @@
       <input
         class="path-input"
         type="text"
-        placeholder="Caminho da pasta de ROMs (ex.: ms0:/PSP/GAME/ShadowGBA/roms/gba ou C:\Games\GBA)"
+        placeholder="Aponte para ShadowGBA/roms/gba (ex.: E:\PSP\GAME\ShadowGBA\roms\gba)"
         bind:value={store.romDir}
       />
       <button class="btn" onclick={() => store.scan()} disabled={store.running}>
