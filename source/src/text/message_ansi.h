@@ -9,7 +9,7 @@
 	"ROM Buffer %2dMB",
 
     // MSG_BROWSER_HELP
-    "○:Select  ×:Menu  □:" FONT_UP_DIRECTORY_GBK,
+    "O:Select  X:Menu  []:" FONT_UP_DIRECTORY_GBK,
 
     // MSG_MENU_DATE_FMT_0
     "%4d/%2d/%2d %-3s %2d:%02d",
@@ -60,43 +60,43 @@
     "Exit TempGBA",
 
     // MSG_MAIN_MENU_HELP_0
-    "○:Load  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select slot",
+    "O:Load  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select slot",
 
     // MSG_MAIN_MENU_HELP_1
-    "○:Save  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select slot",
+    "O:Save  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select slot",
 
     // MSG_MAIN_MENU_HELP_2
-    "○:Sub menu  " FONT_R_TRIGGER_GBK ":Shortcut key",
+    "O:Sub menu  " FONT_R_TRIGGER_GBK ":Shortcut key",
 
     // MSG_MAIN_MENU_HELP_3
-    "○:Save Image  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select image format",
+    "O:Save Image  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select image format",
 
     // MSG_MAIN_MENU_HELP_4
-    "○:Sub menu",
+    "O:Sub menu",
 
     // MSG_MAIN_MENU_HELP_5
-    "○:Sub menu",
+    "O:Sub menu",
 
     // MSG_MAIN_MENU_HELP_6
-    "○:Sub menu",
+    "O:Sub menu",
 
     // MSG_MAIN_MENU_HELP_CHEAT
-    "○:Select to manage cheats",
+    "O:Select to manage cheats",
 
     // MSG_MAIN_MENU_HELP_7
-    "○:File browser  " FONT_L_TRIGGER_GBK ":Shortcut key",
+    "O:File browser  " FONT_L_TRIGGER_GBK ":Shortcut key",
 
     // MSG_MAIN_MENU_HELP_8
-    "○:Reset game",
+    "O:Reset game",
 
     // MSG_MAIN_MENU_HELP_9
-    "○:Return to game",
+    "O:Return to game",
 
     // MSG_MAIN_MENU_HELP_10
-    "○:Sleep mode",
+    "O:Sleep mode",
 
     // MSG_MAIN_MENU_HELP_11
-    "○:Exit",
+    "O:Exit",
 
     // MSG_OPTION_MENU_TITLE
     "Emulator options",
@@ -180,10 +180,10 @@
     FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select   emulator",
 
     // MSG_OPTION_MENU_HELP_DEFAULT
-    "○:Restore default settings",
+    "O:Restore default settings",
 
     // MSG_OPTION_MENU_HELP_11
-    "○:Main menu",
+    "O:Main menu",
 
     // MSG_STATE_MENU_DATE_FMT_0
     "%4d/%2d/%2d %-3s %2d:%02d:%02d",
@@ -213,46 +213,46 @@
     "Back",
 
     // MSG_STATE_MENU_HELP_0
-    "○:Execute  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select",
+    "O:Execute  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select",
 
     // MSG_STATE_MENU_HELP_1
-    "○:File browser",
+    "O:File browser",
 
     // MSG_STATE_MENU_HELP_2
-    "○:Main menu",
+    "O:Main menu",
 
     // MSG_PAD_MENU_TITLE
     "Gamepad config",
 
     // MSG_PAD_MENU_0
-    "↑　　 : %s",
+    "Up     : %s",
 
     // MSG_PAD_MENU_1
-    "↓　　 : %s",
+    "Down   : %s",
 
     // MSG_PAD_MENU_2
-    "←　　 : %s",
+    "Left   : %s",
 
     // MSG_PAD_MENU_3
-    "→　　 : %s",
+    "Right  : %s",
 
     // MSG_PAD_MENU_4
-    "○　　 : %s",
+    "Circle : %s",
 
     // MSG_PAD_MENU_5
-    "×　　 : %s",
+    "Cross  : %s",
 
     // MSG_PAD_MENU_6
-    "□　　 : %s",
+    "Square : %s",
 
     // MSG_PAD_MENU_7
-    "△　　 : %s",
+    "Triang.: %s",
 
     // MSG_PAD_MENU_8
-    FONT_L_TRIGGER_GBK "　　 : %s",
+    FONT_L_TRIGGER_GBK "      : %s",
 
     // MSG_PAD_MENU_9
-    FONT_R_TRIGGER_GBK "　　 : %s",
+    FONT_R_TRIGGER_GBK "      : %s",
 
     // MSG_PAD_MENU_10
     "START  : %s",
@@ -267,21 +267,21 @@
     FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select",
 
     // MSG_PAD_MENU_HELP_1
-    "○:Main menu",
+    "O:Main menu",
 
     //PADの設定 コンフィグ
 
     // MSG_PAD_MENU_CFG_0
-    "↑",
+    "Up",
 
     // MSG_PAD_MENU_CFG_1
-    "↓",
+    "Down",
 
     // MSG_PAD_MENU_CFG_2
-    "←",
+    "Left",
 
     // MSG_PAD_MENU_CFG_3
-    "→",
+    "Right",
 
     // MSG_PAD_MENU_CFG_4
     "A",
@@ -335,16 +335,16 @@
     "Analog stick config",
 
     // MSG_A_PAD_MENU_0
-    "Analog ↑ : %s",
+    "Analog Up   : %s",
 
     // MSG_A_PAD_MENU_1
-    "Analog ↓ : %s",
+    "Analog Down : %s",
 
     // MSG_A_PAD_MENU_2
-    "Analog ← : %s",
+    "Analog Left : %s",
 
     // MSG_A_PAD_MENU_3
-    "Analog → : %s",
+    "Analog Right: %s",
 
     // MSG_A_PAD_MENU_4
     "Enable analog input : %s",
@@ -362,7 +362,7 @@
     FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Select",
 
     // MSG_A_PAD_MENU_HELP_2
-    "○:Main menu",
+    "O:Main menu",
 
 	//MSG_CHEAT_MENU_TITLE,
 	"Cheats options",
@@ -386,10 +386,10 @@
 	FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Activate/deactivate",
 
 	//MSG_CHEAT_MENU_HELP_1,
-	"○:Cheat file browser  "FONT_L_TRIGGER_GBK ":Shortcut key",
+	"O:Cheat file browser  "FONT_L_TRIGGER_GBK ":Shortcut key",
 
 	//MSG_CHEAT_MENU_HELP_2,
-	"○:Main menu",
+	"O:Main menu",
 
 	//MSG_CHEAT_MENU_HELP_3,
 	FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Change page",
@@ -1652,7 +1652,7 @@
 	"Buffer ROM %2dMB",
 
     // MSG_BROWSER_HELP
-    "○:Abrir  ×:Menu  □:" FONT_UP_DIRECTORY_GBK,
+    "O:Abrir  X:Menu  []:" FONT_UP_DIRECTORY_GBK,
 
     // MSG_MENU_DATE_FMT_0
     "%4d/%2d/%2d %-3s %2d:%02d",
@@ -1703,43 +1703,43 @@
     "Sair do ShadowGBA",
 
     // MSG_MAIN_MENU_HELP_0
-    "○:Carreg.  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Slot",
+    "O:Carreg.  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Slot",
 
     // MSG_MAIN_MENU_HELP_1
-    "○:Salvar   " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Slot",
+    "O:Salvar   " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Slot",
 
     // MSG_MAIN_MENU_HELP_2
-    "○:Submenu  " FONT_R_TRIGGER_GBK ":Atalho",
+    "O:Submenu  " FONT_R_TRIGGER_GBK ":Atalho",
 
     // MSG_MAIN_MENU_HELP_3
-    "○:Salvar img  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Formato",
+    "O:Salvar img  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Formato",
 
     // MSG_MAIN_MENU_HELP_4
-    "○:Submenu",
+    "O:Submenu",
 
     // MSG_MAIN_MENU_HELP_5
-    "○:Submenu",
+    "O:Submenu",
 
     // MSG_MAIN_MENU_HELP_6
-    "○:Submenu",
+    "O:Submenu",
 
     // MSG_MAIN_MENU_HELP_CHEAT
-    "○:Gerenciar cheats",
+    "O:Gerenciar cheats",
 
     // MSG_MAIN_MENU_HELP_7
-    "○:Biblioteca  " FONT_L_TRIGGER_GBK ":Atalho",
+    "O:Biblioteca  " FONT_L_TRIGGER_GBK ":Atalho",
 
     // MSG_MAIN_MENU_HELP_8
-    "○:Reiniciar jogo",
+    "O:Reiniciar jogo",
 
     // MSG_MAIN_MENU_HELP_9
-    "○:Voltar ao jogo",
+    "O:Voltar ao jogo",
 
     // MSG_MAIN_MENU_HELP_10
-    "○:Modo suspensao",
+    "O:Modo suspensao",
 
     // MSG_MAIN_MENU_HELP_11
-    "○:Sair",
+    "O:Sair",
 
     // MSG_OPTION_MENU_TITLE
     "Opcoes do Emulador",
@@ -1823,10 +1823,10 @@
     FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   emulador",
 
     // MSG_OPTION_MENU_HELP_DEFAULT
-    "○:Restaurar padroes",
+    "O:Restaurar padroes",
 
     // MSG_OPTION_MENU_HELP_11
-    "○:Menu principal",
+    "O:Menu principal",
 
     // MSG_STATE_MENU_DATE_FMT_0
     "%4d/%2d/%2d %-3s %2d:%02d:%02d",
@@ -1856,46 +1856,46 @@
     "Voltar",
 
     // MSG_STATE_MENU_HELP_0
-    "○:Executar  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.",
+    "O:Executar  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.",
 
     // MSG_STATE_MENU_HELP_1
-    "○:Navegador de arquivos",
+    "O:Navegador de arquivos",
 
     // MSG_STATE_MENU_HELP_2
-    "○:Menu principal",
+    "O:Menu principal",
 
     // MSG_PAD_MENU_TITLE
     "Config. controles",
 
     // MSG_PAD_MENU_0
-    "↑　　 : %s",
+    "Cima   : %s",
 
     // MSG_PAD_MENU_1
-    "↓　　 : %s",
+    "Baixo  : %s",
 
     // MSG_PAD_MENU_2
-    "←　　 : %s",
+    "Esq.   : %s",
 
     // MSG_PAD_MENU_3
-    "→　　 : %s",
+    "Dir.   : %s",
 
     // MSG_PAD_MENU_4
-    "○　　 : %s",
+    "Circ.  : %s",
 
     // MSG_PAD_MENU_5
-    "×　　 : %s",
+    "Cruz X : %s",
 
     // MSG_PAD_MENU_6
-    "□　　 : %s",
+    "Quad.  : %s",
 
     // MSG_PAD_MENU_7
-    "△　　 : %s",
+    "Triang.: %s",
 
     // MSG_PAD_MENU_8
-    FONT_L_TRIGGER_GBK "　　 : %s",
+    FONT_L_TRIGGER_GBK "      : %s",
 
     // MSG_PAD_MENU_9
-    FONT_R_TRIGGER_GBK "　　 : %s",
+    FONT_R_TRIGGER_GBK "      : %s",
 
     // MSG_PAD_MENU_10
     "START  : %s",
@@ -1910,21 +1910,21 @@
     FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.",
 
     // MSG_PAD_MENU_HELP_1
-    "○:Menu principal",
+    "O:Menu principal",
 
     //PAD Config
 
     // MSG_PAD_MENU_CFG_0
-    "↑",
+    "Cima",
 
     // MSG_PAD_MENU_CFG_1
-    "↓",
+    "Baixo",
 
     // MSG_PAD_MENU_CFG_2
-    "←",
+    "Esquerda",
 
     // MSG_PAD_MENU_CFG_3
-    "→",
+    "Direita",
 
     // MSG_PAD_MENU_CFG_4
     "A",
@@ -1978,16 +1978,16 @@
     "Config. analogico",
 
     // MSG_A_PAD_MENU_0
-    "Analog. ↑ : %s",
+    "Analog. Cima : %s",
 
     // MSG_A_PAD_MENU_1
-    "Analog. ↓ : %s",
+    "Analog. Baixo: %s",
 
     // MSG_A_PAD_MENU_2
-    "Analog. ← : %s",
+    "Analog. Esq. : %s",
 
     // MSG_A_PAD_MENU_3
-    "Analog. → : %s",
+    "Analog. Dir. : %s",
 
     // MSG_A_PAD_MENU_4
     "Ativar analogico  : %s",
@@ -2005,7 +2005,7 @@
     FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.",
 
     // MSG_A_PAD_MENU_HELP_2
-    "○:Menu principal",
+    "O:Menu principal",
 
 	//MSG_CHEAT_MENU_TITLE,
 	"Opcoes de cheats",
@@ -2029,10 +2029,10 @@
 	FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Ativar/desativar",
 
 	//MSG_CHEAT_MENU_HELP_1,
-	"○:Abrir cheats  "FONT_L_TRIGGER_GBK ":Atalho",
+	"O:Abrir cheats  "FONT_L_TRIGGER_GBK ":Atalho",
 
 	//MSG_CHEAT_MENU_HELP_2,
-	"○:Menu principal",
+	"O:Menu principal",
 
 	//MSG_CHEAT_MENU_HELP_3,
 	FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Mudar pagina",

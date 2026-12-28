@@ -3298,12 +3298,30 @@ void flip_screen(u32 vsync)
   draw_frame = sceGuSwapBuffers();
 }
 
+void video_copy_front_to_back(void)
+{
+  const u32 *src = (const u32 *)((u32)disp_frame | 0x44000000);
+  u32 *dst = (u32 *)((u32)draw_frame | 0x44000000);
+  u32 count = (u32)(PSP_FRAME_SIZE / 4);
+  u32 i;
+
+  video_gu_sync_if_pending();
+  for (i = 0; i < count; i++)
+    dst[i] = src[i];
+}
+
 void flip_screen_cpu(u32 vsync)
 {
+  void *prev_disp;
+
   video_gu_sync_if_pending();
   if (vsync != 0) sceDisplayWaitVblankStart();
 
   sceDisplaySetFrameBuf((void *)((u32)draw_frame | 0x44000000), PSP_LINE_SIZE, PSP_DISPLAY_PIXEL_FORMAT_5551, PSP_DISPLAY_SETBUF_NEXTFRAME);
+
+  prev_disp = disp_frame;
+  disp_frame = draw_frame;
+  draw_frame = prev_disp;
 }
 
 static void *psp_vram_addr(void *frame, u32 x, u32 y)
@@ -3536,8 +3554,14 @@ static void bitbilt_sw(void)
 }
 
 
+#define UI_FRAME_0 ((void *)0x0B0000)
+#define UI_FRAME_1 ((void *)0x0F4000)
+
 void video_resolution_large(void)
 {
+  video_gu_sync_if_pending();
+  disp_frame = UI_FRAME_0;
+  draw_frame = UI_FRAME_1;
 }
 
 void video_resolution_small(void)
@@ -3545,7 +3569,13 @@ void video_resolution_small(void)
   video_gu_sync_if_pending();
   set_gba_resolution();
 
+  disp_frame = (void *)0;
+  draw_frame = (void *)PSP_FRAME_SIZE;
+
   sceGuStart(GU_DIRECT, display_list);
+
+  sceGuDrawBuffer(GU_PSM_5551, draw_frame, PSP_LINE_SIZE);
+  sceGuDispBuffer(PSP_SCREEN_WIDTH, PSP_SCREEN_HEIGHT, disp_frame, PSP_LINE_SIZE);
 
   sceGuClearColor(0);
   sceGuClear(GU_COLOR_BUFFER_BIT | GU_FAST_CLEAR_BIT);

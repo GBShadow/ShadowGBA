@@ -71,6 +71,7 @@ void (*update_screen)(void);
 
 void flip_screen(u32 vsync);
 void flip_screen_cpu(u32 vsync);
+void video_copy_front_to_back(void);
 
 void video_resolution_large(void);
 void video_resolution_small(void);

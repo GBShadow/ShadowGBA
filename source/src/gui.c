@@ -77,7 +77,7 @@
 #define MENU_LIST_POS_X     (18)
 
 #define SCREEN_IMAGE_POS_X  (228)
-#define SCREEN_IMAGE_POS_Y  (44)
+#define SCREEN_IMAGE_POS_Y  (40)
 
 #define BATT_STATUS_POS_X   (PSP_SCREEN_WIDTH - (FONTWIDTH * 14))  // 396
 #define TIME_STATUS_POS_X   (BATT_STATUS_POS_X - (FONTWIDTH * 22)) // 264
@@ -114,9 +114,41 @@ struct _MenuType
   u32 num_options;
 };
 
+typedef enum
+{
+  MENU_ACT_NONE = 0,
+  MENU_ACT_INIT,
+  MENU_ACT_EXIT,
+  MENU_ACT_QUIT,
+  MENU_ACT_RESET,
+  MENU_ACT_SUSPEND,
+  MENU_ACT_SCREEN_CAPTURE,
+  MENU_ACT_SELECT_SAVESTATE,
+  MENU_ACT_SAVE_STATE,
+  MENU_ACT_LOAD_STATE,
+  MENU_ACT_LOAD_AUTOSAVE,
+  MENU_ACT_AUTOSAVE_CHANGED,
+  MENU_ACT_REWIND_CHANGED,
+  MENU_ACT_REWIND_STEP,
+  MENU_ACT_SOLAR_CHANGED,
+  MENU_ACT_SAVE_TYPE_CHANGED,
+  MENU_ACT_LOAD_STATE_FILE,
+  MENU_ACT_LINK_HOST,
+  MENU_ACT_LINK_JOIN,
+  MENU_ACT_LINK_DISCONNECT,
+  MENU_ACT_LINK_ROOM_CHANGED,
+  MENU_ACT_LINK_LOG_CHANGED,
+  MENU_ACT_LINK_CLEAR_LOG,
+  MENU_ACT_SOUND_VOLUME_CHANGED,
+  MENU_ACT_TURBO_SKIP_CHANGED,
+  MENU_ACT_DEFAULT,
+  MENU_ACT_LOAD_CHEAT_FILE,
+  MENU_ACT_LOAD_FILE
+} MENU_ACTION_ID;
+
 struct _MenuOptionType
 {
-  void (*action_function)(void);
+  MENU_ACTION_ID action_id;
   void (*passive_function)(void);
   struct _MenuType *sub_menu;
   const char *display_string;
@@ -142,7 +174,7 @@ typedef struct _MenuType MenuType;
 
 #define GAMEPAD_CONFIG_OPTION(display_string, number)                         \
 {                                                                             \
-  NULL,                                                                       \
+  MENU_ACT_NONE,                                                              \
   NULL,                                                                       \
   NULL,                                                                       \
   display_string,                                                             \
@@ -156,7 +188,7 @@ typedef struct _MenuType MenuType;
 
 #define ANALOG_CONFIG_OPTION(display_string, number)                          \
 {                                                                             \
-  NULL,                                                                       \
+  MENU_ACT_NONE,                                                              \
   NULL,                                                                       \
   NULL,                                                                       \
   display_string,                                                             \
@@ -170,7 +202,7 @@ typedef struct _MenuType MenuType;
 
 #define CHEAT_OPTION(number)                                                  \
 {                                                                             \
-  NULL,                                                                       \
+  MENU_ACT_NONE,                                                              \
   NULL,                                                                       \
   NULL,                                                                       \
   cheat_format_str[number],                                                   \
@@ -184,7 +216,7 @@ typedef struct _MenuType MenuType;
 
 #define SAVESTATE_OPTION(number)                                              \
 {                                                                             \
-  menu_select_savestate,                                                      \
+  MENU_ACT_SELECT_SAVESTATE,                                                  \
   NULL,                                                                       \
   NULL,                                                                       \
   savestate_timestamps[number],                                               \
@@ -212,7 +244,7 @@ typedef struct _MenuType MenuType;
 
 #define SUBMENU_OPTION(sub_menu, display_string, help_string, line_number)    \
 {                                                                             \
-  NULL,                                                                       \
+  MENU_ACT_NONE,                                                              \
   NULL,                                                                       \
   sub_menu,                                                                   \
   display_string,                                                             \
@@ -240,7 +272,7 @@ typedef struct _MenuType MenuType;
 
 #define SELECTION_OPTION(passive_function, display_string, options, option_ptr, num_options, help_string, line_number, type) \
 {                                                                             \
-  NULL,                                                                       \
+  MENU_ACT_NONE,                                                              \
   passive_function,                                                           \
   NULL,                                                                       \
   display_string,                                                             \
@@ -544,7 +576,8 @@ static void save_bmp(const char *path, u16 *screen_image);
 
 void _flush_cache(void)
 {
-  invalidate_all_cache();
+  sceKernelDcacheWritebackInvalidateAll();
+  sceKernelIcacheInvalidateAll();
 }
 
 
@@ -567,17 +600,40 @@ static int sort_function(const void *dest_str_ptr, const void *src_str_ptr)
 
 static void draw_psp_key_icon(u16 x, u16 y, char kind)
 {
-  /* 12x12 amber keycap with dark pixel glyph */
+  if (kind == 'O')
+  {
+    /* Rounded Circle keycap + unmistakable hollow round ring */
+    pixel_fill_rect(x + 2, y,     x + 9,  y + 11, COLOR_PIXEL_ACCENT);
+    pixel_fill_rect(x,     y + 2, x + 11, y + 9,  COLOR_PIXEL_ACCENT);
+    pixel_fill_rect(x + 1, y + 1, x + 10, y + 10, COLOR_PIXEL_ACCENT);
+
+    /* Outer dark border (rounded corners) */
+    pixel_fill_rect(x + 2, y,     x + 9,  y,      COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 2, y + 11, x + 9, y + 11, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x,     y + 2, x,      y + 9,  COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 11, y + 2, x + 11, y + 9, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 1, y + 1, x + 1,  y + 1,  COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 10, y + 1, x + 10, y + 1, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 1, y + 10, x + 1, y + 10, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 10, y + 10, x + 10, y + 10, COLOR_PIXEL_FOCUS_FG);
+
+    /* Inner hollow ring */
+    pixel_fill_rect(x + 4, y + 2, x + 7, y + 2, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 4, y + 9, x + 7, y + 9, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 2, y + 4, x + 2, y + 7, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 9, y + 4, x + 9, y + 7, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 3, y + 3, x + 3, y + 3, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 8, y + 3, x + 8, y + 3, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 3, y + 8, x + 3, y + 8, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 8, y + 8, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+    return;
+  }
+
+  /* 12x12 sharp amber keycap with dark pixel glyph */
   pixel_fill_rect(x, y, x + 11, y + 11, COLOR_PIXEL_ACCENT);
   pixel_draw_rect(x, y, x + 11, y + 11, COLOR_PIXEL_FOCUS_FG);
 
-  if (kind == 'O')
-  {
-    /* Circle (confirm / select) */
-    pixel_draw_rect(x + 3, y + 3, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
-    pixel_draw_rect(x + 4, y + 3, x + 7, y + 8, COLOR_PIXEL_FOCUS_FG);
-  }
-  else if (kind == 'X')
+  if (kind == 'X')
   {
     /* Cross (back / cancel) */
     u16 i;
@@ -599,8 +655,19 @@ static void draw_psp_key_icon(u16 x, u16 y, char kind)
   }
   else if (kind == 'S')
   {
-    /* Square (Options) */
+    /* Square (Options) — bold sharp 90-degree square */
+    pixel_draw_rect(x + 2, y + 2, x + 9, y + 9, COLOR_PIXEL_FOCUS_FG);
     pixel_draw_rect(x + 3, y + 3, x + 8, y + 8, COLOR_PIXEL_FOCUS_FG);
+  }
+  else if (kind == 'D')
+  {
+    /* D-Pad Up / Down arrows (Navigate) */
+    pixel_fill_rect(x + 5, y + 2, x + 6, y + 2, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 4, y + 3, x + 7, y + 3, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 3, y + 4, x + 8, y + 4, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 3, y + 7, x + 8, y + 7, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 4, y + 8, x + 7, y + 8, COLOR_PIXEL_FOCUS_FG);
+    pixel_fill_rect(x + 5, y + 9, x + 6, y + 9, COLOR_PIXEL_FOCUS_FG);
   }
 }
 
@@ -614,7 +681,10 @@ static void draw_pixel_topbar(const char *screen_title)
   pixel_fill_rect(0, 0, PSP_SCREEN_WIDTH - 1, PIXEL_TOPBAR_H - 1, COLOR_PIXEL_GROUND2);
   pixel_fill_rect(0, PIXEL_TOPBAR_H - 2, PSP_SCREEN_WIDTH - 1, PIXEL_TOPBAR_H - 1, COLOR_PIXEL_BORDER);
   print_string("ShadowGBA", 10, 6, COLOR_PIXEL_ACCENT, BG_NO_FILL);
-  print_string(screen_title, title_x, 6, COLOR_PIXEL_INK, BG_NO_FILL);
+  if (option_language == 2 || option_language == 3)
+    print_string_gbk(screen_title, title_x, 6, COLOR_PIXEL_INK, BG_NO_FILL);
+  else
+    print_string(screen_title, title_x, 6, COLOR_PIXEL_INK, BG_NO_FILL);
 }
 
 static void draw_pixel_footer(int mode, const char *right_text)
@@ -641,20 +711,20 @@ static void draw_pixel_footer(int mode, const char *right_text)
   else if (mode == FOOTER_MODE_MENU)
   {
     draw_psp_key_icon(x, y_icon, 'O'); print_string(tr("Select", "Selec."), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
-    draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Close",  "Fechar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 60;
-    print_string(tr("^v Navigate", "^v Navegar"), x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Close",  "Fechar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 64;
+    draw_psp_key_icon(x, y_icon, 'D'); print_string(tr("Navigate", "Navegar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
   else if (mode == FOOTER_MODE_SLOTS)
   {
     draw_psp_key_icon(x, y_icon, 'O'); print_string(tr("Confirm", "Conf."), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 72;
     draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Cancel",  "Canc."), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
-    print_string(tr("^v Navigate", "^v Navegar"), x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    draw_psp_key_icon(x, y_icon, 'D'); print_string(tr("Navigate", "Navegar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
   else
   {
     draw_psp_key_icon(x, y_icon, 'O'); print_string(tr("Edit", "Editar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 60;
     draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Back", "Voltar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 62;
-    print_string(tr("^v Navigate", "^v Navegar"), x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    draw_psp_key_icon(x, y_icon, 'D'); print_string(tr("Navigate", "Navegar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
 
   if (right_text && right_text[0] != '\0')
@@ -734,6 +804,7 @@ void playtime_session_flush(void)
 
 static void show_menu_toast(const char *msg, u16 border_color)
 {
+  video_copy_front_to_back();
   pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
   pixel_draw_rect(120, 110, 360, 152, border_color);
   print_string(msg, 156, 126, COLOR_PIXEL_INK, BG_NO_FILL);
@@ -2098,6 +2169,7 @@ u32 menu(void)
         GUI_ACTION_TYPE dlg_action;
         int wait_dlg = 1;
         sceIoClose(existing_fd);
+        video_copy_front_to_back();
 
         while (wait_dlg)
         {
@@ -2177,6 +2249,7 @@ u32 menu(void)
           return;
         }
       }
+      video_copy_front_to_back();
       pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
       pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
       print_string(tr("No auto-save found", "Auto-save ausente"), 174, 126, COLOR_PIXEL_INK, BG_NO_FILL);
@@ -2196,9 +2269,10 @@ u32 menu(void)
   {
     if (adhoc_link_is_connected())
     {
+      video_copy_front_to_back();
       pixel_fill_rect(96, 110, 384, 152, COLOR_PIXEL_GROUND2);
       pixel_draw_rect(96, 110, 384, 152, COLOR_PIXEL_DANGER);
-      print_string(tr("Rewind disabled in Ad-Hoc", "Retroceder off no Ad-Hoc"), 128, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+      print_string(tr("Rewind disabled in Ad-Hoc", "Retroceder desl. no Ad-Hoc"), 128, 126, COLOR_PIXEL_INK, BG_NO_FILL);
       flip_screen_cpu(1);
       sceKernelDelayThread(900000);
       return;
@@ -2209,6 +2283,7 @@ u32 menu(void)
       repeat = 0;
       return;
     }
+    video_copy_front_to_back();
     pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
     print_string(tr("No rewind snapshot", "Sem snapshot rewind"), 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
@@ -2245,6 +2320,7 @@ u32 menu(void)
     if (first_load)
     {
       option_save_type_override = 0;
+      video_copy_front_to_back();
       pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
       pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
       print_string(tr("Load a game first", "Abra um jogo antes"), 180, 126, COLOR_PIXEL_INK, BG_NO_FILL);
@@ -2256,6 +2332,7 @@ u32 menu(void)
       option_save_type_override = 0;
     memory_set_save_type_override((int)option_save_type_override);
     memory_save_type_sidecar(dir_cfg, gamepak_filename, (int)option_save_type_override);
+    video_copy_front_to_back();
     pixel_fill_rect(64, 108, 416, 156, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(64, 108, 416, 156, COLOR_PIXEL_ACCENT);
     print_string(tr("Save type saved! Reload game.", "Tipo salvo! Reabra o jogo."), 142, 120, COLOR_PIXEL_ACCENT, BG_NO_FILL);
@@ -2281,6 +2358,7 @@ u32 menu(void)
   void menu_link_host(void)
   {
     int ret = adhoc_link_start_host(link_room_options[option_link_room_idx]);
+    video_copy_front_to_back();
     pixel_fill_rect(96, 108, 384, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(96, 108, 384, 152, COLOR_PIXEL_ACCENT);
     print_string(ret == 0 ? tr("Hosting Ad-Hoc room...", "Criando sala Ad-Hoc...") : tr("Host failed (see log)", "Falha ao criar (ver log)"),
@@ -2292,6 +2370,7 @@ u32 menu(void)
   void menu_link_join(void)
   {
     int ret = adhoc_link_start_join(link_room_options[option_link_room_idx]);
+    video_copy_front_to_back();
     pixel_fill_rect(96, 108, 384, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(96, 108, 384, 152, COLOR_PIXEL_ACCENT);
     print_string(ret == 0 ? tr("Scanning Ad-Hoc room...", "Buscando sala Ad-Hoc...") : tr("Join failed (see log)", "Falha ao entrar (ver log)"),
@@ -2303,6 +2382,7 @@ u32 menu(void)
   void menu_link_disconnect(void)
   {
     adhoc_link_disconnect("user_menu");
+    video_copy_front_to_back();
     pixel_fill_rect(120, 108, 360, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(120, 108, 360, 152, COLOR_PIXEL_ACCENT);
     print_string(tr("Link disconnected", "Link desconectado"), 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
@@ -2313,6 +2393,7 @@ u32 menu(void)
   void menu_link_clear_log(void)
   {
     adhoc_log_clear();
+    video_copy_front_to_back();
     pixel_fill_rect(120, 108, 360, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(120, 108, 360, 152, COLOR_PIXEL_ACCENT);
     print_string(tr("adhoc_debug.log cleared", "adhoc_debug.log limpo"), 148, 126, COLOR_PIXEL_INK, BG_NO_FILL);
@@ -2484,24 +2565,24 @@ u32 menu(void)
 
   void submenu_cheats_misc(void)
   {
-    DRAW_TITLE_PSP_GBK(MSG_CHEAT_MENU_TITLE);
+    draw_pixel_topbar(MSG[MSG_CHEAT_MENU_TITLE]);
   }
 
   void submenu_gamepad(void)
   {
-    DRAW_TITLE_PAD_GBK(MSG_PAD_MENU_TITLE);
+    draw_pixel_topbar(MSG[MSG_PAD_MENU_TITLE]);
   }
 
   void submenu_analog(void)
   {
-    DRAW_TITLE_PAD_GBK(MSG_A_PAD_MENU_TITLE);
+    draw_pixel_topbar(MSG[MSG_A_PAD_MENU_TITLE]);
 
     draw_analog_pad_range();
   }
 
   void submenu_savestate(void)
   {
-    DRAW_TITLE_SAVESTATE_GBK(MSG_STATE_MENU_TITLE);
+    draw_pixel_topbar(MSG[MSG_STATE_MENU_TITLE]);
 
     if (menu_init_flag != 0)
     {
@@ -2548,8 +2629,8 @@ u32 menu(void)
 
     if (!first_load && current_option != NULL)
     {
-      if (current_option->action_function == menu_save_state ||
-          current_option->action_function == menu_load_state)
+      if (current_option->action_id == MENU_ACT_SAVE_STATE ||
+          current_option->action_id == MENU_ACT_LOAD_STATE)
       {
         if (last_preview_mode != 1 || last_preview_slot != savestate_slot)
         {
@@ -2562,7 +2643,7 @@ u32 menu(void)
         }
         screen_image_ptr = savestate_screen;
       }
-      else if (current_option->action_function == menu_load_autosave)
+      else if (current_option->action_id == MENU_ACT_LOAD_AUTOSAVE)
       {
         if (last_preview_mode != 2)
         {
@@ -2590,10 +2671,23 @@ u32 menu(void)
     if (!first_load)
     {
       char save_label[32];
-      char save_line[48];
+      char info_line1[64];
+      char info_line2[64];
+      char trunc_buf[44];
+      u32 s_idx = option_screen_scale % 6;
+      u32 f_idx = option_lcd_filter % LCD_FILTER_MODE_COUNT;
+      u32 t_idx = speed_ctrl_clamp_mode(option_turbo_speed);
+      const char *vol_str = option_sound_enabled ? sound_volume_options[option_sound_volume % 11] : tr("OFF", "DES");
+
       get_backup_type_label(save_label, sizeof(save_label));
-      snprintf(save_line, sizeof(save_line), "Save: %s", save_label);
-      print_string(save_line, 12, 236, COLOR_PIXEL_MUTED, BG_NO_FILL);
+      snprintf(info_line1, sizeof(info_line1), "Save:%s | %s", save_label, scale_options[s_idx]);
+      truncate_label(info_line1, trunc_buf, 39);
+      print_string(trunc_buf, 228, 214, COLOR_PIXEL_INK, BG_NO_FILL);
+
+      snprintf(info_line2, sizeof(info_line2), tr("LCD:%s | Vol:%s | %s", "Filtro:%s | Som:%s | %s"),
+               lcd_filter_disp[f_idx], vol_str, turbo_speed_options[t_idx]);
+      truncate_label(info_line2, trunc_buf, 39);
+      print_string(trunc_buf, 228, 225, COLOR_PIXEL_MUTED, BG_NO_FILL);
     }
 
     if (adhoc_link_is_connected())
@@ -2620,7 +2714,7 @@ u32 menu(void)
     analog_sensitivity = 20 + (option_analog_sensitivity * 10);
     inv_analog_sensitivity = 255 - analog_sensitivity;
 
-    draw_box_alpha(SCREEN_IMAGE_POS_X, SCREEN_IMAGE_POS_Y, SCREEN_IMAGE_POS_X + GBA_SCREEN_WIDTH - 1, SCREEN_IMAGE_POS_Y + GBA_SCREEN_HEIGHT - 1, 0xBF000000);
+    pixel_fill_rect(SCREEN_IMAGE_POS_X, SCREEN_IMAGE_POS_Y, SCREEN_IMAGE_POS_X + GBA_SCREEN_WIDTH - 1, SCREEN_IMAGE_POS_Y + GBA_SCREEN_HEIGHT - 1, COLOR_PIXEL_GROUND);
 
     sprintf(print_buffer, "Lx:%3d Ly:%3d", (int)lx, (int)ly);
     print_string(print_buffer, SCREEN_IMAGE_POS_X + 6, SCREEN_IMAGE_POS_Y + 2, COLOR15_WHITE, BG_NO_FILL);
@@ -2642,16 +2736,16 @@ u32 menu(void)
     analog_sensitivity >>= 1;
     inv_analog_sensitivity >>= 1;
 
-    draw_box_line(BASE_X, BASE_Y, BASE_X + PAD_RANGE, BASE_Y + PAD_RANGE, COLOR15_WHITE);
+    pixel_draw_rect(BASE_X, BASE_Y, BASE_X + PAD_RANGE, BASE_Y + PAD_RANGE, COLOR15_WHITE);
 
     // dead zone
-    draw_box_alpha(BASE_X + analog_sensitivity, BASE_Y + analog_sensitivity, BASE_X + inv_analog_sensitivity, BASE_Y + inv_analog_sensitivity, 0x5F000000 | 255);
-    draw_box_line(BASE_X + analog_sensitivity, BASE_Y + analog_sensitivity, BASE_X + inv_analog_sensitivity, BASE_Y + inv_analog_sensitivity, COLOR15_RED);
+    pixel_fill_rect(BASE_X + analog_sensitivity, BASE_Y + analog_sensitivity, BASE_X + inv_analog_sensitivity, BASE_Y + inv_analog_sensitivity, COLOR15(10, 0, 0));
+    pixel_draw_rect(BASE_X + analog_sensitivity, BASE_Y + analog_sensitivity, BASE_X + inv_analog_sensitivity, BASE_Y + inv_analog_sensitivity, COLOR15_RED);
 
     // pointer
-    draw_box_line(BASE_X + lx - 2, BASE_Y + ly - 2, BASE_X + lx + 2, BASE_Y + ly + 2, COLOR15_WHITE);
-    draw_hline(BASE_X + lx - 5, BASE_X + lx + 5, BASE_Y + ly, COLOR15_WHITE);
-    draw_vline(BASE_X + lx, BASE_Y + ly - 5, BASE_Y + ly + 5, COLOR15_WHITE);
+    pixel_draw_rect(BASE_X + lx - 2, BASE_Y + ly - 2, BASE_X + lx + 2, BASE_Y + ly + 2, COLOR15_WHITE);
+    pixel_fill_rect(BASE_X + lx - 5, BASE_Y + ly, BASE_X + lx + 5, BASE_Y + ly, COLOR15_WHITE);
+    pixel_fill_rect(BASE_X + lx, BASE_Y + ly - 5, BASE_X + lx, BASE_Y + ly + 5, COLOR15_WHITE);
   }
 
   void load_savestate_timestamps(void)
@@ -2709,7 +2803,7 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_SHOW_FPS], on_off_options, &psp_fps_debug, 2, MSG_OPTION_MENU_HELP_SHOW_FPS, 4),
 
-    STRING_SELECTION_ACTION_OPTION(menu_rewind_changed, NULL, tr("Rewind: %s", "Retroceder: %s"), rewind_options, &option_rewind_mode, 3, MSG_OPTION_MENU_HELP_9, 5),
+    STRING_SELECTION_ACTION_OPTION(MENU_ACT_REWIND_CHANGED, NULL, tr("Rewind: %s", "Retroceder: %s"), rewind_options, &option_rewind_mode, 3, MSG_OPTION_MENU_HELP_9, 5),
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_3], frameskip_options, &option_frameskip_type, 3, MSG_OPTION_MENU_HELP_3, 6),
 
@@ -2727,20 +2821,20 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_9], update_backup_options, &option_update_backup, 2, MSG_OPTION_MENU_HELP_9, 13),
 
-    STRING_SELECTION_ACTION_OPTION(menu_autosave_changed, NULL, tr("Auto-save: %s", "Auto-salvar: %s"), autosave_disp, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 14),
+    STRING_SELECTION_ACTION_OPTION(MENU_ACT_AUTOSAVE_CHANGED, NULL, tr("Auto-save: %s", "Auto-salvar: %s"), autosave_disp, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 14),
 
-    STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 5, MSG_OPTION_MENU_HELP_10, 15),
+    STRING_SELECTION_ACTION_OPTION(MENU_ACT_EXIT, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 5, MSG_OPTION_MENU_HELP_10, 15),
 
-    NUMERIC_SELECTION_ACTION_OPTION(menu_solar_changed, NULL, tr("Solar level: %d", "Nivel solar: %d"), &option_solar_level, 11, MSG_OPTION_MENU_HELP_9, 16),
+    NUMERIC_SELECTION_ACTION_OPTION(MENU_ACT_SOLAR_CHANGED, NULL, tr("Solar level: %d", "Nivel solar: %d"), &option_solar_level, 11, MSG_OPTION_MENU_HELP_9, 16),
 
-    STRING_SELECTION_ACTION_OPTION(menu_save_type_changed, NULL, tr("Save type: %s", "Tipo de save: %s"), save_type_disp, &option_save_type_override, 7, MSG_OPTION_MENU_HELP_9, 17),
+    STRING_SELECTION_ACTION_OPTION(MENU_ACT_SAVE_TYPE_CHANGED, NULL, tr("Save type: %s", "Tipo de save: %s"), save_type_disp, &option_save_type_override, 7, MSG_OPTION_MENU_HELP_9, 17),
 
-    ACTION_OPTION(menu_default, NULL, MSG[MSG_OPTION_MENU_DEFAULT], MSG_OPTION_MENU_HELP_DEFAULT, 18),
+    ACTION_OPTION(MENU_ACT_DEFAULT, NULL, MSG[MSG_OPTION_MENU_DEFAULT], MSG_OPTION_MENU_HELP_DEFAULT, 18),
 
-    ACTION_SUBMENU_OPTION(NULL, menu_init, MSG[MSG_OPTION_MENU_11], MSG_OPTION_MENU_HELP_11, 19)
+    ACTION_SUBMENU_OPTION(NULL, MENU_ACT_INIT, MSG[MSG_OPTION_MENU_11], MSG_OPTION_MENU_HELP_11, 19)
   };
 
-  MAKE_MENU(emulator, submenu_emulator, NULL);
+  MAKE_MENU(emulator, NULL, NULL);
 
 
   MenuOptionType cheats_misc_options[] =
@@ -2757,12 +2851,12 @@ u32 menu(void)
     CHEAT_OPTION((10 * menu_cheat_page) + 9),
 
     NUMERIC_SELECTION_OPTION(reload_cheats_page, MSG[MSG_CHEAT_MENU_3], &menu_cheat_page, MAX_CHEATS_PAGE, MSG_CHEAT_MENU_HELP_3, 11),
-    ACTION_OPTION(menu_load_cheat_file, NULL, MSG[MSG_CHEAT_MENU_1], MSG_CHEAT_MENU_HELP_1, 13),
+    ACTION_OPTION(MENU_ACT_LOAD_CHEAT_FILE, NULL, MSG[MSG_CHEAT_MENU_1], MSG_CHEAT_MENU_HELP_1, 13),
 
     SUBMENU_OPTION(NULL, MSG[MSG_CHEAT_MENU_2], MSG_CHEAT_MENU_HELP_2, 15)
   };
 
-  MAKE_MENU(cheats_misc, submenu_cheats_misc, NULL);
+  MAKE_MENU(cheats_misc, NULL, NULL);
 
   MenuOptionType savestate_options[] =
   {
@@ -2777,12 +2871,12 @@ u32 menu(void)
     SAVESTATE_OPTION(8),
     SAVESTATE_OPTION(9),
 
-    ACTION_OPTION(menu_load_state_file, NULL, MSG[MSG_STATE_MENU_1], MSG_STATE_MENU_HELP_1, 11),
+    ACTION_OPTION(MENU_ACT_LOAD_STATE_FILE, NULL, MSG[MSG_STATE_MENU_1], MSG_STATE_MENU_HELP_1, 11),
 
-    ACTION_SUBMENU_OPTION(NULL, menu_init, MSG[MSG_STATE_MENU_2], MSG_STATE_MENU_HELP_2, 13)
+    ACTION_SUBMENU_OPTION(NULL, MENU_ACT_INIT, MSG[MSG_STATE_MENU_2], MSG_STATE_MENU_HELP_2, 13)
   };
 
-  MAKE_MENU(savestate, submenu_savestate, NULL);
+  MAKE_MENU(savestate, NULL, NULL);
 
   MenuOptionType gamepad_config_options[] =
   {
@@ -2799,10 +2893,10 @@ u32 menu(void)
     GAMEPAD_CONFIG_OPTION(MSG[MSG_PAD_MENU_10], 10),
     GAMEPAD_CONFIG_OPTION(MSG[MSG_PAD_MENU_11], 11),
 
-    ACTION_SUBMENU_OPTION(NULL, menu_init, MSG[MSG_PAD_MENU_12], MSG_PAD_MENU_HELP_1, 13)
+    ACTION_SUBMENU_OPTION(NULL, MENU_ACT_INIT, MSG[MSG_PAD_MENU_12], MSG_PAD_MENU_HELP_1, 13)
   };
 
-  MAKE_MENU(gamepad_config, submenu_gamepad, NULL);
+  MAKE_MENU(gamepad_config, NULL, NULL);
 
   MenuOptionType analog_config_options[] =
   {
@@ -2814,52 +2908,52 @@ u32 menu(void)
     STRING_SELECTION_OPTION(NULL, MSG[MSG_A_PAD_MENU_4], yes_no_options, &option_enable_analog, 2, MSG_A_PAD_MENU_HELP_0, 5),
     NUMERIC_SELECTION_OPTION(NULL, MSG[MSG_A_PAD_MENU_5], &option_analog_sensitivity, 10, MSG_A_PAD_MENU_HELP_1, 6),
 
-    ACTION_SUBMENU_OPTION(NULL, menu_init, MSG[MSG_A_PAD_MENU_6], MSG_A_PAD_MENU_HELP_2, 8)
+    ACTION_SUBMENU_OPTION(NULL, MENU_ACT_INIT, MSG[MSG_A_PAD_MENU_6], MSG_A_PAD_MENU_HELP_2, 8)
   };
 
-  MAKE_MENU(analog_config, submenu_analog, NULL);
+  MAKE_MENU(analog_config, NULL, NULL);
 
   MenuOptionType link_options[] =
   {
-    ACTION_OPTION(menu_link_host, NULL, tr("Host Room", "Criar Sala"), MSG_MAIN_MENU_HELP_4, 0),
-    ACTION_OPTION(menu_link_join, NULL, tr("Join Room", "Entrar Sala"), MSG_MAIN_MENU_HELP_4, 1),
-    ACTION_OPTION(menu_link_disconnect, NULL, tr("Disconnect", "Desconectar"), MSG_MAIN_MENU_HELP_4, 2),
-    STRING_SELECTION_ACTION_OPTION(menu_link_room_changed, NULL, tr("Room: %s", "Sala: %s"), link_room_options, &option_link_room_idx, 4, MSG_MAIN_MENU_HELP_4, 4),
-    STRING_SELECTION_ACTION_OPTION(menu_link_log_changed, NULL, tr("Log level: %s", "Nivel log: %s"), link_log_options, &option_link_log_level, 3, MSG_MAIN_MENU_HELP_4, 5),
+    ACTION_OPTION(MENU_ACT_LINK_HOST, NULL, tr("Host Room", "Criar Sala"), MSG_MAIN_MENU_HELP_4, 0),
+    ACTION_OPTION(MENU_ACT_LINK_JOIN, NULL, tr("Join Room", "Entrar Sala"), MSG_MAIN_MENU_HELP_4, 1),
+    ACTION_OPTION(MENU_ACT_LINK_DISCONNECT, NULL, tr("Disconnect", "Desconectar"), MSG_MAIN_MENU_HELP_4, 2),
+    STRING_SELECTION_ACTION_OPTION(MENU_ACT_LINK_ROOM_CHANGED, NULL, tr("Room: %s", "Sala: %s"), link_room_options, &option_link_room_idx, 4, MSG_MAIN_MENU_HELP_4, 4),
+    STRING_SELECTION_ACTION_OPTION(MENU_ACT_LINK_LOG_CHANGED, NULL, tr("Log level: %s", "Nivel log: %s"), link_log_options, &option_link_log_level, 3, MSG_MAIN_MENU_HELP_4, 5),
     STRING_SELECTION_OPTION(NULL, tr("Debug overlay: %s", "Overlay debug: %s"), on_off_options, &option_link_debug_overlay, 2, MSG_MAIN_MENU_HELP_4, 6),
-    ACTION_OPTION(menu_link_clear_log, NULL, tr("Clear debug log", "Limpar log debug"), MSG_MAIN_MENU_HELP_4, 8),
-    ACTION_SUBMENU_OPTION(NULL, menu_init, tr("Back", "Voltar"), MSG_MAIN_MENU_HELP_4, 10)
+    ACTION_OPTION(MENU_ACT_LINK_CLEAR_LOG, NULL, tr("Clear debug log", "Limpar log debug"), MSG_MAIN_MENU_HELP_4, 8),
+    ACTION_SUBMENU_OPTION(NULL, MENU_ACT_INIT, tr("Back", "Voltar"), MSG_MAIN_MENU_HELP_4, 10)
   };
 
-  MAKE_MENU(link, submenu_link, NULL);
+  MAKE_MENU(link, NULL, NULL);
 
   MenuOptionType speed_options[] =
   {
     STRING_SELECTION_OPTION(NULL, tr("Turbo speed: %s", "Veloc. Turbo: %s"), turbo_speed_options, &option_turbo_speed, 4, MSG_OPTION_MENU_HELP_9, 0),
-    NUMERIC_SELECTION_ACTION_OPTION(menu_turbo_skip_changed, NULL, tr("Turbo skip: %d", "Pulo Turbo: %d"), &option_turbo_frameskip, 10, MSG_OPTION_MENU_HELP_9, 1),
+    NUMERIC_SELECTION_ACTION_OPTION(MENU_ACT_TURBO_SKIP_CHANGED, NULL, tr("Turbo skip: %d", "Pulo Turbo: %d"), &option_turbo_frameskip, 10, MSG_OPTION_MENU_HELP_9, 1),
     STRING_SELECTION_OPTION(NULL, tr("Turbo mute: %s", "Mudo Turbo: %s"), on_off_options, &option_turbo_mute, 2, MSG_OPTION_MENU_HELP_9, 2),
     STRING_SELECTION_OPTION(NULL, tr("Emu sound: %s", "Som emu.: %s"), on_off_options, &option_sound_enabled, 2, MSG_OPTION_MENU_HELP_6, 4),
-    STRING_SELECTION_ACTION_OPTION(menu_sound_volume_changed, NULL, tr("Emu volume: %s", "Volume emu.: %s"), sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 5),
-    ACTION_SUBMENU_OPTION(NULL, menu_init, tr("Back", "Voltar"), MSG_OPTION_MENU_HELP_11, 7)
+    STRING_SELECTION_ACTION_OPTION(MENU_ACT_SOUND_VOLUME_CHANGED, NULL, tr("Emu volume: %s", "Volume emu.: %s"), sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 5),
+    ACTION_SUBMENU_OPTION(NULL, MENU_ACT_INIT, tr("Back", "Voltar"), MSG_OPTION_MENU_HELP_11, 7)
   };
 
-  MAKE_MENU(speed, submenu_speed, NULL);
+  MAKE_MENU(speed, NULL, NULL);
 
   MenuOptionType main_options[] =
   {
-    ACTION_OPTION(menu_exit, NULL, MSG[MSG_MAIN_MENU_9], MSG_MAIN_MENU_HELP_9, 0),
+    ACTION_OPTION(MENU_ACT_EXIT, NULL, MSG[MSG_MAIN_MENU_9], MSG_MAIN_MENU_HELP_9, 0),
 
-    NUMERIC_SELECTION_ACTION_OPTION(menu_save_state, NULL, MSG[MSG_MAIN_MENU_1], &savestate_slot, 10, MSG_MAIN_MENU_HELP_1, 2),
+    NUMERIC_SELECTION_ACTION_OPTION(MENU_ACT_SAVE_STATE, NULL, MSG[MSG_MAIN_MENU_1], &savestate_slot, 10, MSG_MAIN_MENU_HELP_1, 2),
 
-    NUMERIC_SELECTION_ACTION_OPTION(menu_load_state, NULL, MSG[MSG_MAIN_MENU_0], &savestate_slot, 10, MSG_MAIN_MENU_HELP_0, 3),
+    NUMERIC_SELECTION_ACTION_OPTION(MENU_ACT_LOAD_STATE, NULL, MSG[MSG_MAIN_MENU_0], &savestate_slot, 10, MSG_MAIN_MENU_HELP_0, 3),
 
-    ACTION_SUBMENU_OPTION(&savestate_menu, menu_init, MSG[MSG_MAIN_MENU_2], MSG_MAIN_MENU_HELP_2, 4),
+    ACTION_SUBMENU_OPTION(&savestate_menu, MENU_ACT_INIT, MSG[MSG_MAIN_MENU_2], MSG_MAIN_MENU_HELP_2, 4),
 
-    ACTION_OPTION(menu_load_autosave, NULL, tr("Load Auto-Save", "Carregar Auto-Save"), MSG_MAIN_MENU_HELP_0, 5),
+    ACTION_OPTION(MENU_ACT_LOAD_AUTOSAVE, NULL, tr("Load Auto-Save", "Carregar Auto-Save"), MSG_MAIN_MENU_HELP_0, 5),
 
-    STRING_SELECTION_ACTION_OPTION(menu_screen_capture, NULL, MSG[MSG_MAIN_MENU_3], image_format_options, &option_screen_capture_format, 2, MSG_MAIN_MENU_HELP_3, 6),
+    STRING_SELECTION_ACTION_OPTION(MENU_ACT_SCREEN_CAPTURE, NULL, MSG[MSG_MAIN_MENU_3], image_format_options, &option_screen_capture_format, 2, MSG_MAIN_MENU_HELP_3, 6),
 
-    ACTION_OPTION(menu_rewind_step, NULL, tr("Rewind step", "Retroceder 1x"), MSG_MAIN_MENU_HELP_0, 7),
+    ACTION_OPTION(MENU_ACT_REWIND_STEP, NULL, tr("Rewind step", "Retroceder 1x"), MSG_MAIN_MENU_HELP_0, 7),
 
     SUBMENU_OPTION(&emulator_menu, MSG[MSG_MAIN_MENU_4], MSG_MAIN_MENU_HELP_4, 8),
 
@@ -2871,18 +2965,53 @@ u32 menu(void)
 
     SUBMENU_OPTION(&link_menu, tr("Link Cable (Ad-Hoc)", "Cabo Link (Ad-Hoc)"), MSG_MAIN_MENU_HELP_4, 12),
 
-    ACTION_OPTION(menu_load_file, NULL, MSG[MSG_MAIN_MENU_7], MSG_MAIN_MENU_HELP_7, 13),
+    ACTION_OPTION(MENU_ACT_LOAD_FILE, NULL, MSG[MSG_MAIN_MENU_7], MSG_MAIN_MENU_HELP_7, 13),
 
-    ACTION_OPTION(menu_reset, NULL, MSG[MSG_MAIN_MENU_8], MSG_MAIN_MENU_HELP_8, 14),
+    ACTION_OPTION(MENU_ACT_RESET, NULL, MSG[MSG_MAIN_MENU_8], MSG_MAIN_MENU_HELP_8, 14),
 
     SUBMENU_OPTION(&speed_menu, tr("Speed & Audio", "Velocidade e Audio"), MSG_OPTION_MENU_HELP_6, 15),
 
-    ACTION_OPTION(menu_suspend, NULL, MSG[MSG_MAIN_MENU_10], MSG_MAIN_MENU_HELP_10, 16),
+    ACTION_OPTION(MENU_ACT_SUSPEND, NULL, MSG[MSG_MAIN_MENU_10], MSG_MAIN_MENU_HELP_10, 16),
 
-    ACTION_OPTION(menu_quit, NULL, MSG[MSG_MAIN_MENU_11], MSG_MAIN_MENU_HELP_11, 17)
+    ACTION_OPTION(MENU_ACT_QUIT, NULL, MSG[MSG_MAIN_MENU_11], MSG_MAIN_MENU_HELP_11, 17)
   };
 
-  MAKE_MENU(main, submenu_main, NULL);
+  MAKE_MENU(main, NULL, NULL);
+
+  void dispatch_menu_action(MENU_ACTION_ID action_id)
+  {
+    switch (action_id)
+    {
+      case MENU_ACT_INIT:                menu_init(); break;
+      case MENU_ACT_EXIT:                menu_exit(); break;
+      case MENU_ACT_QUIT:                menu_quit(); break;
+      case MENU_ACT_RESET:               menu_reset(); break;
+      case MENU_ACT_SUSPEND:             menu_suspend(); break;
+      case MENU_ACT_SCREEN_CAPTURE:      menu_screen_capture(); break;
+      case MENU_ACT_SELECT_SAVESTATE:    menu_select_savestate(); break;
+      case MENU_ACT_SAVE_STATE:          menu_save_state(); break;
+      case MENU_ACT_LOAD_STATE:          menu_load_state(); break;
+      case MENU_ACT_LOAD_AUTOSAVE:       menu_load_autosave(); break;
+      case MENU_ACT_AUTOSAVE_CHANGED:    menu_autosave_changed(); break;
+      case MENU_ACT_REWIND_CHANGED:      menu_rewind_changed(); break;
+      case MENU_ACT_REWIND_STEP:         menu_rewind_step(); break;
+      case MENU_ACT_SOLAR_CHANGED:       menu_solar_changed(); break;
+      case MENU_ACT_SAVE_TYPE_CHANGED:   menu_save_type_changed(); break;
+      case MENU_ACT_LOAD_STATE_FILE:     menu_load_state_file(); break;
+      case MENU_ACT_LINK_HOST:           menu_link_host(); break;
+      case MENU_ACT_LINK_JOIN:           menu_link_join(); break;
+      case MENU_ACT_LINK_DISCONNECT:     menu_link_disconnect(); break;
+      case MENU_ACT_LINK_ROOM_CHANGED:   menu_link_room_changed(); break;
+      case MENU_ACT_LINK_LOG_CHANGED:    menu_link_log_changed(); break;
+      case MENU_ACT_LINK_CLEAR_LOG:      menu_link_clear_log(); break;
+      case MENU_ACT_SOUND_VOLUME_CHANGED:menu_sound_volume_changed(); break;
+      case MENU_ACT_TURBO_SKIP_CHANGED:  menu_turbo_skip_changed(); break;
+      case MENU_ACT_DEFAULT:             menu_default(); break;
+      case MENU_ACT_LOAD_CHEAT_FILE:     menu_load_cheat_file(); break;
+      case MENU_ACT_LOAD_FILE:           menu_load_file(); break;
+      default: break;
+    }
+  }
 
   void choose_menu(MenuType *new_menu)
   {
@@ -2963,7 +3092,7 @@ u32 menu(void)
     pixel_fill_rect(PIXEL_LIST_W, PIXEL_TOPBAR_H, PIXEL_LIST_W + 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_BORDER);
 
     /* Right preview frame */
-    print_string(game_title, 228, 30, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+    print_string(game_title, 228, 27, COLOR_PIXEL_ACCENT, BG_NO_FILL);
     pixel_draw_rect(SCREEN_IMAGE_POS_X - 2, SCREEN_IMAGE_POS_Y - 2,
                     SCREEN_IMAGE_POS_X + GBA_SCREEN_WIDTH + 1, SCREEN_IMAGE_POS_Y + GBA_SCREEN_HEIGHT + 1,
                     COLOR_PIXEL_BORDER);
@@ -2973,25 +3102,39 @@ u32 menu(void)
     {
       char cap_buf[44];
       truncate_label(preview_caption, cap_buf, 39);
-      print_string(cap_buf, 228, 212, COLOR_PIXEL_INK, BG_NO_FILL);
+      print_string(cap_buf, 228, 203, COLOR_PIXEL_INK, BG_NO_FILL);
     }
 
     /* Time & battery under preview */
     if (option_language == 0)
     {
-      print_string(time_str, 228, 226, COLOR_PIXEL_MUTED, BG_NO_FILL);
-      print_string(batt_str, 368, 226, color_batt_life, BG_NO_FILL);
+      print_string(time_str, 228, 236, COLOR_PIXEL_MUTED, BG_NO_FILL);
+      print_string(batt_str, 368, 236, color_batt_life, BG_NO_FILL);
     }
     else
     {
-      print_string_gbk(time_str, 228, 226, COLOR_PIXEL_MUTED, BG_NO_FILL);
-      print_string_gbk(batt_str, 368, 226, color_batt_life, BG_NO_FILL);
+      print_string_gbk(time_str, 228, 236, COLOR_PIXEL_MUTED, BG_NO_FILL);
+      print_string_gbk(batt_str, 368, 236, color_batt_life, BG_NO_FILL);
     }
 
-    if (current_menu->init_function != NULL)
-    {
+    if (current_menu == &main_menu)
+      submenu_main();
+    else if (current_menu == &emulator_menu)
+      submenu_emulator();
+    else if (current_menu == &cheats_misc_menu)
+      submenu_cheats_misc();
+    else if (current_menu == &savestate_menu)
+      submenu_savestate();
+    else if (current_menu == &gamepad_config_menu)
+      submenu_gamepad();
+    else if (current_menu == &analog_config_menu)
+      submenu_analog();
+    else if (current_menu == &link_menu)
+      submenu_link();
+    else if (current_menu == &speed_menu)
+      submenu_speed();
+    else if (current_menu->init_function != NULL)
       current_menu->init_function();
-    }
 
     {
       int max_vis = (PIXEL_FOOTER_Y - 28) / FONTHEIGHT;
@@ -3170,12 +3313,12 @@ u32 menu(void)
         switch (current_option->option_type & (ACTION_OPTION | SUBMENU_OPTION))
         {
           case (ACTION_OPTION | SUBMENU_OPTION):
-            current_option->action_function();
+            dispatch_menu_action(current_option->action_id);
             choose_menu(current_option->sub_menu);
             break;
 
           case ACTION_OPTION:
-            current_option->action_function();
+            dispatch_menu_action(current_option->action_id);
             break;
 
           case SUBMENU_OPTION:
