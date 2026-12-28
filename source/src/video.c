@@ -3298,6 +3298,35 @@ void flip_screen(u32 vsync)
   draw_frame = sceGuSwapBuffers();
 }
 
+#define UI_FRAME_0 ((void *)0x0B0000)
+#define UI_FRAME_1 ((void *)0x0F4000)
+#define UI_FRAME_2 ((void *)0x138000)
+
+static void *const ui_frames[3] = { UI_FRAME_0, UI_FRAME_1, UI_FRAME_2 };
+static u32 ui_buf_idx = 0;
+static u32 ui_flip_count = 0;
+static u32 ui_log_lines = 0;
+static u64 ui_last_flip_tick = 0;
+static int ui_mode_active = 0;
+
+static void ui_debug_log_line(const char *msg)
+{
+  SceUID fd;
+  char path[MAX_PATH];
+
+  if (ui_log_lines >= 120 || main_path[0] == '\0')
+    return;
+
+  snprintf(path, sizeof(path), "%sui_debug.log", main_path);
+  fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+  if (fd >= 0)
+  {
+    sceIoWrite(fd, msg, strlen(msg));
+    sceIoClose(fd);
+    ui_log_lines++;
+  }
+}
+
 void video_copy_front_to_back(void)
 {
   const u32 *src = (const u32 *)((u32)disp_frame | 0x44000000);
@@ -3312,16 +3341,62 @@ void video_copy_front_to_back(void)
 
 void flip_screen_cpu(u32 vsync)
 {
-  void *prev_disp;
+  void *submitted = draw_frame;
+  u32 vb_before = 0, vb_after = 0;
+  u64 now_tick = 0;
 
   video_gu_sync_if_pending();
-  if (vsync != 0) sceDisplayWaitVblankStart();
+  vb_before = (u32)sceDisplayGetVcount();
 
-  sceDisplaySetFrameBuf((void *)((u32)draw_frame | 0x44000000), PSP_LINE_SIZE, PSP_DISPLAY_PIXEL_FORMAT_5551, PSP_DISPLAY_SETBUF_NEXTFRAME);
+  /* Queue finished frame for next VBlank, THEN wait for VBlank so it latches
+   * before we advance draw_frame to a buffer untouched for 2 full frames. */
+  sceDisplaySetFrameBuf((void *)((u32)submitted | 0x44000000),
+                        PSP_LINE_SIZE,
+                        PSP_DISPLAY_PIXEL_FORMAT_5551,
+                        PSP_DISPLAY_SETBUF_NEXTFRAME);
 
-  prev_disp = disp_frame;
-  disp_frame = draw_frame;
-  draw_frame = prev_disp;
+  if (vsync != 0)
+    sceDisplayWaitVblankStart();
+
+  vb_after = (u32)sceDisplayGetVcount();
+  disp_frame = submitted;
+  if (ui_mode_active)
+  {
+    ui_buf_idx = (ui_buf_idx + 1) % 3;
+    draw_frame = ui_frames[ui_buf_idx];
+  }
+  else
+  {
+    void *tmp = disp_frame;
+    draw_frame = (tmp == (void *)0) ? (void *)PSP_FRAME_SIZE : (void *)0;
+  }
+
+  sceRtcGetCurrentTick(&now_tick);
+  if ((ui_flip_count % 60) == 0 || ui_flip_count < 3)
+  {
+    void *hw_fb = NULL;
+    int hw_w = 0, hw_fmt = 0;
+    u32 dt_us = (ui_last_flip_tick != 0) ? (u32)(now_tick - ui_last_flip_tick) : 0;
+    char line[160];
+
+    sceDisplayGetFrameBuf(&hw_fb, &hw_w, &hw_fmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    snprintf(line, sizeof(line),
+             "[FLIP %lu] ui=%d idx=%lu sub=0x%08lX next=0x%08lX hw=0x%08lX w=%d fmt=%d vb=%lu->%lu dt=%luus clk=%lu\n",
+             (unsigned long)ui_flip_count,
+             ui_mode_active,
+             (unsigned long)ui_buf_idx,
+             (unsigned long)((u32)submitted | 0x44000000),
+             (unsigned long)((u32)draw_frame | 0x44000000),
+             (unsigned long)(u32)hw_fb,
+             hw_w, hw_fmt,
+             (unsigned long)vb_before,
+             (unsigned long)vb_after,
+             (unsigned long)dt_us,
+             (unsigned long)option_clock_speed);
+    ui_debug_log_line(line);
+  }
+  ui_last_flip_tick = now_tick;
+  ui_flip_count++;
 }
 
 static void *psp_vram_addr(void *frame, u32 x, u32 y)
@@ -3554,19 +3629,39 @@ static void bitbilt_sw(void)
 }
 
 
-#define UI_FRAME_0 ((void *)0x0B0000)
-#define UI_FRAME_1 ((void *)0x0F4000)
-
 void video_resolution_large(void)
 {
+  char line[128];
+
   video_gu_sync_if_pending();
-  disp_frame = UI_FRAME_0;
-  draw_frame = UI_FRAME_1;
+  ui_mode_active = 1;
+  ui_buf_idx = 0;
+  disp_frame = ui_frames[2];
+  draw_frame = ui_frames[0];
+  ui_flip_count = 0;
+  ui_last_flip_tick = 0;
+
+  if (ui_log_lines == 0 && main_path[0] != '\0')
+  {
+    char path[MAX_PATH];
+    snprintf(path, sizeof(path), "%sui_debug.log", main_path);
+    sceIoRemove(path);
+  }
+  snprintf(line, sizeof(line),
+           "[ENTER_UI] draw=0x%08lX disp=0x%08lX buf0=0x%08lX buf1=0x%08lX buf2=0x%08lX\n",
+           (unsigned long)(u32)draw_frame,
+           (unsigned long)(u32)disp_frame,
+           (unsigned long)(u32)UI_FRAME_0,
+           (unsigned long)(u32)UI_FRAME_1,
+           (unsigned long)(u32)UI_FRAME_2);
+  ui_debug_log_line(line);
 }
 
 void video_resolution_small(void)
 {
   video_gu_sync_if_pending();
+  ui_mode_active = 0;
+  ui_debug_log_line("[EXIT_UI]\n");
   set_gba_resolution();
 
   disp_frame = (void *)0;
