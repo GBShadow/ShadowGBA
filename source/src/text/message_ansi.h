@@ -1658,7 +1658,7 @@
     "%4d/%2d/%2d %-3s %2d:%02d",
 
     // MSG_MENU_DATE_FMT_1
-    "%2d/%2d/%4d %-3s %2d:%02d",
+    "%02d/%02d/%04d %-3s %2d:%02d",
 
     // MSG_MAIN_MENU_TITLE
     "Menu",
@@ -1832,7 +1832,7 @@
     "%4d/%2d/%2d %-3s %2d:%02d:%02d",
 
     // MSG_STATE_MENU_DATE_FMT_1
-    "%2d/%2d/%4d %-3s %2d:%02d:%02d",
+    "%02d/%02d/%04d %-3s %2d:%02d:%02d",
 
     // MSG_STATE_MENU_DATE_NONE_0
     "----/--/-- --- --:--:--",

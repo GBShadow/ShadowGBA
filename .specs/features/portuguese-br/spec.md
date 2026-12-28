@@ -51,7 +51,7 @@ O ShadowGBA atualmente suporta apenas quatro idiomas (`option_language` `0..3`: 
 **Acceptance Criteria**:
 
 1. The header `source/src/message.h` SHALL declare `MSG_LANG_PTBR` immediately after `MSG_LANG_CHT` and change the table declaration from `extern const char *message[4][MSG_END]` to `extern const char *message[5][MSG_END]`. <!-- ubiquitous -->
-2. The file `source/src/text/message_ansi.h` SHALL define `MSG_LANG_PTBR` (`"Portugues (BR)"`) in all ANSI/GBK blocks and append the complete index-`4` Portuguese (BR) block matching every `MESSAGE_ITEM` slot (`0..MSG_END-1`), using ASCII-safe text (`0x20..0x7E` plus `FONT_*_GBK` constants matching English) and preserving the exact `printf` specifier sequence of `message[1]` (English). <!-- ubiquitous -->
+2. The file `source/src/text/message_ansi.h` SHALL define `MSG_LANG_PTBR` (`"Portugues (BR)"`) in all ANSI/GBK blocks and append the complete index-`4` Portuguese (BR) block matching every `MESSAGE_ITEM` slot (`0..MSG_END-1`), using ASCII-safe text (`0x20..0x7E` plus `FONT_*_GBK` constants matching English) and preserving the exact `printf` specifier sequence of `message[1]` (English), except zero-padded `%02d/%02d/%04d` on `MSG_MENU_DATE_FMT_1` and `MSG_STATE_MENU_DATE_FMT_1` per `I18N-09`. <!-- ubiquitous -->
 3. The file `source/src/message.c` SHALL initialize `const char *message[5][MSG_END]` and include `MSG_LANG_PTBR` (`"Portugues (BR)"`) in the Japanese block (index `0`). <!-- ubiquitous -->
 
 ### P1: Seleção, Persistência e Auto-Detecção de PT-BR (`gui.c`) ⭐ MVP
@@ -75,7 +75,8 @@ O ShadowGBA atualmente suporta apenas quatro idiomas (`option_language` `0..3`: 
 **Acceptance Criteria**:
 
 1. The file `source/src/gui.c` SHALL provide `static inline const char *tr(const char *en, const char *pt)` returning `pt` when `option_language == 4` and `en` otherwise, keeping JP/EN/CHS/CHT completely unchanged. <!-- ubiquitous -->
-2. WHEN `option_language == 4` THEN topbar titles, footer hints, `LIBRARY OPTIONS` modal, empty/detail panel labels (`Jogado:`, `Tipo: ROM GBA`, `Genero:`, `Jogadores:`, `Nota:`), custom `main_menu` / `emulator_menu` / `speed_menu` / `link_menu` entries, and save/load/auto-save/Ad-Hoc toasts SHALL render in ASCII-safe Portuguese (BR) without clipping or overlapping on `480×272`. <!-- event-driven -->
+2. WHEN `option_language == 4` THEN topbar titles, footer hints, `LIBRARY OPTIONS` modal, `SEARCH GAMES` modal, `OVERWRITE?` dialog, empty/detail panel labels (with and without metadata), custom `main_menu` / `emulator_menu` / `speed_menu` / `link_menu` entries and option values (`Desl.`, `Externa`, `Nenhum`, `Detalhado`), and save/load/auto-save/Ad-Hoc toasts SHALL render in ASCII-safe Portuguese (BR) without clipping or overlapping on `480×272`. <!-- event-driven -->
+3. WHEN `option_language == 4` THEN `get_timestamp_string()` and empty savestate placeholders SHALL use `DD/MM/YYYY` (`dia/mes/ano`, zero-padded `%02d/%02d/%04d`) regardless of PSP `date_format`, leaving other languages respecting PSP system `date_format`. <!-- event-driven -->
 
 ## Edge Cases
 
@@ -95,8 +96,9 @@ O ShadowGBA atualmente suporta apenas quatro idiomas (`option_language` `0..3`: 
 | I18N-06 | P1: Seleção, persistência e auto-detecção | Phase 2 | Done |
 | I18N-07 | P1: Tradução da UI Pixel GBA | Phase 2 | Done |
 | I18N-08 | P1: Tradução da UI Pixel GBA | Phase 2 | Done |
+| I18N-09 | P1: Tradução da UI Pixel GBA | Phase 2 | Done |
 
-**Coverage:** 8 total, 8 mapped to tasks, 0 unmapped
+**Coverage:** 9 total, 9 mapped to tasks, 0 unmapped
 
 ## Coverage (Join)
 
@@ -105,7 +107,7 @@ O ShadowGBA atualmente suporta apenas quatro idiomas (`option_language` `0..3`: 
 | `enum MESSAGE_ITEM` & `message[5][MSG_END]` (`source/src/message.{h,c}`) | I18N-01, I18N-03 |
 | Bloco PT-BR índice `4` (`source/src/text/message_ansi.h`) | I18N-02 |
 | `language_option[5]`, `% 5` clamp & `PSP_SYSTEMPARAM_LANGUAGE_PORTUGUESE` (`source/src/gui.c`) | I18N-04, I18N-05, I18N-06 |
-| Helper `tr(en, pt)` & rótulos Pixel GBA (`source/src/gui.c`) | I18N-07, I18N-08 |
+| Helper `tr(en, pt)` & rótulos Pixel GBA (`source/src/gui.c`) | I18N-07, I18N-08, I18N-09 |
 
 ## Success Criteria
 

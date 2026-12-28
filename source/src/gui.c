@@ -315,12 +315,6 @@ u32 option_solar_level = SOLAR_DEFAULT_LEVEL; /* 0..10 (Boktai) */
 u32 option_save_type_override = 0; /* 0=Auto..6=None */
 u32 option_link_debug_overlay = 0;
 u32 option_link_log_level = 1; /* 0=Off, 1=Info, 2=Verbose */
-static const char *save_type_options[7] = {
-  "Auto", "SRAM", "EEPROM 512B", "EEPROM 8K", "Flash 64K", "Flash 128K", "None"
-};
-static const char *lcd_filter_options[LCD_FILTER_MODE_COUNT] = {
-  "Off", "LCD Grid", "GBA Color", "LCD+Color", "Scanlines", "Scan+Color"
-};
 static int  g_lib_view_mode = LIB_VIEW_ALL;
 static char g_lib_query[LIB_META_QUERY_MAX + 1];
 static char g_lib_genre[LIB_META_FACET_MAX];
@@ -455,7 +449,6 @@ void draw_link_debug_overlay(void)
   print_string(line, 4, 262, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 }
 static const u32 autosave_minutes_table[7] = { 0, 5, 10, 15, 20, 30, 60 };
-static const char *autosave_options[7] = { "Off", "5 min", "10 min", "15 min", "20 min", "30 min", "60 min" };
 static u32 autosave_frame_counter = 0;
 
 static u32 clamp_autosave_index(u32 raw_val)
@@ -766,7 +759,7 @@ static void run_library_search_dialog(char *query, size_t max_len)
     pixel_fill_rect(76, 48, 404, 218, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(76, 48, 404, 218, COLOR_PIXEL_ACCENT);
     pixel_draw_rect(77, 49, 403, 217, COLOR_PIXEL_ACCENT);
-    print_string("SEARCH GAMES", 92, 60, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+    print_string(tr("SEARCH GAMES", "BUSCAR JOGOS"), 92, 60, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 
     pixel_fill_rect(92, 78, 388, 96, COLOR_PIXEL_GROUND);
     pixel_draw_rect(92, 78, 388, 96, COLOR_PIXEL_BORDER);
@@ -794,7 +787,7 @@ static void run_library_search_dialog(char *query, size_t max_len)
                    is_cur ? COLOR_PIXEL_FOCUS_FG : COLOR_PIXEL_INK, BG_NO_FILL);
     }
 
-    print_string("O: Type/OK   X: Cancel", 150, 204, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    print_string(tr("O: Type/OK   X: Cancel", "O: Digitar/OK  X: Canc."), 150, 204, COLOR_PIXEL_MUTED, BG_NO_FILL);
     flip_screen_cpu(1);
 
     act = get_gui_input();
@@ -1409,12 +1402,12 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
           }
           else
           {
-            print_string(is_dir ? "Type: Folder" : "Type: GBA ROM", PIXEL_DETAIL_X + 14, 152, COLOR_PIXEL_INK, BG_NO_FILL);
-            truncate_label(current_dir_short, dir_buf, 30);
-            print_string("Dir:", PIXEL_DETAIL_X + 14, 166, COLOR_PIXEL_MUTED, BG_NO_FILL);
-            print_string(dir_buf, PIXEL_DETAIL_X + 42, 166, COLOR_PIXEL_INK, BG_NO_FILL);
-            print_string(is_dir ? "O: Open folder" : "O: Launch game", PIXEL_DETAIL_X + 14, 184, COLOR_PIXEL_MUTED, BG_NO_FILL);
-            print_string("L/R: Switch ROM/DIR", PIXEL_DETAIL_X + 14, 198, COLOR_PIXEL_MUTED, BG_NO_FILL);
+            print_string(is_dir ? tr("Type: Folder", "Tipo: Pasta") : tr("Type: GBA ROM", "Tipo: ROM GBA"), PIXEL_DETAIL_X + 14, 152, COLOR_PIXEL_INK, BG_NO_FILL);
+            truncate_label(current_dir_short, dir_buf, 28);
+            print_string(tr("Dir:", "Pasta:"), PIXEL_DETAIL_X + 14, 166, COLOR_PIXEL_MUTED, BG_NO_FILL);
+            print_string(dir_buf, (u16)(PIXEL_DETAIL_X + (option_language == LANG_PTBR ? 54 : 42)), 166, COLOR_PIXEL_INK, BG_NO_FILL);
+            print_string(is_dir ? tr("O: Open folder", "O: Abrir pasta") : tr("O: Launch game", "O: Abrir jogo"), PIXEL_DETAIL_X + 14, 184, COLOR_PIXEL_MUTED, BG_NO_FILL);
+            print_string(tr("L/R: Switch ROM/DIR", "L/R: Trocar ROM/Pasta"), PIXEL_DETAIL_X + 14, 198, COLOR_PIXEL_MUTED, BG_NO_FILL);
           }
         }
 
@@ -1658,7 +1651,10 @@ static void get_savestate_info_path(const char *savestate_path, u16 *snapshot, c
 			print_string_ext_gbk(MSG[MSG_STATE_MENU_STATE_NONE], X_POS_CENTER, 74, COLOR15_WHITE, BG_NO_FILL, snapshot, GBA_SCREEN_WIDTH);
     }
 
-    sprintf(timestamp, "%s", MSG[(date_format == 0) ? MSG_STATE_MENU_DATE_NONE_0 : MSG_STATE_MENU_DATE_NONE_1]);
+    {
+      int eff_fmt = (option_language == LANG_PTBR) ? 2 : date_format;
+      sprintf(timestamp, "%s", MSG[(eff_fmt == 0) ? MSG_STATE_MENU_DATE_NONE_0 : MSG_STATE_MENU_DATE_NONE_1]);
+    }
   }
 
   scePowerUnlock(0);
@@ -1806,22 +1802,44 @@ u32 menu(void)
   const char *bios_mode_options[] =
   {
     "Auto",
-    "External",
+    tr("External", "Externa"),
     "HLE"
   };
 
   const char *rewind_options[] =
   {
-    "Off",
+    tr("Off", "Desl."),
     "1s",
     "2s"
   };
 
   const char *link_log_options[] =
   {
-    "Off",
+    tr("Off", "Desl."),
     "Info",
-    "Verbose"
+    tr("Verbose", "Detalhado")
+  };
+
+  const char *lcd_filter_disp[LCD_FILTER_MODE_COUNT] =
+  {
+    tr("Off", "Desl."),
+    tr("LCD Grid", "Grade LCD"),
+    tr("GBA Color", "Cor GBA"),
+    tr("LCD+Color", "LCD+Cor"),
+    "Scanlines",
+    "Scan+Cor"
+  };
+  if (option_language != LANG_PTBR)
+    lcd_filter_disp[5] = "Scan+Color";
+
+  const char *autosave_disp[7] =
+  {
+    tr("Off", "Desl."), "5 min", "10 min", "15 min", "20 min", "30 min", "60 min"
+  };
+
+  const char *save_type_disp[7] =
+  {
+    "Auto", "SRAM", "EEPROM 512B", "EEPROM 8K", "Flash 64K", "Flash 128K", tr("None", "Nenhum")
   };
 
   const char *link_room_options[] =
@@ -2086,15 +2104,15 @@ u32 menu(void)
           pixel_fill_rect(90, 82, 390, 186, COLOR_PIXEL_GROUND2);
           pixel_draw_rect(90, 82, 390, 186, COLOR_PIXEL_DANGER);
           pixel_draw_rect(91, 83, 389, 185, COLOR_PIXEL_DANGER);
-          print_string("OVERWRITE?", 108, 98, COLOR_PIXEL_DANGER, BG_NO_FILL);
-          sprintf(msg_line, "Slot %d already has a saved state.", (int)savestate_slot);
+          print_string(tr("OVERWRITE?", "SOBRESCREVER?"), 108, 98, COLOR_PIXEL_DANGER, BG_NO_FILL);
+          sprintf(msg_line, tr("Slot %d already has a saved state.", "Slot %d ja possui um save salvo."), (int)savestate_slot);
           print_string(msg_line, 108, 118, COLOR_PIXEL_INK, BG_NO_FILL);
-          print_string("Overwrite with current state?", 108, 134, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string(tr("Overwrite with current state?", "Sobrescrever com o estado atual?"), 108, 134, COLOR_PIXEL_MUTED, BG_NO_FILL);
 
           pixel_draw_rect(208, 156, 282, 174, COLOR_PIXEL_BORDER);
-          print_string("Cancel (X)", 216, 160, COLOR_PIXEL_INK, BG_NO_FILL);
+          print_string(tr("Cancel (X)", "Canc. (X)"), 216, 160, COLOR_PIXEL_INK, BG_NO_FILL);
           pixel_fill_rect(294, 156, 378, 174, COLOR_PIXEL_DANGER);
-          print_string("Save (O)", 306, 160, COLOR_PIXEL_INK, BG_NO_FILL);
+          print_string(tr("Save (O)", "Salvar (O)"), 306, 160, COLOR_PIXEL_INK, BG_NO_FILL);
 
           draw_pixel_footer(FOOTER_MODE_SLOTS, "");
           flip_screen(1);
@@ -2180,7 +2198,7 @@ u32 menu(void)
     {
       pixel_fill_rect(96, 110, 384, 152, COLOR_PIXEL_GROUND2);
       pixel_draw_rect(96, 110, 384, 152, COLOR_PIXEL_DANGER);
-      print_string(tr("Rewind disabled in Ad-Hoc", "Rewind off no Ad-Hoc"), 128, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+      print_string(tr("Rewind disabled in Ad-Hoc", "Retroceder off no Ad-Hoc"), 128, 126, COLOR_PIXEL_INK, BG_NO_FILL);
       flip_screen_cpu(1);
       sceKernelDelayThread(900000);
       return;
@@ -2687,11 +2705,11 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_2], on_off_options, &option_screen_filter, 2, MSG_OPTION_MENU_HELP_2, 2),
 
-    STRING_SELECTION_OPTION(NULL, tr("LCD filter: %s", "Filtro LCD: %s"), lcd_filter_options, &option_lcd_filter, LCD_FILTER_MODE_COUNT, MSG_OPTION_MENU_HELP_2, 3),
+    STRING_SELECTION_OPTION(NULL, tr("LCD filter: %s", "Filtro LCD: %s"), lcd_filter_disp, &option_lcd_filter, LCD_FILTER_MODE_COUNT, MSG_OPTION_MENU_HELP_2, 3),
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_SHOW_FPS], on_off_options, &psp_fps_debug, 2, MSG_OPTION_MENU_HELP_SHOW_FPS, 4),
 
-    STRING_SELECTION_ACTION_OPTION(menu_rewind_changed, NULL, "Rewind: %s", rewind_options, &option_rewind_mode, 3, MSG_OPTION_MENU_HELP_9, 5),
+    STRING_SELECTION_ACTION_OPTION(menu_rewind_changed, NULL, tr("Rewind: %s", "Retroceder: %s"), rewind_options, &option_rewind_mode, 3, MSG_OPTION_MENU_HELP_9, 5),
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_3], frameskip_options, &option_frameskip_type, 3, MSG_OPTION_MENU_HELP_3, 6),
 
@@ -2709,13 +2727,13 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_9], update_backup_options, &option_update_backup, 2, MSG_OPTION_MENU_HELP_9, 13),
 
-    STRING_SELECTION_ACTION_OPTION(menu_autosave_changed, NULL, "Auto-save: %s", autosave_options, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 14),
+    STRING_SELECTION_ACTION_OPTION(menu_autosave_changed, NULL, tr("Auto-save: %s", "Auto-salvar: %s"), autosave_disp, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 14),
 
     STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 5, MSG_OPTION_MENU_HELP_10, 15),
 
     NUMERIC_SELECTION_ACTION_OPTION(menu_solar_changed, NULL, tr("Solar level: %d", "Nivel solar: %d"), &option_solar_level, 11, MSG_OPTION_MENU_HELP_9, 16),
 
-    STRING_SELECTION_ACTION_OPTION(menu_save_type_changed, NULL, tr("Save type: %s", "Tipo de save: %s"), save_type_options, &option_save_type_override, 7, MSG_OPTION_MENU_HELP_9, 17),
+    STRING_SELECTION_ACTION_OPTION(menu_save_type_changed, NULL, tr("Save type: %s", "Tipo de save: %s"), save_type_disp, &option_save_type_override, 7, MSG_OPTION_MENU_HELP_9, 17),
 
     ACTION_OPTION(menu_default, NULL, MSG[MSG_OPTION_MENU_DEFAULT], MSG_OPTION_MENU_HELP_DEFAULT, 18),
 
@@ -3345,7 +3363,8 @@ static void get_timestamp_string(char *buffer, u16 msg_id, ScePspDateTime *msg_t
     MSG[MSG_DAYW_0], MSG[MSG_DAYW_1], MSG[MSG_DAYW_2], MSG[MSG_DAYW_3], MSG[MSG_DAYW_4], MSG[MSG_DAYW_5], MSG[MSG_DAYW_6], ""
   };
 
-  switch (date_format)
+  int eff_fmt = (option_language == LANG_PTBR) ? 2 : date_format;
+  switch (eff_fmt)
   {
     case 0: // DATE_FORMAT_YYYYMMDD
       sprintf(buffer, MSG[msg_id + 0], msg_time->year, msg_time->month, msg_time->day, week_str[day_of_week], msg_time->hour, msg_time->minute, msg_time->second, (msg_time->microsecond / 1000));
