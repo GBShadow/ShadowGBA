@@ -46,9 +46,11 @@ Dentro da pasta de ROMs selecionada (`ShadowGBA/roms/gba/`), o scraper cria e at
 ### 1. Pelo pacote `ShadowGBA-PSP.zip` (sem `npm install`)
 
 1. Extraia **`ShadowGBA-PSP.zip`** — ele contém as pastas `ShadowGBA/` (para copiar para `ms0:/PSP/GAME/`) e `ShadowGBA-Scraper/` (para rodar no PC).
-2. Abra o scraper:
-   - **Windows:** dê duplo clique em `ShadowGBA-Scraper\start-scraper.bat`
-   - **Linux / macOS:** execute `sh ShadowGBA-Scraper/start-scraper.sh`
+2. Abra o scraper com **duplo clique**:
+   - **Windows:** `ShadowGBA-Scraper\start-scraper.bat`
+   - **macOS:** `ShadowGBA-Scraper/ShadowGBA-Scraper.command` *(no Finder, `.command` abre o Terminal automaticamente; se o Gatekeeper avisar na primeira vez, clique com botão direito → Abrir)*
+   - **Linux:** `./ShadowGBA-Scraper/start-scraper.sh` *(já versionado com permissão executável; caso use gerenciador de arquivos, ative "Executar como programa" / "Run in Terminal")*
+   - *Nota:* Se rodar direto de um clone do repositório sem `dist/` compilado, os scripts executam `npm install` + `npm run build` automaticamente na primeira vez.
 3. O navegador abre automaticamente em **`http://127.0.0.1:4321`** (acesso apenas local).
 4. *(Opcional)* Clique em **`CONTA / LOGIN`** no canto superior direito para conectar sua conta:
    - **Libretro Thumbnails:** **já vem ativo sem login** — baixa capas oficiais No-Intro diretamente (não inclui ano/gênero/sinopse).

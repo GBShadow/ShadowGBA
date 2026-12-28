@@ -104,7 +104,7 @@ ShadowGBA/
 
 O app companheiro multiplataforma (**Windows, Linux e macOS**) já acompanha o **`ShadowGBA-PSP.zip`** na pasta **`ShadowGBA-Scraper/`** (requer apenas Node.js 18+):
 
-1. Abra `start-scraper.bat` (Windows) ou `sh start-scraper.sh` (Linux/macOS).
+1. Abra com duplo clique: `start-scraper.bat` (Windows), `ShadowGBA-Scraper.command` (macOS) ou `./start-scraper.sh` (Linux).
 2. Aponte a busca para **`ShadowGBA/roms/gba/`** dentro da pasta do emulador (se apontar para a raiz `ShadowGBA/`, ele redireciona automaticamente para `roms/gba/`).
 3. As capas `124×84` (`covers/<rom>.png`), metadados (`covers/<rom>.txt`) e `gamelist.xml` opcional são gravados diretamente onde o emulador lê.
 4. Guia completo (incluindo tela **`CONTA / LOGIN`** e CLI): [`tools/scraper/README.md`](tools/scraper/README.md).

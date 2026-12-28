@@ -67,8 +67,8 @@ jobs:
           mkdir -p package-bundle/ShadowGBA-Scraper/dist-server
           cp -r dist package-bundle/ShadowGBA-Scraper/
           cp -r dist-server/server package-bundle/ShadowGBA-Scraper/dist-server/
-          cp package.json README.md .env.example start-scraper.bat start-scraper.sh package-bundle/ShadowGBA-Scraper/
-          chmod +x package-bundle/ShadowGBA-Scraper/start-scraper.sh
+          cp package.json README.md .env.example start-scraper.bat start-scraper.sh ShadowGBA-Scraper.command package-bundle/ShadowGBA-Scraper/
+          chmod +x package-bundle/ShadowGBA-Scraper/start-scraper.sh package-bundle/ShadowGBA-Scraper/ShadowGBA-Scraper.command
           (cd package-bundle/ShadowGBA-Scraper && npm install --omit=dev --no-audit --no-fund)
 
       - name: Upload built ShadowGBA-Scraper bundle
@@ -102,8 +102,8 @@ jobs:
           mkdir -p dist/ShadowGBA/roms/gba/covers dist/ShadowGBA/roms/gba/patches
           mkdir -p dist/ShadowGBA/save dist/ShadowGBA/state dist/ShadowGBA/cfg dist/ShadowGBA/snap dist/ShadowGBA/cheat
           printf 'rom_directory = roms/gba/\nsave_directory = save/\nsave_state_directory = state/\ngame_config_directory = cfg/\nsnapshot_directory = snap/\ncheat_directory = cheat/\n' > dist/ShadowGBA/dir.ini
-          printf 'ShadowGBA Package\n1) Copy ShadowGBA/ to ms0:/PSP/GAME/\n2) ROMs: ShadowGBA/roms/gba/ (covers & metadata: covers/<rom>.png + .txt, patches: patches/)\n3) Companion Scraper (Windows/Linux/macOS, Node.js 18+): run ShadowGBA-Scraper/start-scraper.bat or sh ShadowGBA-Scraper/start-scraper.sh\n4) Optional external BIOS: gba_bios.bin (16384 bytes) inside ShadowGBA/\n' > dist/ShadowGBA/README.txt
-          chmod +x dist/ShadowGBA-Scraper/start-scraper.sh
+          printf 'ShadowGBA Package\n1) Copy ShadowGBA/ to ms0:/PSP/GAME/\n2) ROMs: ShadowGBA/roms/gba/ (covers & metadata: covers/<rom>.png + .txt, patches: patches/)\n3) Companion Scraper (Node.js 18+):\n   - Windows: double-click ShadowGBA-Scraper/start-scraper.bat\n   - macOS: double-click ShadowGBA-Scraper/ShadowGBA-Scraper.command\n   - Linux: double-click or run ./ShadowGBA-Scraper/start-scraper.sh\n4) Optional external BIOS: gba_bios.bin (16384 bytes) inside ShadowGBA/\n' > dist/ShadowGBA/README.txt
+          chmod +x dist/ShadowGBA-Scraper/start-scraper.sh dist/ShadowGBA-Scraper/ShadowGBA-Scraper.command
           (cd dist && zip -r ../ShadowGBA-PSP.zip ShadowGBA/ ShadowGBA-Scraper/)
           ls -lh ShadowGBA-PSP.zip
           unzip -l ShadowGBA-PSP.zip | head -n 40
@@ -135,7 +135,10 @@ jobs:
 
             ### ShadowGBA-Scraper (Windows, Linux e macOS)
             Extraído junto na pasta **`ShadowGBA-Scraper/`** (requer apenas Node.js 18+):
-            1. Execute `start-scraper.bat` (Windows) ou `sh start-scraper.sh` (Linux/macOS).
+            1. Execute com duplo clique:
+               - **Windows:** `ShadowGBA-Scraper/start-scraper.bat`
+               - **macOS:** `ShadowGBA-Scraper/ShadowGBA-Scraper.command`
+               - **Linux:** `./ShadowGBA-Scraper/start-scraper.sh`
             2. Aponte a busca para **`ShadowGBA/roms/gba/`** (se apontar para a raiz `ShadowGBA/`, ele redireciona automaticamente para `roms/gba/`).
             3. **Libretro Thumbnails** já baixa capas oficiais sem login. Para metadados completos, use o botão **`CONTA / LOGIN`** (**ScreenScraper** / **TheGamesDB**).
             4. Veja detalhes em `ShadowGBA-Scraper/README.md`.
