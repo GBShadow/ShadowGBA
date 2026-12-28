@@ -21,7 +21,7 @@
 #include "common.h"
 
 
-const char *message[4][MSG_END] =
+const char *message[5][MSG_END] =
 {
   {
     //MSG_TURBO
@@ -499,6 +499,9 @@ const char *message[4][MSG_END] =
 
     // MSG_LANG_CHT
     "íÜçëåÍî…Èì",
+
+    // MSG_LANG_PTBR
+    "Portugues (BR)",
 
     // MSG_SS_DATE_FMT_0
     "%04d_%02d_%02d_%s%02d_%02d_%02d_%03d",

@@ -216,6 +216,7 @@ enum MESSAGE_ITEM
   MSG_LANG_ENGLISH,
   MSG_LANG_CHS,
   MSG_LANG_CHT,
+  MSG_LANG_PTBR,
 
   MSG_SS_DATE_FMT_0,
   MSG_SS_DATE_FMT_1,
@@ -254,6 +255,6 @@ enum MESSAGE_ITEM
   MSG_END
 };
 
-extern const char *message[4][MSG_END];
+extern const char *message[5][MSG_END];
 
 #endif /* MESSAGE_H */

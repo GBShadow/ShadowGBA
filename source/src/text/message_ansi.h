@@ -475,6 +475,9 @@
     // MSG_LANG_CHT
     "Chinese Traditional",
 
+    // MSG_LANG_PTBR
+    "Portugues (BR)",
+
     // MSG_SS_DATE_FMT_0
     "%04d_%02d_%02d_%s%02d_%02d_%02d_%03d",
 
@@ -1019,6 +1022,9 @@
 
     // MSG_LANG_CHT
     "繁體中文",
+
+    // MSG_LANG_PTBR
+    "Portugues (BR)",
 
     // MSG_SS_DATE_FMT_0
     "%04d_%02d_%02d_%s%02d_%02d_%02d_%03d",
@@ -1565,6 +1571,9 @@
     // MSG_LANG_CHT
     "繁體中文",
 
+    // MSG_LANG_PTBR
+    "Portugues (BR)",
+
     // MSG_SS_DATE_FMT_0
     "%04d_%02d_%02d_%s%02d_%02d_%02d_%03d",
 
@@ -1631,4 +1640,552 @@
 
     // MSG_BLANK
     ""
+  },
+  {
+    //MSG_TURBO
+	"--FF--",
+
+    //MSG_CHARGE
+	"[DC IN]",
+
+    //MSG_BUFFER
+	"Buffer ROM %2dMB",
+
+    // MSG_BROWSER_HELP
+    "○:Abrir  ×:Menu  □:" FONT_UP_DIRECTORY_GBK,
+
+    // MSG_MENU_DATE_FMT_0
+    "%4d/%2d/%2d %-3s %2d:%02d",
+
+    // MSG_MENU_DATE_FMT_1
+    "%2d/%2d/%4d %-3s %2d:%02d",
+
+    // MSG_MAIN_MENU_TITLE
+    "Menu",
+
+    // MSG_MAIN_MENU_0
+    "Carregar state: %d",
+
+    // MSG_MAIN_MENU_1
+    "Salvar state  : %d",
+
+    // MSG_MAIN_MENU_2
+    "Detalhes savestate " FONT_R_TRIGGER_GBK,
+
+    // MSG_MAIN_MENU_3
+    "Captura de tela: %s",
+
+    // MSG_MAIN_MENU_4
+    "Opcoes do Emulador",
+
+    // MSG_MAIN_MENU_5
+    "Config. controles",
+
+    // MSG_MAIN_MENU_6
+    "Config. analogico",
+
+	//MSG_MAIN_MENU_CHEAT
+    "Opcoes de cheats",
+
+    // MSG_MAIN_MENU_7
+    "Abrir jogo " FONT_L_TRIGGER_GBK,
+
+    // MSG_MAIN_MENU_8
+    "Reiniciar",
+
+    // MSG_MAIN_MENU_9
+    "Voltar ao jogo",
+
+    // MSG_MAIN_MENU_10
+    "Suspender",
+
+    // MSG_MAIN_MENU_11
+    "Sair do ShadowGBA",
+
+    // MSG_MAIN_MENU_HELP_0
+    "○:Carreg.  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Slot",
+
+    // MSG_MAIN_MENU_HELP_1
+    "○:Salvar   " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Slot",
+
+    // MSG_MAIN_MENU_HELP_2
+    "○:Submenu  " FONT_R_TRIGGER_GBK ":Atalho",
+
+    // MSG_MAIN_MENU_HELP_3
+    "○:Salvar img  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Formato",
+
+    // MSG_MAIN_MENU_HELP_4
+    "○:Submenu",
+
+    // MSG_MAIN_MENU_HELP_5
+    "○:Submenu",
+
+    // MSG_MAIN_MENU_HELP_6
+    "○:Submenu",
+
+    // MSG_MAIN_MENU_HELP_CHEAT
+    "○:Gerenciar cheats",
+
+    // MSG_MAIN_MENU_HELP_7
+    "○:Biblioteca  " FONT_L_TRIGGER_GBK ":Atalho",
+
+    // MSG_MAIN_MENU_HELP_8
+    "○:Reiniciar jogo",
+
+    // MSG_MAIN_MENU_HELP_9
+    "○:Voltar ao jogo",
+
+    // MSG_MAIN_MENU_HELP_10
+    "○:Modo suspensao",
+
+    // MSG_MAIN_MENU_HELP_11
+    "○:Sair",
+
+    // MSG_OPTION_MENU_TITLE
+    "Opcoes do Emulador",
+
+    // MSG_OPTION_MENU_0
+    "Modo de tela   : %s",
+
+    // MSG_OPTION_MENU_1
+    "Ampliacao      : %d%%",
+
+    // MSG_OPTION_MENU_2
+    "Filtro bilinear: %s",
+
+    // MSG_OPTION_MENU_SHOW_FPS
+    "Mostrar FPS    : %s",
+
+    // MSG_OPTION_MENU_3
+    "Tipo frameskip : %s",
+
+    // MSG_OPTION_MENU_4
+    "Valor frameskip: %d",
+
+    // MSG_OPTION_MENU_5
+    "Clock da CPU   : %s",
+
+    // MSG_OPTION_MENU_6
+    "Volume de som  : %s",
+
+    // MSG_OPTION_MENU_7
+    "Otimizar pilha : %s",
+
+    // MSG_OPTION_MENU_8
+    "Iniciar p/ BIOS: %s",
+
+    // MSG_OPTION_MENU_9
+    "Atualiz. backup: %s",
+
+    // MSG_OPTION_MENU_10
+    "Idioma         : %s",
+
+    // MSG_OPTION_MENU_DEFAULT
+    "Restaurar",
+
+    // MSG_OPTION_MENU_11
+    "Voltar",
+
+    // MSG_OPTION_MENU_HELP_0
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   todos",
+
+    // MSG_OPTION_MENU_HELP_1
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   todos",
+
+    // MSG_OPTION_MENU_HELP_2
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   todos",
+
+    // MSG_OPTION_MENU_HELP_SHOW_FPS
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   emulador",
+
+    // MSG_OPTION_MENU_HELP_3
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   todos",
+
+    // MSG_OPTION_MENU_HELP_4
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   todos",
+
+    // MSG_OPTION_MENU_HELP_5
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   todos",
+
+    // MSG_OPTION_MENU_HELP_6
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   todos",
+
+    // MSG_OPTION_MENU_HELP_7
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   emulador",
+
+    // MSG_OPTION_MENU_HELP_8
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   emulador",
+
+    // MSG_OPTION_MENU_HELP_9
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   emulador",
+
+    // MSG_OPTION_MENU_HELP_10
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.   emulador",
+
+    // MSG_OPTION_MENU_HELP_DEFAULT
+    "○:Restaurar padroes",
+
+    // MSG_OPTION_MENU_HELP_11
+    "○:Menu principal",
+
+    // MSG_STATE_MENU_DATE_FMT_0
+    "%4d/%2d/%2d %-3s %2d:%02d:%02d",
+
+    // MSG_STATE_MENU_DATE_FMT_1
+    "%2d/%2d/%4d %-3s %2d:%02d:%02d",
+
+    // MSG_STATE_MENU_DATE_NONE_0
+    "----/--/-- --- --:--:--",
+
+    // MSG_STATE_MENU_DATE_NONE_1
+    "--/--/---- --- --:--:--",
+
+    // MSG_STATE_MENU_STATE_NONE
+    "Sem dados neste slot",
+
+    // MSG_STATE_MENU_TITLE
+    "Savestate",
+
+    // MSG_STATE_MENU_0
+    "",
+
+    // MSG_STATE_MENU_1
+    "Carregar state de arquivo",
+
+    // MSG_STATE_MENU_2
+    "Voltar",
+
+    // MSG_STATE_MENU_HELP_0
+    "○:Executar  " FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.",
+
+    // MSG_STATE_MENU_HELP_1
+    "○:Navegador de arquivos",
+
+    // MSG_STATE_MENU_HELP_2
+    "○:Menu principal",
+
+    // MSG_PAD_MENU_TITLE
+    "Config. controles",
+
+    // MSG_PAD_MENU_0
+    "↑　　 : %s",
+
+    // MSG_PAD_MENU_1
+    "↓　　 : %s",
+
+    // MSG_PAD_MENU_2
+    "←　　 : %s",
+
+    // MSG_PAD_MENU_3
+    "→　　 : %s",
+
+    // MSG_PAD_MENU_4
+    "○　　 : %s",
+
+    // MSG_PAD_MENU_5
+    "×　　 : %s",
+
+    // MSG_PAD_MENU_6
+    "□　　 : %s",
+
+    // MSG_PAD_MENU_7
+    "△　　 : %s",
+
+    // MSG_PAD_MENU_8
+    FONT_L_TRIGGER_GBK "　　 : %s",
+
+    // MSG_PAD_MENU_9
+    FONT_R_TRIGGER_GBK "　　 : %s",
+
+    // MSG_PAD_MENU_10
+    "START  : %s",
+
+    // MSG_PAD_MENU_11
+    "SELECT : %s",
+
+    // MSG_PAD_MENU_12
+    "Voltar",
+
+    // MSG_PAD_MENU_HELP_0
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.",
+
+    // MSG_PAD_MENU_HELP_1
+    "○:Menu principal",
+
+    //PAD Config
+
+    // MSG_PAD_MENU_CFG_0
+    "↑",
+
+    // MSG_PAD_MENU_CFG_1
+    "↓",
+
+    // MSG_PAD_MENU_CFG_2
+    "←",
+
+    // MSG_PAD_MENU_CFG_3
+    "→",
+
+    // MSG_PAD_MENU_CFG_4
+    "A",
+
+    // MSG_PAD_MENU_CFG_5
+    "B",
+
+    // MSG_PAD_MENU_CFG_6
+    "L",
+
+    // MSG_PAD_MENU_CFG_7
+    "R",
+
+    // MSG_PAD_MENU_CFG_8
+    "START",
+
+    // MSG_PAD_MENU_CFG_9
+    "SELECT",
+
+    // MSG_PAD_MENU_CFG_10
+    "menu",
+
+    // MSG_PAD_MENU_CFG_11
+    "avanco rapido",
+
+    // MSG_PAD_MENU_CFG_12
+    "carregar state",
+
+    // MSG_PAD_MENU_CFG_13
+    "salvar state",
+
+    // MSG_PAD_MENU_CFG_14
+    "TURBO A",
+
+    // MSG_PAD_MENU_CFG_15
+    "TURBO B",
+
+    // MSG_PAD_MENU_CFG_16
+    "TURBO L",
+
+    // MSG_PAD_MENU_CFG_17
+    "TURBO R",
+
+    // MSG_PAD_MENU_CFG_18
+    "mostrar fps",
+
+    // MSG_PAD_MENU_CFG_19
+    "nenhum",
+
+    // MSG_A_PAD_MENU_TITLE
+    "Config. analogico",
+
+    // MSG_A_PAD_MENU_0
+    "Analog. ↑ : %s",
+
+    // MSG_A_PAD_MENU_1
+    "Analog. ↓ : %s",
+
+    // MSG_A_PAD_MENU_2
+    "Analog. ← : %s",
+
+    // MSG_A_PAD_MENU_3
+    "Analog. → : %s",
+
+    // MSG_A_PAD_MENU_4
+    "Ativar analogico  : %s",
+
+    // MSG_A_PAD_MENU_5
+    "Sensib. analogico : %d",
+
+    // MSG_A_PAD_MENU_6
+    "Voltar",
+
+    // MSG_A_PAD_MENU_HELP_0
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.",
+
+    // MSG_A_PAD_MENU_HELP_1
+    FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Selec.",
+
+    // MSG_A_PAD_MENU_HELP_2
+    "○:Menu principal",
+
+	//MSG_CHEAT_MENU_TITLE,
+	"Opcoes de cheats",
+
+	//MSG_CHEAT_MENU_NON_LOAD,
+	"(nao) %2d: ------------------------",
+
+	//MSG_CHEAT_MENU_0,
+	"%%s %2d: %s",
+
+	//MSG_CHEAT_MENU_1,
+	"Carregar Cheats  " FONT_L_TRIGGER_GBK,
+
+	//MSG_CHEAT_MENU_2,
+	"Voltar",
+
+	//MSG_CHEAT_MENU_3,
+	"pagina cheat: %d",
+
+	//MSG_CHEAT_MENU_HELP_0,
+	FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Ativar/desativar",
+
+	//MSG_CHEAT_MENU_HELP_1,
+	"○:Abrir cheats  "FONT_L_TRIGGER_GBK ":Atalho",
+
+	//MSG_CHEAT_MENU_HELP_2,
+	"○:Menu principal",
+
+	//MSG_CHEAT_MENU_HELP_3,
+	FONT_CURSOR_LEFT_GBK FONT_CURSOR_RIGHT_GBK ":Mudar pagina",
+
+    // MSG_NON_LOAD_GAME
+    "Nenhum jogo aberto",
+
+    // MSG_DAYW_0
+    "DOM",
+
+    // MSG_DAYW_1
+    "SEG",
+
+    // MSG_DAYW_2
+    "TER",
+
+    // MSG_DAYW_3
+    "QUA",
+
+    // MSG_DAYW_4
+    "QUI",
+
+    // MSG_DAYW_5
+    "SEX",
+
+    // MSG_DAYW_6
+    "SAB",
+
+    // MSG_YES
+    "SIM",
+
+    // MSG_NO
+    "NAO",
+
+    // MSG_ON
+    "LIG",
+
+    // MSG_OFF
+    "DES",
+
+    // MSG_ENABLED
+    "LIG ",
+
+    // MSG_DISABLED
+    "DES ",
+
+    // MSG_AUTO
+    "AUTO",
+
+    // MSG_MANUAL
+    "MANUAL",
+
+    // MSG_EXITONLY
+    "Ao Sair",
+
+    // MSG_LOAD
+    "ABRIR",
+
+    // MSG_SAVE
+    "SALV.",
+
+    // MSG_SCN_SCALED_NONE
+    "100% GU",
+
+    // MSG_SCN_SCALED_X15_GU
+    "150% GU",
+
+    // MSG_SCN_SCALED_X15_SW
+    "150% SW",
+
+    // MSG_SCN_SCALED_USER
+    "USER GU",
+
+    // MSG_LANG_JAPANESE
+    "Japones",
+
+    // MSG_LANG_ENGLISH
+    "Ingles",
+
+    // MSG_LANG_CHS
+    "Chines Simpl.",
+
+    // MSG_LANG_CHT
+    "Chines Trad.",
+
+    // MSG_LANG_PTBR
+    "Portugues (BR)",
+
+    // MSG_SS_DATE_FMT_0
+    "%04d_%02d_%02d_%s%02d_%02d_%02d_%03d",
+
+    // MSG_SS_DATE_FMT_1
+    "%02d_%02d_%04d_%s%02d_%02d_%02d_%03d",
+
+    // MSG_ERR_SET_DIR_0
+    "ERRO [%s] Diretorio invalido.",
+
+    // MSG_ERR_SET_DIR_1
+    "ERRO [%s] Nao especificado.",
+
+    // MSG_ERR_SET_DIR_2
+    "Ocorreu um erro. Definido para os seguintes diretorios.\n%s",
+
+    // png.c
+    // MSG_ERR_SS_PNG_0
+    "Nao foi possivel alocar memoria para PNG.",
+
+    // MSG_ERR_SS_PNG_1
+    "Nao foi possivel codificar imagem PNG.",
+
+    // memory.c
+    // MSG_LOADING_ROM
+    "Carregando...",
+
+    // MSG_SEARCHING_BACKUP_ID
+    "Buscando BACKUP ID",
+
+    // main.c
+    // MSG_GBA_SLEEP_MODE
+    "MODO SUSPENSAO",
+
+    // MSG_ERR_LOAD_DIR_INI
+    "Nao foi possivel carregar dir.ini.\nTudo definido para o diretorio:\n%s",
+
+    // MSG_ERR_BIOS_NONE
+    "Nao foi possivel carregar arquivo BIOS.",
+
+    // MSG_ERR_LOAD_GAMEPACK
+    "Nao foi possivel carregar o jogo.",
+
+    // MSG_ERR_OPEN_GAMEPACK
+    "Nao foi possivel abrir o jogo.",
+
+    // MSG_ERR_START_CALLBACK_THREAD
+    "Nao foi possivel iniciar thread callback.",
+
+    // sound.c
+    // MSG_ERR_RESERVE_AUDIO_CHANNEL
+    "Nao foi possivel reservar canal de audio.",
+
+    // MSG_ERR_START_SOUND_THEREAD
+    "Nao foi possivel iniciar thread de som.",
+
+    // MSG_ERR_MALLOC
+    "Nao foi possivel alocar memoria.",
+
+    // MSG_ERR_CONT
+    "Pressione qualquer botao para continuar.",
+
+    // MSG_ERR_QUIT
+    "Pressione qualquer botao para sair.",
+
+    // MSG_BLANK
+    ""
   }
+
