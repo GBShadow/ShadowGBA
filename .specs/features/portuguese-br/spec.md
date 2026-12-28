@@ -90,11 +90,11 @@ O ShadowGBA atualmente suporta apenas quatro idiomas (`option_language` `0..3`: 
 | I18N-01 | P1: Tabela de mensagens PT-BR | Phase 1 | Done |
 | I18N-02 | P1: Tabela de mensagens PT-BR | Phase 1 | Done |
 | I18N-03 | P1: Tabela de mensagens PT-BR | Phase 1 | Done |
-| I18N-04 | P1: Seleção, persistência e auto-detecção | Phase 2 | Pending |
-| I18N-05 | P1: Seleção, persistência e auto-detecção | Phase 2 | Pending |
-| I18N-06 | P1: Seleção, persistência e auto-detecção | Phase 2 | Pending |
-| I18N-07 | P1: Tradução da UI Pixel GBA | Phase 2 | Pending |
-| I18N-08 | P1: Tradução da UI Pixel GBA | Phase 2 | Pending |
+| I18N-04 | P1: Seleção, persistência e auto-detecção | Phase 2 | Done |
+| I18N-05 | P1: Seleção, persistência e auto-detecção | Phase 2 | Done |
+| I18N-06 | P1: Seleção, persistência e auto-detecção | Phase 2 | Done |
+| I18N-07 | P1: Tradução da UI Pixel GBA | Phase 2 | Done |
+| I18N-08 | P1: Tradução da UI Pixel GBA | Phase 2 | Done |
 
 **Coverage:** 8 total, 8 mapped to tasks, 0 unmapped
 

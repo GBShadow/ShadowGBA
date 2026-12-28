@@ -325,7 +325,15 @@ static int  g_lib_view_mode = LIB_VIEW_ALL;
 static char g_lib_query[LIB_META_QUERY_MAX + 1];
 static char g_lib_genre[LIB_META_FACET_MAX];
 static char g_lib_year[12];
+#define LANG_PTBR (4)
+
+static inline const char *tr(const char *en, const char *pt)
+{
+  return (option_language == LANG_PTBR) ? pt : en;
+}
+
 static const char *g_lib_view_names[3] = { "All", "Favorites", "Recent" };
+static const char *g_lib_view_names_pt[3] = { "Todos", "Favoritos", "Recentes" };
 
 static int sort_recent_function(const void *a, const void *b)
 {
@@ -627,33 +635,33 @@ static void draw_pixel_footer(int mode, const char *right_text)
 
   if (mode == FOOTER_MODE_LIBRARY)
   {
-    draw_psp_key_icon(x, y_icon, 'O'); print_string("Launch",  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
-    draw_psp_key_icon(x, y_icon, 'X'); print_string("Back",    x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
-    draw_psp_key_icon(x, y_icon, 'T'); print_string("Folder",  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
-    draw_psp_key_icon(x, y_icon, 'S'); print_string("Options", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    draw_psp_key_icon(x, y_icon, 'O'); print_string(tr("Launch",  "Abrir"),  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
+    draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Back",    "Voltar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
+    draw_psp_key_icon(x, y_icon, 'T'); print_string(tr("Folder",  "Pasta"),  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
+    draw_psp_key_icon(x, y_icon, 'S'); print_string(tr("Options", "Opcoes"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
   else if (mode == FOOTER_MODE_EMPTY)
   {
-    draw_psp_key_icon(x, y_icon, 'X'); print_string("Back",    x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
-    draw_psp_key_icon(x, y_icon, 'S'); print_string("Options", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Back",    "Voltar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
+    draw_psp_key_icon(x, y_icon, 'S'); print_string(tr("Options", "Opcoes"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
   else if (mode == FOOTER_MODE_MENU)
   {
-    draw_psp_key_icon(x, y_icon, 'O'); print_string("Select", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
-    draw_psp_key_icon(x, y_icon, 'X'); print_string("Close",  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 60;
-    print_string("^v Navigate", x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    draw_psp_key_icon(x, y_icon, 'O'); print_string(tr("Select", "Selec."), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
+    draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Close",  "Fechar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 60;
+    print_string(tr("^v Navigate", "^v Navegar"), x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
   else if (mode == FOOTER_MODE_SLOTS)
   {
-    draw_psp_key_icon(x, y_icon, 'O'); print_string("Confirm", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 72;
-    draw_psp_key_icon(x, y_icon, 'X'); print_string("Cancel",  x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
-    print_string("^v Navigate", x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    draw_psp_key_icon(x, y_icon, 'O'); print_string(tr("Confirm", "Conf."), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 72;
+    draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Cancel",  "Canc."), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 66;
+    print_string(tr("^v Navigate", "^v Navegar"), x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
   else
   {
-    draw_psp_key_icon(x, y_icon, 'O'); print_string("Edit", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
-    draw_psp_key_icon(x, y_icon, 'X'); print_string("Back", x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 54;
-    print_string("^v Navigate", x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
+    draw_psp_key_icon(x, y_icon, 'O'); print_string(tr("Edit", "Editar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 60;
+    draw_psp_key_icon(x, y_icon, 'X'); print_string(tr("Back", "Voltar"), x + 16, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL); x += 62;
+    print_string(tr("^v Navigate", "^v Navegar"), x, y_text, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
 
   if (right_text && right_text[0] != '\0')
@@ -915,22 +923,23 @@ static int run_library_options_dialog(const char *current_dir_name, const char *
     int is_fav = (has_focused_rom && focused_rom && library_meta_is_favorite(focused_rom));
     GUI_ACTION_TYPE act;
 
-    snprintf(rows[0], sizeof(rows[0]), "View: %s", g_lib_view_names[g_lib_view_mode]);
-    snprintf(rows[1], sizeof(rows[1]), "Favorite: %s",
-             !has_focused_rom ? "(select ROM)" : (is_fav ? "Remove [*]" : "Add [*]"));
-    snprintf(rows[2], sizeof(rows[2]), "Genre: %s",
-             g_idx == 0 ? "All" : genres[g_idx - 1]);
-    snprintf(rows[3], sizeof(rows[3]), "Year: %s",
-             y_idx == 0 ? "All" : years[y_idx - 1]);
-    snprintf(rows[4], sizeof(rows[4]), "Search: %s",
-             g_lib_query[0] ? g_lib_query : "(none)");
-    snprintf(rows[5], sizeof(rows[5]), "Clear filters");
-    snprintf(rows[6], sizeof(rows[6]), "Close");
+    snprintf(rows[0], sizeof(rows[0]), tr("View: %s", "Visao: %s"),
+             (option_language == LANG_PTBR) ? g_lib_view_names_pt[g_lib_view_mode] : g_lib_view_names[g_lib_view_mode]);
+    snprintf(rows[1], sizeof(rows[1]), tr("Favorite: %s", "Favorito: %s"),
+             !has_focused_rom ? tr("(select ROM)", "(selec. ROM)") : (is_fav ? tr("Remove [*]", "Remover [*]") : tr("Add [*]", "Add [*]")));
+    snprintf(rows[2], sizeof(rows[2]), tr("Genre: %s", "Genero: %s"),
+             g_idx == 0 ? tr("All", "Todos") : genres[g_idx - 1]);
+    snprintf(rows[3], sizeof(rows[3]), tr("Year: %s", "Ano: %s"),
+             y_idx == 0 ? tr("All", "Todos") : years[y_idx - 1]);
+    snprintf(rows[4], sizeof(rows[4]), tr("Search: %s", "Buscar: %s"),
+             g_lib_query[0] ? g_lib_query : tr("(none)", "(nenhum)"));
+    snprintf(rows[5], sizeof(rows[5]), "%s", tr("Clear filters", "Limpar filtros"));
+    snprintf(rows[6], sizeof(rows[6]), "%s", tr("Close", "Fechar"));
 
     pixel_fill_rect(96, 54, 384, 212, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(96, 54, 384, 212, COLOR_PIXEL_ACCENT);
     pixel_draw_rect(97, 55, 383, 211, COLOR_PIXEL_ACCENT);
-    print_string("LIBRARY OPTIONS", 112, 66, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+    print_string(tr("LIBRARY OPTIONS", "OPCOES DA BIBLIOTECA"), 112, 66, COLOR_PIXEL_ACCENT, BG_NO_FILL);
 
     for (k = 0; k < 7; k++)
     {
@@ -1231,13 +1240,13 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
       u32 drawn = 0;
 
       if (g_lib_view_mode == LIB_VIEW_FAVORITES)
-        snprintf(topbar_title, sizeof(topbar_title), "Library [FAV]");
+        snprintf(topbar_title, sizeof(topbar_title), "%s", tr("Library [FAV]", "Biblioteca [FAV]"));
       else if (g_lib_view_mode == LIB_VIEW_RECENT)
-        snprintf(topbar_title, sizeof(topbar_title), "Library [REC]");
+        snprintf(topbar_title, sizeof(topbar_title), "%s", tr("Library [REC]", "Biblioteca [REC]"));
       else if (filter_active)
-        snprintf(topbar_title, sizeof(topbar_title), "Library [FLT]");
+        snprintf(topbar_title, sizeof(topbar_title), "%s", tr("Library [FLT]", "Biblioteca [FLT]"));
       else
-        snprintf(topbar_title, sizeof(topbar_title), "Game Library");
+        snprintf(topbar_title, sizeof(topbar_title), "%s", tr("Game Library", "Biblioteca"));
 
       pixel_fill_rect(0, 0, PSP_SCREEN_WIDTH - 1, PSP_SCREEN_HEIGHT - 1, COLOR_PIXEL_GROUND);
       draw_pixel_topbar(topbar_title);
@@ -1255,30 +1264,30 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
       pixel_fill_rect(0, PIXEL_TOPBAR_H, PIXEL_LIST_W - 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_GROUND2);
       pixel_fill_rect(PIXEL_LIST_W, PIXEL_TOPBAR_H, PIXEL_LIST_W + 1, PIXEL_FOOTER_Y - 1, COLOR_PIXEL_BORDER);
 
-      sprintf(items_str, "%lu items", (unsigned long)total_items);
+      sprintf(items_str, tr("%lu items", "%lu itens"), (unsigned long)total_items);
 
       if (num[FILE_LIST] == 0 && (total_items == 0 || filter_active))
       {
         if (filter_active)
         {
-          print_string("NO MATCHES", 74, 96, COLOR_PIXEL_ACCENT, BG_NO_FILL);
-          print_string("Use [] Options to clear", 38, 122, COLOR_PIXEL_MUTED, BG_NO_FILL);
-          print_string("or SELECT to switch view.", 32, 138, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string(tr("NO MATCHES", "SEM RESULTADOS"), 74, 96, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+          print_string(tr("Use [] Options to clear", "Use [] Opcoes p/ limpar"), 38, 122, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string(tr("or SELECT to switch view.", "ou SELECT p/ mudar visao."), 32, 138, COLOR_PIXEL_MUTED, BG_NO_FILL);
         }
         else
         {
-          print_string("NO GAMES FOUND", 56, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
-          print_string("Place .gba files in", 42, 132, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string(tr("NO GAMES FOUND", "NENHUM JOGO"), 56, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
+          print_string(tr("Place .gba files in", "Coloque .gba em"), 42, 132, COLOR_PIXEL_MUTED, BG_NO_FILL);
           print_string("/roms/gba", 76, 146, COLOR_PIXEL_INK, BG_NO_FILL);
         }
 
         pixel_draw_rect(264, 72, 434, 198, COLOR_PIXEL_BORDER);
-        print_string("Selected game details", 282, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
-        print_string("appear here.", 312, 118, COLOR_PIXEL_MUTED, BG_NO_FILL);
-        print_string("Cover art placeholder", 282, 148, COLOR_PIXEL_MUTED, BG_NO_FILL);
-        print_string("is shown when missing.", 278, 162, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string(tr("Selected game details", "Detalhes do jogo"), 282, 104, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string(tr("appear here.", "aparecem aqui."), 312, 118, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string(tr("Cover art placeholder", "Capa padrao exibida"), 282, 148, COLOR_PIXEL_MUTED, BG_NO_FILL);
+        print_string(tr("is shown when missing.", "quando estiver ausente."), 278, 162, COLOR_PIXEL_MUTED, BG_NO_FILL);
 
-        draw_pixel_footer(FOOTER_MODE_EMPTY, filter_active ? "0 match" : "0 items");
+        draw_pixel_footer(FOOTER_MODE_EMPTY, filter_active ? tr("0 match", "0 itens") : tr("0 items", "0 itens"));
       }
       else
       {
@@ -1342,7 +1351,7 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
             {
               char pt_buf[24];
               library_meta_format_playtime(pt_secs, pt_buf, (unsigned int)sizeof(pt_buf));
-              print_string("Played:", PIXEL_DETAIL_X + 148, 48, COLOR_PIXEL_MUTED, BG_NO_FILL);
+              print_string(tr("Played:", "Jogado:"), PIXEL_DETAIL_X + 148, 48, COLOR_PIXEL_MUTED, BG_NO_FILL);
               print_string(pt_buf, PIXEL_DETAIL_X + 148, 62, COLOR_PIXEL_ACCENT, BG_NO_FILL);
             }
           }
@@ -1363,12 +1372,12 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
             else if (meta->developer[0] != '\0')
               snprintf(line_buf, sizeof(line_buf), "%s", meta->developer);
             else
-              snprintf(line_buf, sizeof(line_buf), "Type: GBA ROM");
+              snprintf(line_buf, sizeof(line_buf), "%s", tr("Type: GBA ROM", "Tipo: ROM GBA"));
             truncate_label(line_buf, dir_buf, 38);
             print_string(dir_buf, PIXEL_DETAIL_X + 14, 150, COLOR_PIXEL_INK, BG_NO_FILL);
 
             if (meta->genre[0] != '\0')
-              snprintf(line_buf, sizeof(line_buf), "Genre: %s", meta->genre);
+              snprintf(line_buf, sizeof(line_buf), tr("Genre: %s", "Genero: %s"), meta->genre);
             else
               line_buf[0] = '\0';
             if (line_buf[0] != '\0')
@@ -1378,11 +1387,11 @@ s32 load_file(const char **wildcards, char *result, char *default_dir_name)
             }
 
             if (meta->players[0] != '\0' && meta->rating[0] != '\0')
-              snprintf(line_buf, sizeof(line_buf), "Players: %s  Score: %s", meta->players, meta->rating);
+              snprintf(line_buf, sizeof(line_buf), tr("Players: %s  Score: %s", "Jogadores: %s Nota: %s"), meta->players, meta->rating);
             else if (meta->players[0] != '\0')
-              snprintf(line_buf, sizeof(line_buf), "Players: %s", meta->players);
+              snprintf(line_buf, sizeof(line_buf), tr("Players: %s", "Jogadores: %s"), meta->players);
             else if (meta->rating[0] != '\0')
-              snprintf(line_buf, sizeof(line_buf), "Score: %s", meta->rating);
+              snprintf(line_buf, sizeof(line_buf), tr("Score: %s", "Nota: %s"), meta->rating);
             else
               line_buf[0] = '\0';
             if (line_buf[0] != '\0')
@@ -1830,7 +1839,8 @@ u32 menu(void)
     MSG[MSG_LANG_JAPANESE],
     MSG[MSG_LANG_ENGLISH],
     MSG[MSG_LANG_CHS],
-    MSG[MSG_LANG_CHT]
+    MSG[MSG_LANG_CHT],
+    MSG[MSG_LANG_PTBR]
   };
 
   const char *sound_volume_options[] =
@@ -2101,7 +2111,7 @@ u32 menu(void)
 
       get_savestate_info(filename_buffer, savestate_screen, line_buffer);
       sprintf(savestate_timestamps[savestate_slot], "%d: %s", (int)savestate_slot, line_buffer);
-      snprintf(line_buffer, sizeof(line_buffer), "Saved Slot %d", (int)savestate_slot);
+      snprintf(line_buffer, sizeof(line_buffer), tr("Saved Slot %d", "Salvo Slot %d"), (int)savestate_slot);
       show_menu_toast(line_buffer, COLOR_PIXEL_OK);
     }
   }
@@ -2114,7 +2124,7 @@ u32 menu(void)
       get_savestate_filename(savestate_slot, filename_buffer);
       load_state(filename_buffer);
       reset_autosave_timer();
-      snprintf(toast, sizeof(toast), "Loaded Slot %d", (int)savestate_slot);
+      snprintf(toast, sizeof(toast), tr("Loaded Slot %d", "Carregado Slot %d"), (int)savestate_slot);
       show_menu_toast(toast, COLOR_PIXEL_ACCENT);
 
       return_value = 1;
@@ -2143,7 +2153,7 @@ u32 menu(void)
           sceIoClose(fd);
           load_state(auto_path);
           reset_autosave_timer();
-          show_menu_toast("Loaded Auto-Save", COLOR_PIXEL_ACCENT);
+          show_menu_toast(tr("Loaded Auto-Save", "Auto-Save carreg."), COLOR_PIXEL_ACCENT);
           return_value = 1;
           repeat = 0;
           return;
@@ -2151,7 +2161,7 @@ u32 menu(void)
       }
       pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
       pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
-      print_string("No auto-save found", 174, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+      print_string(tr("No auto-save found", "Auto-save ausente"), 174, 126, COLOR_PIXEL_INK, BG_NO_FILL);
       flip_screen_cpu(1);
       sceKernelDelayThread(900000);
     }
@@ -2170,7 +2180,7 @@ u32 menu(void)
     {
       pixel_fill_rect(96, 110, 384, 152, COLOR_PIXEL_GROUND2);
       pixel_draw_rect(96, 110, 384, 152, COLOR_PIXEL_DANGER);
-      print_string("Rewind disabled in Ad-Hoc", 128, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+      print_string(tr("Rewind disabled in Ad-Hoc", "Rewind off no Ad-Hoc"), 128, 126, COLOR_PIXEL_INK, BG_NO_FILL);
       flip_screen_cpu(1);
       sceKernelDelayThread(900000);
       return;
@@ -2183,7 +2193,7 @@ u32 menu(void)
     }
     pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
-    print_string("No rewind snapshot", 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+    print_string(tr("No rewind snapshot", "Sem snapshot rewind"), 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
     flip_screen_cpu(1);
     sceKernelDelayThread(700000);
   }
@@ -2200,8 +2210,9 @@ u32 menu(void)
 
   void submenu_speed(void)
   {
-    draw_pixel_topbar("Speed & Audio");
-    print_string("Emu Sound Off releases audio for PSP music plugins",
+    draw_pixel_topbar(tr("Speed & Audio", "Velocidade e Audio"));
+    print_string(tr("Emu Sound Off releases audio for PSP music plugins",
+                    "Som emu. DES libera audio p/ plugins de musica PSP"),
                  12, 232, COLOR_PIXEL_MUTED, BG_NO_FILL);
   }
 
@@ -2218,7 +2229,7 @@ u32 menu(void)
       option_save_type_override = 0;
       pixel_fill_rect(120, 110, 360, 152, COLOR_PIXEL_GROUND2);
       pixel_draw_rect(120, 110, 360, 152, COLOR_PIXEL_ACCENT);
-      print_string("Load a game first", 180, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+      print_string(tr("Load a game first", "Abra um jogo antes"), 180, 126, COLOR_PIXEL_INK, BG_NO_FILL);
       flip_screen_cpu(1);
       sceKernelDelayThread(800000);
       return;
@@ -2229,8 +2240,8 @@ u32 menu(void)
     memory_save_type_sidecar(dir_cfg, gamepak_filename, (int)option_save_type_override);
     pixel_fill_rect(64, 108, 416, 156, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(64, 108, 416, 156, COLOR_PIXEL_ACCENT);
-    print_string("Save type saved! Reload game.", 142, 120, COLOR_PIXEL_ACCENT, BG_NO_FILL);
-    print_string("Existing .sav kept untouched.", 142, 136, COLOR_PIXEL_INK, BG_NO_FILL);
+    print_string(tr("Save type saved! Reload game.", "Tipo salvo! Reabra o jogo."), 142, 120, COLOR_PIXEL_ACCENT, BG_NO_FILL);
+    print_string(tr("Existing .sav kept untouched.", ".sav atual mantido intacto."), 142, 136, COLOR_PIXEL_INK, BG_NO_FILL);
     flip_screen_cpu(1);
     sceKernelDelayThread(1100000);
   }
@@ -2254,7 +2265,7 @@ u32 menu(void)
     int ret = adhoc_link_start_host(link_room_options[option_link_room_idx]);
     pixel_fill_rect(96, 108, 384, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(96, 108, 384, 152, COLOR_PIXEL_ACCENT);
-    print_string(ret == 0 ? "Hosting Ad-Hoc room..." : "Host failed (see log)",
+    print_string(ret == 0 ? tr("Hosting Ad-Hoc room...", "Criando sala Ad-Hoc...") : tr("Host failed (see log)", "Falha ao criar (ver log)"),
                  124, 126, COLOR_PIXEL_INK, BG_NO_FILL);
     flip_screen_cpu(1);
     sceKernelDelayThread(900000);
@@ -2265,7 +2276,7 @@ u32 menu(void)
     int ret = adhoc_link_start_join(link_room_options[option_link_room_idx]);
     pixel_fill_rect(96, 108, 384, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(96, 108, 384, 152, COLOR_PIXEL_ACCENT);
-    print_string(ret == 0 ? "Scanning Ad-Hoc room..." : "Join failed (see log)",
+    print_string(ret == 0 ? tr("Scanning Ad-Hoc room...", "Buscando sala Ad-Hoc...") : tr("Join failed (see log)", "Falha ao entrar (ver log)"),
                  120, 126, COLOR_PIXEL_INK, BG_NO_FILL);
     flip_screen_cpu(1);
     sceKernelDelayThread(900000);
@@ -2276,7 +2287,7 @@ u32 menu(void)
     adhoc_link_disconnect("user_menu");
     pixel_fill_rect(120, 108, 360, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(120, 108, 360, 152, COLOR_PIXEL_ACCENT);
-    print_string("Link disconnected", 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+    print_string(tr("Link disconnected", "Link desconectado"), 168, 126, COLOR_PIXEL_INK, BG_NO_FILL);
     flip_screen_cpu(1);
     sceKernelDelayThread(700000);
   }
@@ -2286,7 +2297,7 @@ u32 menu(void)
     adhoc_log_clear();
     pixel_fill_rect(120, 108, 360, 152, COLOR_PIXEL_GROUND2);
     pixel_draw_rect(120, 108, 360, 152, COLOR_PIXEL_ACCENT);
-    print_string("adhoc_debug.log cleared", 148, 126, COLOR_PIXEL_INK, BG_NO_FILL);
+    print_string(tr("adhoc_debug.log cleared", "adhoc_debug.log limpo"), 148, 126, COLOR_PIXEL_INK, BG_NO_FILL);
     flip_screen_cpu(1);
     sceKernelDelayThread(700000);
   }
@@ -2298,7 +2309,7 @@ u32 menu(void)
     char status_line[80];
     char err_line[80];
 
-    draw_pixel_topbar("Link Cable (Ad-Hoc 2P)");
+    draw_pixel_topbar(tr("Link Cable (Ad-Hoc 2P)", "Cabo Link (Ad-Hoc 2P)"));
     adhoc_link_get_status(&st);
     adhoc_log_get_snapshot(&snap);
 
@@ -2370,6 +2381,8 @@ u32 menu(void)
 		option_language = 2;
 	else if (id_language == PSP_SYSTEMPARAM_LANGUAGE_CHINESE_TRADITIONAL)
 		option_language = 3;
+	else if (id_language == PSP_SYSTEMPARAM_LANGUAGE_PORTUGUESE)
+		option_language = LANG_PTBR;
 	else
 		option_language = 1;
 
@@ -2447,7 +2460,7 @@ u32 menu(void)
 
   void submenu_emulator(void)
   {
-    draw_pixel_topbar("Emulator options");
+    draw_pixel_topbar(tr("Emulator options", "Opcoes do Emulador"));
   }
 
 
@@ -2499,8 +2512,6 @@ u32 menu(void)
 
   void submenu_main(void)
   {
-    DRAW_TITLE_GBK(MSG_MAIN_MENU_TITLE);
-
     if (menu_init_flag != 0)
     {
       screen_image_ptr = current_screen;
@@ -2543,7 +2554,7 @@ u32 menu(void)
           else
           {
             memset(savestate_screen, 0, GBA_SCREEN_SIZE);
-            strcpy(line_buffer, "None");
+            strcpy(line_buffer, tr("None", "Nenhum"));
           }
           snprintf(preview_caption, sizeof(preview_caption), "Auto-Save: %s", line_buffer);
           last_preview_mode = 2;
@@ -2676,7 +2687,7 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_2], on_off_options, &option_screen_filter, 2, MSG_OPTION_MENU_HELP_2, 2),
 
-    STRING_SELECTION_OPTION(NULL, "LCD filter: %s", lcd_filter_options, &option_lcd_filter, LCD_FILTER_MODE_COUNT, MSG_OPTION_MENU_HELP_2, 3),
+    STRING_SELECTION_OPTION(NULL, tr("LCD filter: %s", "Filtro LCD: %s"), lcd_filter_options, &option_lcd_filter, LCD_FILTER_MODE_COUNT, MSG_OPTION_MENU_HELP_2, 3),
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_SHOW_FPS], on_off_options, &psp_fps_debug, 2, MSG_OPTION_MENU_HELP_SHOW_FPS, 4),
 
@@ -2690,7 +2701,7 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_6], sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 9),
 
-    STRING_SELECTION_OPTION(NULL, "BIOS mode: %s", bios_mode_options, &option_bios_mode, 3, MSG_OPTION_MENU_HELP_8, 10),
+    STRING_SELECTION_OPTION(NULL, tr("BIOS mode: %s", "Modo BIOS: %s"), bios_mode_options, &option_bios_mode, 3, MSG_OPTION_MENU_HELP_8, 10),
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_7], stack_optimize_options, &option_stack_optimize, 2, MSG_OPTION_MENU_HELP_7, 11),
 
@@ -2700,11 +2711,11 @@ u32 menu(void)
 
     STRING_SELECTION_ACTION_OPTION(menu_autosave_changed, NULL, "Auto-save: %s", autosave_options, &option_autosave_interval, 7, MSG_OPTION_MENU_HELP_9, 14),
 
-    STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 4, MSG_OPTION_MENU_HELP_10, 15),
+    STRING_SELECTION_ACTION_OPTION(menu_exit, NULL, MSG[MSG_OPTION_MENU_10], language_option, &option_language, 5, MSG_OPTION_MENU_HELP_10, 15),
 
-    NUMERIC_SELECTION_ACTION_OPTION(menu_solar_changed, NULL, "Solar level: %d", &option_solar_level, 11, MSG_OPTION_MENU_HELP_9, 16),
+    NUMERIC_SELECTION_ACTION_OPTION(menu_solar_changed, NULL, tr("Solar level: %d", "Nivel solar: %d"), &option_solar_level, 11, MSG_OPTION_MENU_HELP_9, 16),
 
-    STRING_SELECTION_ACTION_OPTION(menu_save_type_changed, NULL, "Save type: %s", save_type_options, &option_save_type_override, 7, MSG_OPTION_MENU_HELP_9, 17),
+    STRING_SELECTION_ACTION_OPTION(menu_save_type_changed, NULL, tr("Save type: %s", "Tipo de save: %s"), save_type_options, &option_save_type_override, 7, MSG_OPTION_MENU_HELP_9, 17),
 
     ACTION_OPTION(menu_default, NULL, MSG[MSG_OPTION_MENU_DEFAULT], MSG_OPTION_MENU_HELP_DEFAULT, 18),
 
@@ -2792,26 +2803,26 @@ u32 menu(void)
 
   MenuOptionType link_options[] =
   {
-    ACTION_OPTION(menu_link_host, NULL, "Host Room", MSG_MAIN_MENU_HELP_4, 0),
-    ACTION_OPTION(menu_link_join, NULL, "Join Room", MSG_MAIN_MENU_HELP_4, 1),
-    ACTION_OPTION(menu_link_disconnect, NULL, "Disconnect", MSG_MAIN_MENU_HELP_4, 2),
-    STRING_SELECTION_ACTION_OPTION(menu_link_room_changed, NULL, "Room: %s", link_room_options, &option_link_room_idx, 4, MSG_MAIN_MENU_HELP_4, 4),
-    STRING_SELECTION_ACTION_OPTION(menu_link_log_changed, NULL, "Log level: %s", link_log_options, &option_link_log_level, 3, MSG_MAIN_MENU_HELP_4, 5),
-    STRING_SELECTION_OPTION(NULL, "Debug overlay: %s", on_off_options, &option_link_debug_overlay, 2, MSG_MAIN_MENU_HELP_4, 6),
-    ACTION_OPTION(menu_link_clear_log, NULL, "Clear debug log", MSG_MAIN_MENU_HELP_4, 8),
-    ACTION_SUBMENU_OPTION(NULL, menu_init, "Back", MSG_MAIN_MENU_HELP_4, 10)
+    ACTION_OPTION(menu_link_host, NULL, tr("Host Room", "Criar Sala"), MSG_MAIN_MENU_HELP_4, 0),
+    ACTION_OPTION(menu_link_join, NULL, tr("Join Room", "Entrar Sala"), MSG_MAIN_MENU_HELP_4, 1),
+    ACTION_OPTION(menu_link_disconnect, NULL, tr("Disconnect", "Desconectar"), MSG_MAIN_MENU_HELP_4, 2),
+    STRING_SELECTION_ACTION_OPTION(menu_link_room_changed, NULL, tr("Room: %s", "Sala: %s"), link_room_options, &option_link_room_idx, 4, MSG_MAIN_MENU_HELP_4, 4),
+    STRING_SELECTION_ACTION_OPTION(menu_link_log_changed, NULL, tr("Log level: %s", "Nivel log: %s"), link_log_options, &option_link_log_level, 3, MSG_MAIN_MENU_HELP_4, 5),
+    STRING_SELECTION_OPTION(NULL, tr("Debug overlay: %s", "Overlay debug: %s"), on_off_options, &option_link_debug_overlay, 2, MSG_MAIN_MENU_HELP_4, 6),
+    ACTION_OPTION(menu_link_clear_log, NULL, tr("Clear debug log", "Limpar log debug"), MSG_MAIN_MENU_HELP_4, 8),
+    ACTION_SUBMENU_OPTION(NULL, menu_init, tr("Back", "Voltar"), MSG_MAIN_MENU_HELP_4, 10)
   };
 
   MAKE_MENU(link, submenu_link, NULL);
 
   MenuOptionType speed_options[] =
   {
-    STRING_SELECTION_OPTION(NULL, "Turbo speed: %s", turbo_speed_options, &option_turbo_speed, 4, MSG_OPTION_MENU_HELP_9, 0),
-    NUMERIC_SELECTION_ACTION_OPTION(menu_turbo_skip_changed, NULL, "Turbo skip: %d", &option_turbo_frameskip, 10, MSG_OPTION_MENU_HELP_9, 1),
-    STRING_SELECTION_OPTION(NULL, "Turbo mute: %s", on_off_options, &option_turbo_mute, 2, MSG_OPTION_MENU_HELP_9, 2),
-    STRING_SELECTION_OPTION(NULL, "Emu sound: %s", on_off_options, &option_sound_enabled, 2, MSG_OPTION_MENU_HELP_6, 4),
-    STRING_SELECTION_ACTION_OPTION(menu_sound_volume_changed, NULL, "Emu volume: %s", sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 5),
-    ACTION_SUBMENU_OPTION(NULL, menu_init, "Back", MSG_OPTION_MENU_HELP_11, 7)
+    STRING_SELECTION_OPTION(NULL, tr("Turbo speed: %s", "Veloc. Turbo: %s"), turbo_speed_options, &option_turbo_speed, 4, MSG_OPTION_MENU_HELP_9, 0),
+    NUMERIC_SELECTION_ACTION_OPTION(menu_turbo_skip_changed, NULL, tr("Turbo skip: %d", "Pulo Turbo: %d"), &option_turbo_frameskip, 10, MSG_OPTION_MENU_HELP_9, 1),
+    STRING_SELECTION_OPTION(NULL, tr("Turbo mute: %s", "Mudo Turbo: %s"), on_off_options, &option_turbo_mute, 2, MSG_OPTION_MENU_HELP_9, 2),
+    STRING_SELECTION_OPTION(NULL, tr("Emu sound: %s", "Som emu.: %s"), on_off_options, &option_sound_enabled, 2, MSG_OPTION_MENU_HELP_6, 4),
+    STRING_SELECTION_ACTION_OPTION(menu_sound_volume_changed, NULL, tr("Emu volume: %s", "Volume emu.: %s"), sound_volume_options, &option_sound_volume, 11, MSG_OPTION_MENU_HELP_6, 5),
+    ACTION_SUBMENU_OPTION(NULL, menu_init, tr("Back", "Voltar"), MSG_OPTION_MENU_HELP_11, 7)
   };
 
   MAKE_MENU(speed, submenu_speed, NULL);
@@ -2826,11 +2837,11 @@ u32 menu(void)
 
     ACTION_SUBMENU_OPTION(&savestate_menu, menu_init, MSG[MSG_MAIN_MENU_2], MSG_MAIN_MENU_HELP_2, 4),
 
-    ACTION_OPTION(menu_load_autosave, NULL, "Load Auto-Save", MSG_MAIN_MENU_HELP_0, 5),
+    ACTION_OPTION(menu_load_autosave, NULL, tr("Load Auto-Save", "Carregar Auto-Save"), MSG_MAIN_MENU_HELP_0, 5),
 
     STRING_SELECTION_ACTION_OPTION(menu_screen_capture, NULL, MSG[MSG_MAIN_MENU_3], image_format_options, &option_screen_capture_format, 2, MSG_MAIN_MENU_HELP_3, 6),
 
-    ACTION_OPTION(menu_rewind_step, NULL, "Rewind step", MSG_MAIN_MENU_HELP_0, 7),
+    ACTION_OPTION(menu_rewind_step, NULL, tr("Rewind step", "Retroceder 1x"), MSG_MAIN_MENU_HELP_0, 7),
 
     SUBMENU_OPTION(&emulator_menu, MSG[MSG_MAIN_MENU_4], MSG_MAIN_MENU_HELP_4, 8),
 
@@ -2840,13 +2851,13 @@ u32 menu(void)
 
     SUBMENU_OPTION(&cheats_misc_menu, MSG[MSG_MAIN_MENU_CHEAT], MSG_MAIN_MENU_HELP_CHEAT, 11),
 
-    SUBMENU_OPTION(&link_menu, "Link Cable (Ad-Hoc)", MSG_MAIN_MENU_HELP_4, 12),
+    SUBMENU_OPTION(&link_menu, tr("Link Cable (Ad-Hoc)", "Cabo Link (Ad-Hoc)"), MSG_MAIN_MENU_HELP_4, 12),
 
     ACTION_OPTION(menu_load_file, NULL, MSG[MSG_MAIN_MENU_7], MSG_MAIN_MENU_HELP_7, 13),
 
     ACTION_OPTION(menu_reset, NULL, MSG[MSG_MAIN_MENU_8], MSG_MAIN_MENU_HELP_8, 14),
 
-    SUBMENU_OPTION(&speed_menu, "Speed & Audio", MSG_OPTION_MENU_HELP_6, 15),
+    SUBMENU_OPTION(&speed_menu, tr("Speed & Audio", "Velocidade e Audio"), MSG_OPTION_MENU_HELP_6, 15),
 
     ACTION_OPTION(menu_suspend, NULL, MSG[MSG_MAIN_MENU_10], MSG_MAIN_MENU_HELP_10, 16),
 
@@ -3572,7 +3583,7 @@ s32 load_config_file(void)
       option_screen_capture_format = file_options[11] % 2;
       option_enable_analog  = file_options[12] % 2;
       option_analog_sensitivity = file_options[13] % 10;
-      option_language       = file_options[14] % 4;
+      option_language       = file_options[14] % 5;
 
       for (i = 0; i < 16; i++)
       {
@@ -3636,6 +3647,8 @@ s32 load_config_file(void)
     option_language = 2;
   else if (id_language == PSP_SYSTEMPARAM_LANGUAGE_CHINESE_TRADITIONAL)
     option_language = 3;
+  else if (id_language == PSP_SYSTEMPARAM_LANGUAGE_PORTUGUESE)
+    option_language = LANG_PTBR;
   else
     option_language = 1;
 

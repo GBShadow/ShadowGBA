@@ -71,7 +71,7 @@ T1 → T2 → T3
 **Requirement**: I18N-04, I18N-05, I18N-06, I18N-07, I18N-08
 
 **Done when**:
-- [ ] `scripts/build-psp.ps1` compila `source/EBOOT.PBP` com exit code `0` e zero novos warnings em `message.c`
+- [x] `scripts/build-psp.ps1` compila `source/EBOOT.PBP` com exit code `0` e zero novos warnings em `message.c`
 
 **Tests**: build
 **Gate**: build
