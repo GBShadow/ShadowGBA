@@ -134,6 +134,9 @@ void video_read_savestate(SceUID savestate_file);
 #define LCD_FILTER_GRID       (1)
 #define LCD_FILTER_GBA_COLOR  (2)
 #define LCD_FILTER_GRID_COLOR (3)
+#define LCD_FILTER_SCANLINES  (4)
+#define LCD_FILTER_SCAN_COLOR (5)
+#define LCD_FILTER_MODE_COUNT (6)
 
 extern u32 option_lcd_filter;
 u16 video_color_correct_pixel(u16 c);

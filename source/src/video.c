@@ -3374,11 +3374,16 @@ static void generate_display_list(float mag)
 
 static void bitbilt_gu(void)
 {
-  int mode = (int)(option_lcd_filter & 3u);
+  int mode = (int)(option_lcd_filter % LCD_FILTER_MODE_COUNT);
+  int use_color = (mode == LCD_FILTER_GBA_COLOR ||
+                   mode == LCD_FILTER_GRID_COLOR ||
+                   mode == LCD_FILTER_SCAN_COLOR);
+  int use_grid = (mode == LCD_FILTER_GRID || mode == LCD_FILTER_GRID_COLOR);
+  int use_scanlines = (mode == LCD_FILTER_SCANLINES || mode == LCD_FILTER_SCAN_COLOR);
 
   video_gu_sync_if_pending();
 
-  if (mode & LCD_FILTER_GBA_COLOR)
+  if (use_color)
   {
     u32 y, x;
     video_ensure_color_lut();
@@ -3398,7 +3403,7 @@ static void bitbilt_gu(void)
 
   sceGuStart(GU_DIRECT, display_list);
 
-  if (mode & LCD_FILTER_GBA_COLOR)
+  if (use_color)
   {
     sceGuTexImage(0, 256, 256, GBA_LINE_SIZE, g_filtered_texture);
     sceGuTexFlush();
@@ -3406,33 +3411,36 @@ static void bitbilt_gu(void)
 
   sceGuCallList(display_list_0);
 
-  if (mode & LCD_FILTER_GBA_COLOR)
+  if (use_color)
   {
     sceGuTexImage(0, 256, 256, GBA_LINE_SIZE, screen_texture);
     sceGuTexFlush();
   }
 
-  if ((mode & LCD_FILTER_GRID) && g_vp_w >= GBA_SCREEN_WIDTH && g_vp_h >= GBA_SCREEN_HEIGHT)
+  if ((use_grid || use_scanlines) && g_vp_w >= GBA_SCREEN_WIDTH && g_vp_h >= GBA_SCREEN_HEIGHT)
   {
-    u32 total_lines = (u32)(GBA_SCREEN_HEIGHT + GBA_SCREEN_WIDTH);
+    u32 total_lines = (u32)(GBA_SCREEN_HEIGHT + (use_grid ? GBA_SCREEN_WIDTH : 0));
     VertexLineCol32 *lv = (VertexLineCol32 *)sceGuGetMemory(total_lines * 2 * sizeof(VertexLineCol32));
     if (lv != NULL)
     {
       u32 idx = 0;
       u32 r, c;
-      const u32 grid_col = 0x32000000u; /* subtle ~20% black LCD grid */
+      const u32 line_col = use_scanlines ? 0x5A000000u : 0x32000000u;
 
       for (r = 0; r < GBA_SCREEN_HEIGHT; r++)
       {
         u16 py = (u16)(g_vp_y + (s32)((r * (u32)g_vp_h) / GBA_SCREEN_HEIGHT));
-        lv[idx].color = grid_col; lv[idx].x = (u16)g_vp_x; lv[idx].y = py; lv[idx].z = 0; idx++;
-        lv[idx].color = grid_col; lv[idx].x = (u16)(g_vp_x + g_vp_w); lv[idx].y = py; lv[idx].z = 0; idx++;
+        lv[idx].color = line_col; lv[idx].x = (u16)g_vp_x; lv[idx].y = py; lv[idx].z = 0; idx++;
+        lv[idx].color = line_col; lv[idx].x = (u16)(g_vp_x + g_vp_w); lv[idx].y = py; lv[idx].z = 0; idx++;
       }
-      for (c = 0; c < GBA_SCREEN_WIDTH; c++)
+      if (use_grid)
       {
-        u16 px = (u16)(g_vp_x + (s32)((c * (u32)g_vp_w) / GBA_SCREEN_WIDTH));
-        lv[idx].color = grid_col; lv[idx].x = px; lv[idx].y = (u16)g_vp_y; lv[idx].z = 0; idx++;
-        lv[idx].color = grid_col; lv[idx].x = px; lv[idx].y = (u16)(g_vp_y + g_vp_h); lv[idx].z = 0; idx++;
+        for (c = 0; c < GBA_SCREEN_WIDTH; c++)
+        {
+          u16 px = (u16)(g_vp_x + (s32)((c * (u32)g_vp_w) / GBA_SCREEN_WIDTH));
+          lv[idx].color = line_col; lv[idx].x = px; lv[idx].y = (u16)g_vp_y; lv[idx].z = 0; idx++;
+          lv[idx].color = line_col; lv[idx].x = px; lv[idx].y = (u16)(g_vp_y + g_vp_h); lv[idx].z = 0; idx++;
+        }
       }
 
       sceGuDisable(GU_TEXTURE_2D);

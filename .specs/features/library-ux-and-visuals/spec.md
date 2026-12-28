@@ -9,7 +9,7 @@ Na biblioteca do PSP (`load_file()` em `source/src/gui.c`), não há favoritos, 
 - [ ] Criar módulo `source/src/library_meta.{h,c}` testável em host para gerenciar Favoritos (`favorites.txt`, até `128`), Recentes (`recent.txt`, até `20`), busca por substring case-insensitive e filtros por `genre`/`year`.
 - [ ] Integrar modos `All` / `Favorites` / `Recent`, marcador `[★]` (`*`), busca e filtros na Game Library (`gui.c`) usando `SELECT` (atalho de modo), `△` (focar coluna de pastas / subir), e `□` (modal `Library Options`).
 - [ ] Exibir miniatura (`240×160`) e timestamp em cache tanto nos slots `0..9` (`Save state` / `Load state` no menu principal e submenu) quanto em `Load Auto-Save` (`<rom>_auto.svs`).
-- [ ] Adicionar 4 modos visuais leves (`Off`, `LCD Grid`, `GBA Color`, `LCD+Color`) em `source/src/video.{h,c}` e `emulator_options` (`gui.c`), persistindo `option_lcd_filter` no `tempgba.cfg` (`41` words, retrocompatível com `31`, `32`, `40`).
+- [ ] Adicionar 6 modos visuais leves (`Off`, `LCD Grid`, `GBA Color`, `LCD+Color`, `Scanlines`, `Scan+Color`) em `source/src/video.{h,c}` e `emulator_options` (`gui.c`), persistindo `option_lcd_filter` no `tempgba.cfg` (`41` words, retrocompatível com `31`, `32`, `40`).
 
 ## Out of Scope
 
@@ -32,7 +32,7 @@ Na biblioteca do PSP (`load_file()` em `source/src/gui.c`), não há favoritos, 
 
 ## Implicit-Requirement Dimensions Sweep (Large)
 
-- **Input validation & bounds:** `library_meta` aplica cap estrito de `128` favoritos, `20` recentes, `MAX_QUERY_LEN = 24` e `MAX_FACET_LEN = 32`; `option_lcd_filter` sofre clamp `% 4` em load/save.
+- **Input validation & bounds:** `library_meta` aplica cap estrito de `128` favoritos, `20` recentes, `MAX_QUERY_LEN = 24` e `MAX_FACET_LEN = 32`; `option_lcd_filter` sofre clamp `% 6` em load/save.
 - **Failure / partial-failure states:** IF `favorites.txt` ou `recent.txt` estiverem ausentes/corrompidos THEN iniciar lista vazia sem crash; IF `<rom>_auto.svs` não existir THEN exibir frame `"No auto-save"` sem sobrescrever `current_screen`.
 - **State-transition integrity:** Trocar filtro ou modo de visualização reseta `selection[FILE_LIST] = 0`, `scroll_value[FILE_LIST] = 0`, `in_scroll[FILE_LIST] = 0` e limpa cache de metadados/capa apenas quando necessário; salvar favorito não perde foco da ROM quando em modo `All`.
 - **Remaining dimensions** (`auth boundaries`, `rate limits`, `concurrency`, `external-dependency failure`, `observability`, `data lifecycle`): N/A (local single-user PSP UI/rendering).
@@ -72,9 +72,9 @@ Na biblioteca do PSP (`load_file()` em `source/src/gui.c`), não há favoritos, 
 
 **Acceptance Criteria**:
 
-1. The module `source/src/video.{h,c}` SHALL support `option_lcd_filter` values `0` (`Off`), `1` (`LCD Grid`), `2` (`GBA Color`), and `3` (`LCD+Color`), exposing `video_color_correct_pixel(u16 c)` (deterministic RGB555 gamma/desaturation matrix). <!-- ubiquitous -->
-2. WHEN `option_lcd_filter` is `1` or `3` THEN `bitbilt_gu()` SHALL draw a subtle translucent LCD scanline/pixel grid overlay over the rendered GBA viewport. <!-- event-driven -->
-3. WHEN `option_lcd_filter` is `2` or `3` THEN `bitbilt_gu()` SHALL transform pixels through the precomputed 32K-entry `u16` color-correction LUT into a dedicated aligned texture buffer without modifying `screen_texture` in place (preserving clean screenshots and savestate snapshots). <!-- event-driven -->
+1. The module `source/src/video.{h,c}` SHALL support `option_lcd_filter` values `0` (`Off`), `1` (`LCD Grid`), `2` (`GBA Color`), `3` (`LCD+Color`), `4` (`Scanlines`), and `5` (`Scan+Color`), exposing `video_color_correct_pixel(u16 c)` (deterministic RGB555 gamma/desaturation matrix). <!-- ubiquitous -->
+2. WHEN `option_lcd_filter` is `1` or `3` THEN `bitbilt_gu()` SHALL draw a subtle translucent LCD scanline/pixel grid overlay (horizontal + vertical, `0x32000000`) over the rendered GBA viewport; WHEN `4` or `5` THEN it SHALL draw horizontal-only CRT scanlines (`0x5A000000`). <!-- event-driven -->
+3. WHEN `option_lcd_filter` is `2`, `3`, or `5` THEN `bitbilt_gu()` SHALL transform pixels through the precomputed 32K-entry `u16` color-correction LUT into a dedicated aligned texture buffer without modifying `screen_texture` in place (preserving clean screenshots and savestate snapshots). <!-- event-driven -->
 4. The system SHALL expose `LCD filter: %s` in `emulator_options` (`source/src/gui.c`) and persist it in `tempgba.cfg` word `40` (`GPSP_CONFIG_NUM = 41`), maintaining backward compatibility with `31`, `32`, and `40`-word files. <!-- ubiquitous -->
 
 ## Edge Cases

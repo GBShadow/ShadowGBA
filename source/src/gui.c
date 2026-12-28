@@ -318,8 +318,8 @@ u32 option_link_log_level = 1; /* 0=Off, 1=Info, 2=Verbose */
 static const char *save_type_options[7] = {
   "Auto", "SRAM", "EEPROM 512B", "EEPROM 8K", "Flash 64K", "Flash 128K", "None"
 };
-static const char *lcd_filter_options[4] = {
-  "Off", "LCD Grid", "GBA Color", "LCD+Color"
+static const char *lcd_filter_options[LCD_FILTER_MODE_COUNT] = {
+  "Off", "LCD Grid", "GBA Color", "LCD+Color", "Scanlines", "Scan+Color"
 };
 static int  g_lib_view_mode = LIB_VIEW_ALL;
 static char g_lib_query[LIB_META_QUERY_MAX + 1];
@@ -2609,7 +2609,7 @@ u32 menu(void)
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_2], on_off_options, &option_screen_filter, 2, MSG_OPTION_MENU_HELP_2, 2),
 
-    STRING_SELECTION_OPTION(NULL, "LCD filter: %s", lcd_filter_options, &option_lcd_filter, 4, MSG_OPTION_MENU_HELP_2, 3),
+    STRING_SELECTION_OPTION(NULL, "LCD filter: %s", lcd_filter_options, &option_lcd_filter, LCD_FILTER_MODE_COUNT, MSG_OPTION_MENU_HELP_2, 3),
 
     STRING_SELECTION_OPTION(NULL, MSG[MSG_OPTION_MENU_SHOW_FPS], on_off_options, &psp_fps_debug, 2, MSG_OPTION_MENU_HELP_SHOW_FPS, 4),
 
@@ -3362,7 +3362,7 @@ s32 save_config_file(void)
     file_options[37] = option_turbo_mute % 2;
     file_options[38] = option_sound_enabled % 2;
     file_options[39] = option_link_log_level % 3;
-    file_options[40] = option_lcd_filter % 4;
+    file_options[40] = option_lcd_filter % LCD_FILTER_MODE_COUNT;
 
     FILE_WRITE_ARRAY(config_file, file_options);
     FILE_CLOSE(config_file);
@@ -3515,7 +3515,7 @@ s32 load_config_file(void)
         rewind_apply_mode();
       }
       if (file_size == (GPSP_CONFIG_NUM * 4))
-        option_lcd_filter = file_options[40] % 4;
+        option_lcd_filter = file_options[40] % LCD_FILTER_MODE_COUNT;
       else
         option_lcd_filter = LCD_FILTER_OFF;
 
