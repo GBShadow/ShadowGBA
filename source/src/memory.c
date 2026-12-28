@@ -2957,12 +2957,22 @@ static u32 evict_gamepak_page(void)
   memory_map_read[(0xA000000 / (32 * 1024)) + physical_index] = NULL;
   memory_map_read[(0xC000000 / (32 * 1024)) + physical_index] = NULL;
 
+  if (read_rom_region == ((0x8000000 / (32 * 1024)) + physical_index) ||
+      read_rom_region == ((0xA000000 / (32 * 1024)) + physical_index) ||
+      read_rom_region == ((0xC000000 / (32 * 1024)) + physical_index))
+  {
+    read_rom_region = 0xFFFFFFFF;
+    read_rom_block = NULL;
+  }
+
   return page_index;
 }
 
 u8 *load_gamepak_page(u32 physical_index)
 {
-  if (physical_index >= (gamepak_size >> 15))
+  int nread;
+
+  if (physical_index >= (gamepak_size >> 15) || !FILE_CHECK_VALID(gamepak_file_large))
     return gamepak_rom;
 
   u32 page_index = evict_gamepak_page();
@@ -2974,7 +2984,11 @@ u8 *load_gamepak_page(u32 physical_index)
   page_time++;
 
   FILE_SEEK(gamepak_file_large, physical_index * (32 * 1024), SEEK_SET);
-  FILE_READ(gamepak_file_large, swap_location, (32 * 1024));
+  nread = FILE_READ(gamepak_file_large, swap_location, (32 * 1024));
+  if (nread < 0)
+    memset(swap_location, 0xFF, 32 * 1024);
+  else if (nread < (32 * 1024))
+    memset(swap_location + nread, 0xFF, (size_t)((32 * 1024) - nread));
 
   memory_map_read[(0x8000000 / (32 * 1024)) + physical_index] = swap_location;
   memory_map_read[(0xA000000 / (32 * 1024)) + physical_index] = swap_location;
@@ -3618,6 +3632,12 @@ static s32 load_gamepak_raw(char *name)
   if (FILE_CHECK_VALID(gamepak_file))
   {
     u32 _gamepak_size = file_length(name);
+
+    /* GBA ROM address space is strictly 32 MB (0x08000000..0x09FFFFFF);
+     * some ROM hacks carry a few trailing footer bytes (e.g. 32 MB + 16 B).
+     * Clamping avoids unnecessary demand-paging when 32 MB RAM is available. */
+    if (_gamepak_size > 0x02000000u)
+      _gamepak_size = 0x02000000u;
 
     // If it's a big file size keep it don't close it, we'll
     // probably want to load it later

@@ -3409,14 +3409,50 @@ static void generate_display_list_wh(u32 dw, u32 dh)
 {
   u32 i;
   s32 dx, dy;
+  u32 draw_w, draw_h;
+  s32 draw_x, draw_y;
+  u16 u0_crop = 0, u1_crop = GBA_SCREEN_WIDTH;
+  u16 v0_crop = 0, v1_crop = GBA_SCREEN_HEIGHT;
   Vertex *vertices, *vertices_tmp;
+
+  if (dw < 1) dw = 1;
+  if (dh < 1) dh = 1;
 
   dx = ((s32)PSP_SCREEN_WIDTH  - (s32)dw) >> 1;
   dy = ((s32)PSP_SCREEN_HEIGHT - (s32)dh) >> 1;
-  g_vp_x = dx;
-  g_vp_y = dy;
-  g_vp_w = (s32)dw;
-  g_vp_h = (s32)dh;
+
+  /* Clamp destination strictly inside [0..480] x [0..272] and crop UVs so
+   * negative signed coords never wrap to 65512+ in PSP GU u16 vertices. */
+  draw_x = dx;
+  draw_y = dy;
+  draw_w = dw;
+  draw_h = dh;
+
+  if (draw_x < 0)
+  {
+    u32 clip_l = (u32)(-draw_x);
+    u32 clip_r = (dw > (PSP_SCREEN_WIDTH + clip_l)) ? (dw - PSP_SCREEN_WIDTH - clip_l) : 0;
+    u0_crop = (u16)((clip_l * GBA_SCREEN_WIDTH) / dw);
+    u1_crop = (u16)(GBA_SCREEN_WIDTH - ((clip_r * GBA_SCREEN_WIDTH) / dw));
+    if (u1_crop <= u0_crop) u1_crop = (u16)(u0_crop + 1);
+    draw_x = 0;
+    draw_w = PSP_SCREEN_WIDTH;
+  }
+  if (draw_y < 0)
+  {
+    u32 clip_t = (u32)(-draw_y);
+    u32 clip_b = (dh > (PSP_SCREEN_HEIGHT + clip_t)) ? (dh - PSP_SCREEN_HEIGHT - clip_t) : 0;
+    v0_crop = (u16)((clip_t * GBA_SCREEN_HEIGHT) / dh);
+    v1_crop = (u16)(GBA_SCREEN_HEIGHT - ((clip_b * GBA_SCREEN_HEIGHT) / dh));
+    if (v1_crop <= v0_crop) v1_crop = (u16)(v0_crop + 1);
+    draw_y = 0;
+    draw_h = PSP_SCREEN_HEIGHT;
+  }
+
+  g_vp_x = draw_x;
+  g_vp_y = draw_y;
+  g_vp_w = (s32)draw_w;
+  g_vp_h = (s32)draw_h;
 
   sceGuStart(GU_CALL, display_list_0);
 
@@ -3426,39 +3462,43 @@ static void generate_display_list_wh(u32 dw, u32 dh)
 
   if (vertices != NULL)
   {
+    u32 src_w = (u32)(u1_crop - u0_crop);
+    u32 src_idx = 0;
     memset(vertices, 0, VERTEX_COUNT * sizeof(Vertex));
 
     vertices_tmp = vertices;
 
-    for (i = 0; (i + SLICE) < GBA_SCREEN_WIDTH; i += SLICE)
+    for (i = 0; i < GBA_SCREEN_WIDTH; i += SLICE)
     {
-      vertices_tmp[0].u = i;
-      vertices_tmp[0].v = 0;
-      vertices_tmp[0].x = dx + ((i * dw) / GBA_SCREEN_WIDTH);
-      vertices_tmp[0].y = dy;
+      u32 su0 = i;
+      u32 su1 = (i + SLICE < GBA_SCREEN_WIDTH) ? (i + SLICE) : GBA_SCREEN_WIDTH;
+      if (su1 <= u0_crop || su0 >= u1_crop)
+      {
+        /* Emit collapsed degenerate slice kept safely inside viewport */
+        vertices_tmp[0].u = u0_crop; vertices_tmp[0].v = v0_crop;
+        vertices_tmp[0].x = (u16)draw_x; vertices_tmp[0].y = (u16)draw_y;
+        vertices_tmp[1].u = u0_crop; vertices_tmp[1].v = v0_crop;
+        vertices_tmp[1].x = (u16)draw_x; vertices_tmp[1].y = (u16)draw_y;
+      }
+      else
+      {
+        if (su0 < u0_crop) su0 = u0_crop;
+        if (su1 > u1_crop) su1 = u1_crop;
+        vertices_tmp[0].u = (u16)su0;
+        vertices_tmp[0].v = v0_crop;
+        vertices_tmp[0].x = (u16)(draw_x + (s32)(((su0 - u0_crop) * draw_w) / src_w));
+        vertices_tmp[0].y = (u16)draw_y;
 
-      vertices_tmp[1].u = i + SLICE;
-      vertices_tmp[1].v = GBA_SCREEN_HEIGHT;
-      vertices_tmp[1].x = dx + (((i + SLICE) * dw) / GBA_SCREEN_WIDTH);
-      vertices_tmp[1].y = dy + dh;
-
+        vertices_tmp[1].u = (u16)su1;
+        vertices_tmp[1].v = v1_crop;
+        vertices_tmp[1].x = (u16)(draw_x + (s32)(((su1 - u0_crop) * draw_w) / src_w));
+        vertices_tmp[1].y = (u16)(draw_y + (s32)draw_h);
+      }
       vertices_tmp += 2;
+      src_idx++;
     }
 
-    if (i < GBA_SCREEN_WIDTH)
-    {
-      vertices_tmp[0].u = i;
-      vertices_tmp[0].v = 0;
-      vertices_tmp[0].x = dx + ((i * dw) / GBA_SCREEN_WIDTH);
-      vertices_tmp[0].y = dy;
-
-      vertices_tmp[1].u = GBA_SCREEN_WIDTH;
-      vertices_tmp[1].v = GBA_SCREEN_HEIGHT;
-      vertices_tmp[1].x = dx + dw;
-      vertices_tmp[1].y = dy + dh;
-    }
-
-    sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_VERTEX_16BIT | GU_TRANSFORM_2D, VERTEX_COUNT, 0, vertices);
+    sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_VERTEX_16BIT | GU_TRANSFORM_2D, (int)(src_idx * 2), 0, vertices);
   }
 
   sceGuFinish();
@@ -3702,9 +3742,14 @@ static void set_gba_resolution(void)
       break;
 
     case SCALED_USER:
-      generate_display_list(option_screen_mag / 100.0);
+    {
+      u32 mag = option_screen_mag;
+      if (mag < 10) mag = 10;
+      if (mag > 200) mag = 200;
+      generate_display_list(mag / 100.0f);
       update_screen = bitbilt_gu;
       break;
+    }
 
     case SCALED_FIT_GU:
       generate_display_list_wh(408, PSP_SCREEN_HEIGHT);

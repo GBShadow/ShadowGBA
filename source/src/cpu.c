@@ -2795,10 +2795,31 @@ static void thumb_flag_status(BlockDataThumbType *block_data, u16 opcode)
          should never be hit) */                                              \
       if (translation_recursion_level == 0)                                   \
       {                                                                       \
-        char buffer[80];                                                      \
+        char buffer[160];                                                     \
+        SceUID cfd;                                                           \
+        char cpath[MAX_PATH];                                                 \
         sprintf(buffer, "bad jump %08x (%08x)", (int)pc, (int)reg[REG_PC]);   \
         print_string(buffer, 6, 6, COLOR15_WHITE, COLOR15_BLACK);             \
         flip_screen(1);                                                       \
+        if (main_path[0] != '\0')                                             \
+        {                                                                     \
+          extern u32 gamepak_size;                                            \
+          snprintf(cpath, sizeof(cpath), "%scrash.log", main_path);           \
+          cfd = sceIoOpen(cpath, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777); \
+          if (cfd >= 0)                                                       \
+          {                                                                   \
+            int clen = snprintf(buffer, sizeof(buffer),                       \
+              "bad jump pc=%08x reg_pc=%08x rom=%s size=%lu fd=%d scale=%lu mag=%lu lcd=%lu sync=%lu\n", \
+              (int)pc, (int)reg[REG_PC], gamepak_filename,                    \
+              (unsigned long)gamepak_size, (int)gamepak_file_large,           \
+              (unsigned long)option_screen_scale,                             \
+              (unsigned long)option_screen_mag,                               \
+              (unsigned long)option_lcd_filter,                               \
+              (unsigned long)synchronize_flag);                               \
+            if (clen > 0) sceIoWrite(cfd, buffer, (u32)clen);                 \
+            sceIoClose(cfd);                                                  \
+          }                                                                   \
+        }                                                                     \
         sceKernelDelayThread(5 * 1000 * 1000);                                \
         quit();                                                               \
       }                                                                       \
