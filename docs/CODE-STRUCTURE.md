@@ -21,15 +21,15 @@ ShadowGBA/
 ├── AGENTS.md                  # Governança para agentes de IA e bloco agent-memory
 ├── .github/workflows/
 │   └── build-psp.yml          # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip na release nightly
-├── .specs/features/           # Specs, designs, tasks e validações de todas as features (21 specs)
+├── .specs/features/           # Specs, designs, tasks e validações de todas as features (23 specs)
 ├── tools/scraper/             # App companheiro multiplataforma (Svelte 5 + Vite + Node.js/TS)
 │   ├── README.md              # Guia de uso, login, API local, CLI e estrutura de saída
 │   ├── start-scraper.{bat,sh} # Launchers prontos (Windows / Linux) + ShadowGBA-Scraper.command (macOS)
-│   ├── server/                # Scanner (auto-resolve roms/gba), writer PNG/TXT/XML, metadata, upload, API 127.0.0.1
+│   ├── server/                # Scanner (auto-resolve roms/gba), pool (1..4), writer PNG/TXT/XML, upload, open-covers, API 127.0.0.1
 │   │   └── providers/         # ScreenScraper, TheGamesDB e Libretro (Named_Boxarts -> Titles -> Snaps)
-│   ├── src/                   # UI Svelte 5 (runes) no tema Pixel GBA + modal CONTA / LOGIN
-│   │   └── lib/               # scraperState.svelte.ts, PspPreview.svelte, metadataWrap.ts, recentDirs.ts
-│   └── tests/                 # Testes unitários e de integração (19 testes via node --test)
+│   ├── src/                   # UI Svelte 5 (runes) no tema Pixel GBA + modal CONTA / LOGIN + drag-and-drop de capa
+│   │   └── lib/               # scraperState.svelte.ts, PspPreview.svelte, filterRoms.ts, metadataWrap.ts, recentDirs.ts
+│   └── tests/                 # Testes unitários e de integração (23 testes via node --test)
 ├── source/
 │   ├── Makefile               # Makefile principal (Target TempGBA / EBOOT.PBP; -O3 em video/sound/speed_ctrl; -MMD -MP)
 │   ├── res/
@@ -40,13 +40,13 @@ ShadowGBA/
 │   │   ├── main.c / main.h    # Boot (adhoc_psp_bootstrap antes de config/BIOS), library_meta_init, heap -1536 KB e auto-save
 │   │   ├── cpu.*              # Núcleo de emulação ARM7TDMI / MIPS
 │   │   ├── memory.*           # Memória GBA, savestates, save_type + sidecar .savtype, hle_bios_exec_swi e hb_halt
-│   │   ├── video.*            # PSP GU (escala 0..5), LCD Grid, GBA Color (LUT RGB555), Scanlines, Scan+Color e gu_pending_sync
-│   │   ├── sound.*            # Saída de áudio sceAudioSRC (liberável com Emu sound = Off)
+│   │   ├── video.*            # PSP GU (escala 0..5), LCD Grid/Scanlines pré-compilados (GU_CALL), fill/blit u32, GBA Color LUT e flip_screen_cpu uncached
+│   │   ├── sound.*            # Saída de áudio sceAudioSRC (Emu sound = Off), RING_BUFFER_MASK bitwise e delay 250us
 │   │   ├── input.*            # Mapeamento de botões/analógico (CURSOR_FOLDER em △) e guarda FF Ad-Hoc
-│   │   ├── gui.*              # UI Pixel GBA, tempgba.cfg (41 words, scale % 6, lcd % 6), LIBRARY OPTIONS, menu_scroll, preview Auto-Save
-│   │   ├── cover.*            # Carregamento de capas PNG (`covers/<rom>.png`) via stb_image.h
-│   │   ├── metadata.*         # Parser leve e cache de metadados (`covers/<rom>.txt`, wrap 3 linhas)
-│   │   ├── library_meta.*     # Favoritos (`favorites.txt`, 128), recentes (`recent.txt`, 20), busca e filtros gênero/ano
+│   │   ├── gui.*              # UI Pixel GBA, tempgba.cfg (41 words), LIBRARY OPTIONS, menu_scroll, L/R (±5), toasts, Played: e preview Auto-Save
+│   │   ├── cover.*            # Carregamento de capas PNG (`covers/<rom>.png`) via stb_image.h com cache LRU de 8 slots
+│   │   ├── metadata.*         # Parser leve e cache LRU de 8 slots de metadados (`covers/<rom>.txt`, wrap 3 linhas)
+│   │   ├── library_meta.*     # Favoritos (`favorites.txt`, 128), recentes (`recent.txt`, 20), playtime (`playtime.txt`, 128), busca e filtros gênero/ano
 │   │   ├── no_cover_art.h     # Bitmap COLOR15 estático de fallback (124×84)
 │   │   ├── cheats.*           # Cheats estendidos (64B, D/E completos, DEADFACE, 8a* L+R)
 │   │   ├── adhoc_log.*        # Logger persistente Ad-Hoc (rotação 256 KB + ring buffer)

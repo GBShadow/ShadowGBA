@@ -58,11 +58,14 @@ Dentro da pasta de ROMs selecionada (`ShadowGBA/roms/gba/`), o scraper cria e at
    - **ScreenScraper:** crie conta gratuita em `https://www.screenscraper.fr/`. A API também exige `devId` e `devPassword` registrados para o aplicativo; preencha no formulário para validar via `/api2/ssuserInfos.php`.
 5. Informe o caminho de **`ShadowGBA/roms/gba/`**, escolha a região (`USA`, `EUR`, `BR`, `JPN`) e clique em **`ESCANEAR`**.
    - As últimas **8 pastas** escaneadas ficam salvas no histórico local do navegador (chips de acesso rápido + autocomplete).
+   - Use o filtro rápido por nome/título e status (**`Todas`**, **`Pendentes / Ausentes / Falhas`**, **`OK / Ignoradas`**) para focar nos jogos que ainda precisam de capa.
+   - Clique em **`ABRIR COVERS/`** para abrir a pasta `covers/` diretamente no gerenciador de arquivos do sistema (`explorer.exe` / `open` / `xdg-open`, sem `shell`).
    - Metadados já existentes em `covers/<rom>.txt` são carregados automaticamente no painel lateral e no **Preview PSP (`480×272`)**.
 6. Clique em **`BUSCAR CAPAS`** (ou ajuste um jogo individualmente):
    - Arquivos já existentes (capa + `.txt`) são ignorados automaticamente no modo incremental (marque **Sobrescrever existentes** se quiser atualizar).
+   - Quando apenas **Libretro Thumbnails** está selecionado, o lote roda com até **4 downloads em paralelo** (para **ScreenScraper** / **TheGamesDB** o padrão seguro é **1** por vez, preservando rate limits e ordem).
    - Se a primeira fonte trouxer metadados **sem capa** (ou com campos em branco), o scraper consulta automaticamente as próximas fontes habilitadas para completar.
-   - Para um único jogo, use **`REFAZER SCRAPE`** (`POST /api/scrape-one`) ou **`ENVIAR CAPA`** (`POST /api/cover/upload`, PNG/JPEG até `4 MB` convertido para `124×84` PNG) — útil para traduções e romhacks.
+   - Para um único jogo, use **`REFAZER SCRAPE`** (`POST /api/scrape-one`), **`ENVIAR CAPA`** ou **arraste e solte** um PNG/JPEG diretamente sobre o quadro de capa (`POST /api/cover/upload`, até `4 MB` convertido para `124×84` PNG) — útil para traduções e romhacks.
    - Marque **Exportar gamelist.xml** se também usar Batocera/EmulationStation.
    - O **Preview PSP (`480×272`)** replica a mesma quebra de **3 linhas × 38 colunas** (`source/src/metadata.c`) e truncamento de título (`source/src/gui.c`) exibidos no console.
 
@@ -99,7 +102,7 @@ Para referência, `source/src/cover.c` e `source/src/metadata.c` procuram os arq
 ```bash
 cd tools/scraper
 npm install
-npm test        # compila TS do servidor e roda os 19 testes (node --test)
+npm test        # compila TS do servidor e roda os 23 testes (node --test)
 npm run build   # gera dist/ (Svelte 5 + Vite) e dist-server/ (Node.js)
 npm start       # inicia em http://127.0.0.1:4321
 ```
@@ -114,6 +117,7 @@ npm start       # inicia em http://127.0.0.1:4321
 - `GET /api/metadata` — lê `covers/<rom>.txt` existente (anti-traversal)
 - `GET /api/cover` — serve `covers/<rom>.png` (anti-traversal)
 - `POST /api/cover/upload` — envia PNG/JPEG (até `4 MB`, JSON `<= 6 MB`) e grava `124×84` PNG atomicamente
+- `POST /api/open-covers` — abre `<romDir>/covers/` no gerenciador de arquivos do sistema (`shell: false`, anti-traversal; `400` se `romDir` inválido, `500` se opener falhar)
 
 ## ❓ Solução de Problemas
 

@@ -43,6 +43,8 @@
   - **`quick-fixes-and-hygiene`** (`88b2a0d`) — inclusão de `.env.example` no `ShadowGBA-PSP.zip` (`include-hidden-files: true`), rastreamento automático de dependências de headers em `source/Makefile` (`-MMD -MP` + `-include`), `adhoc_psp_bootstrap()` movido antes de `load_config_file()` e `load_bios_file()` (preservando `option_link_log_level` e gravando avisos de BIOS em `adhoc_debug.log`), e seletor manual **`Save type`** por jogo em `Emulator options` (sidecar `<dir_cfg>/<rom_stem>.savtype` sem alterar `.sav` nem `game_config.txt`).
   - **`library-ux-and-visuals`** (`60c5091`, `2c28a1b`) — módulo `source/src/library_meta.{h,c}` (favoritos em `favorites.txt` até `128`, recentes MRU em `recent.txt` até `20`, busca case-insensitive e filtros por gênero/ano), modal **`LIBRARY OPTIONS`** (`□`), foco na coluna `Folder` (`△`), alternância `All/FAV/REC` (`SELECT`), preview em cache com timestamp nos slots `0..9` e `Load Auto-Save`, rolagem vertical automática em `menu()`, topbar limpa em `Emulator options`, e **6 modos de filtro visual** (`Off`, `LCD Grid`, `GBA Color`, `LCD+Color`, `Scanlines`, `Scan+Color`) em `video.{h,c}` persistidos em `tempgba.cfg` (`41` words, retrocompatível com `31`, `32` e `40`).
   - **`scraper-enhancements`** (`d17e340`) — fallback **`Named_Boxarts` → `Named_Titles` → `Named_Snaps`** no **Libretro Thumbnails**, carregamento automático de metadados existentes (`GET /api/metadata`), re-scrape por jogo (`POST /api/scrape-one`), upload manual de capa (`POST /api/cover/upload`, até `4 MB` → `124×84` PNG), histórico de pastas recentes (`localStorage`, máx. `8`) e **Preview fiel ao PSP (`480×272`)** (`PspPreview.svelte`).
+  - **`performance-and-cache`** (`f628079`) — display lists pré-compilados `display_list_grid` / `display_list_scan` (`sceGuCallList`), `video_blit_16_fast()` / `video_fill_rect_16_fast()` em `u32`, remoção de `sceKernelDcacheWritebackAll()` em `flip_screen_cpu()`, máscara bitwise `RING_BUFFER_MASK` e `sceKernelDelayThread(250)` em `sound.c`, caches **LRU de 8 slots** em `cover.c` e `metadata.c`, e pool assíncrono (`concurrency = 4` para Libretro-only, `1` nos demais) no scraper.
+  - **`usability-polish`** (`2522392`) — no scraper: filtro rápido por nome/status, drag-and-drop PNG/JPEG no quadro de capa e botão **`ABRIR COVERS/`** (`POST /api/open-covers`, `shell: false`); no PSP: salto **`L`/`R` (`±5`)** nos submenus (`emulator`, `speed`, `link`, `gamepad`, `analog`), toasts de save/load/auto-save e tempo jogado acumulado em **`playtime.txt`** (`Played: Xh Ym` na biblioteca).
 - **CI/CD & Download:** GitHub Actions (`.github/workflows/build-psp.yml`) compila `source/EBOOT.PBP` e **`ShadowGBA-Scraper`**, empacota ambos em **`ShadowGBA-PSP.zip`** (`ShadowGBA/` pronta para `ms0:/PSP/GAME/` + `ShadowGBA-Scraper/` pronta para Windows/Linux/macOS com Node.js 18+, sem BIOS/ROMs) e publica automaticamente na release **[`nightly`](https://github.com/GBShadow/ShadowGBA/releases/tag/nightly)** a cada push em `main`.
 - **Débito aberto:** [`DEB-TEC-001`](docs/debitos-tecnicos/0001-validacao-adhoc-link-psp-e-ppsspp.md) — validar o Link Cable Ad-Hoc em hardware real PSP ↔ PSP e jogos reais (coletando `adhoc_debug.log`).
 
@@ -73,6 +75,7 @@ Todas as imagens foram criadas em pixel art seguindo a paleta **Pixel GBA** (`#0
 | **Triângulo (`△`)** | Pasta (`Folder` — alterna coluna de pastas na biblioteca) |
 | **Quadrado (`□`)** | Opções (`Options` — abre `LIBRARY OPTIONS` na biblioteca) |
 | **Select** | Alternar visão na biblioteca (`All` → `Favorites` → `Recent`) |
+| **L / R** | Saltar `±5` itens em submenus longos (`Emulator`, `Speed`, `Link`, `Gamepad`, `Analog`) |
 | **D-Pad (`▲▼`)** | Navegar |
 
 ---
@@ -83,7 +86,7 @@ Todas as imagens foram criadas em pixel art seguindo a paleta **Pixel GBA** (`#0
 ShadowGBA/
 ├── .github/workflows/
 │   └── build-psp.yml   # CI/CD: compila EBOOT.PBP e publica ShadowGBA-PSP.zip (release nightly)
-├── .specs/features/    # Especificações spec-driven (21 specs: spec, design, tasks, validation)
+├── .specs/features/    # Especificações spec-driven (23 specs: spec, design, tasks, validation)
 ├── tools/scraper/      # ShadowGBA Scraper (Svelte 5 + Node.js/TS: ScreenScraper, TheGamesDB, Libretro)
 ├── source/             # Código-fonte C/ASM, zlib, PRXs, SDK e Makefile (PSPSDK)
 ├── documents/          # Documentação original do upstream (cheats, diretórios, créditos)
