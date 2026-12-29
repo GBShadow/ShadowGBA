@@ -55,7 +55,7 @@ Dentro da pasta de ROMs selecionada (`ShadowGBA/roms/gba/`), o scraper cria e at
 4. *(Opcional)* Clique em **`CONTA / LOGIN`** no canto superior direito para conectar sua conta:
    - **Libretro Thumbnails:** **já vem ativo sem login** — baixa capas oficiais No-Intro com fallback automático **`Named_Boxarts` → `Named_Titles` → `Named_Snaps`** (não inclui ano/gênero/sinopse).
    - **TheGamesDB:** crie conta gratuita em `https://thegamesdb.net/`, gere sua **API Key** e clique em **`VALIDAR & SALVAR`**.
-5. Informe o caminho de **`ShadowGBA/roms/gba/`**, escolha a região (`USA`, `EUR`, `BR`, `JPN`) e clique em **`ESCANEAR`**.
+5. Clique em **`PASTA`** para abrir o seletor de pastas do sistema (Explorer no Windows, Finder no macOS, Zenity/Kdialog no Linux) ou digite/cole diretamente o caminho de **`ShadowGBA/roms/gba/`**, escolha a região (`USA`, `EUR`, `BR`, `JPN`) e clique em **`ESCANEAR`** (ao escolher pela janela **`PASTA`**, o scan roda automaticamente).
    - As últimas **8 pastas** escaneadas ficam salvas no histórico local do navegador (chips de acesso rápido + autocomplete).
    - Use o filtro rápido por nome/título e status (**`Todas`**, **`Pendentes / Ausentes / Falhas`**, **`OK / Ignoradas`**) para focar nos jogos que ainda precisam de capa.
    - Clique em **`ABRIR COVERS/`** para abrir a pasta `covers/` diretamente no gerenciador de arquivos do sistema (`explorer.exe` / `open` / `xdg-open`, sem `shell`).
@@ -101,7 +101,7 @@ Para referência, `source/src/cover.c` e `source/src/metadata.c` procuram os arq
 ```bash
 cd tools/scraper
 npm install
-npm test        # compila TS do servidor e roda os 24 testes (node --test)
+npm test        # compila TS do servidor e roda os 25 testes (node --test)
 npm run build   # gera dist/ (Svelte 5 + Vite) e dist-server/ (Node.js)
 npm start       # inicia em http://127.0.0.1:4321
 ```
@@ -110,6 +110,7 @@ npm start       # inicia em http://127.0.0.1:4321
 
 - `GET /api/config` — status dos provedores configurados (nunca expõe segredos)
 - `POST /api/auth/login` / `POST /api/auth/logout` — validação e gravação em `.env.local`
+- `POST /api/pick-folder` — abre o seletor nativo de pastas do sistema (Windows Explorer `IFileOpenDialog` / macOS `osascript` / Linux `zenity`/`kdialog`, sem `shell`) e redireciona raiz `ShadowGBA/` → `roms/gba/`
 - `POST /api/scan` — lista ROMs (redirecionando raiz `ShadowGBA/` → `roms/gba/`)
 - `POST /api/scrape` / `GET /api/status` — busca em lote incremental e progresso
 - `POST /api/scrape-one` — busca individual com `query` customizada opcional (`409` se houver lote ativo)

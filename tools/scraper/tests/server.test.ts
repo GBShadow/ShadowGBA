@@ -403,3 +403,70 @@ test('POST /api/open-covers validates dir, invokes opener safely, and returns 50
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('POST /api/pick-folder resolves emulator root, handles cancel, and returns 500 on picker failure', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sgba-pick-'));
+  const nested = path.join(root, 'roms', 'gba');
+  await fs.mkdir(nested, { recursive: true });
+  await fs.writeFile(path.join(nested, 'Sample.gba'), Buffer.from('SAMPLE'));
+
+  let receivedInitial: string | undefined;
+  let mode: 'select' | 'cancel' | 'fail' = 'select';
+
+  const server = createScraperServer({
+    distDir: root,
+    pickFolder: async (initialDir) => {
+      receivedInitial = initialDir;
+      if (mode === 'fail') throw new Error('no display');
+      if (mode === 'cancel') return null;
+      return root;
+    }
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  const base = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    const okRes = await fetch(`${base}/api/pick-folder`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initialDir: root })
+    });
+    assert.equal(okRes.status, 200);
+    assert.equal(receivedInitial, root);
+    const okJson = (await okRes.json()) as {
+      ok: boolean;
+      canceled: boolean;
+      romDir: string;
+      autoResolved: boolean;
+    };
+    assert.equal(okJson.ok, true);
+    assert.equal(okJson.canceled, false);
+    assert.equal(okJson.romDir, path.resolve(nested));
+    assert.equal(okJson.autoResolved, true);
+
+    mode = 'cancel';
+    const cancelRes = await fetch(`${base}/api/pick-folder`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    assert.equal(cancelRes.status, 200);
+    const cancelJson = (await cancelRes.json()) as { ok: boolean; canceled: boolean };
+    assert.equal(cancelJson.ok, true);
+    assert.equal(cancelJson.canceled, true);
+
+    mode = 'fail';
+    const failRes = await fetch(`${base}/api/pick-folder`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    assert.equal(failRes.status, 500);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});

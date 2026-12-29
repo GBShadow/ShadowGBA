@@ -73,6 +73,7 @@ export class ScraperStore {
   items = $state<RomItem[]>([]);
   selectedBasename = $state('');
   running = $state(false);
+  pickingFolder = $state(false);
   scanned = $state(false);
   errorMsg = $state('');
   done = $state(0);
@@ -122,6 +123,37 @@ export class ScraperStore {
     if (!res.ok) return;
     const data = (await res.json()) as { providers: ProviderConfig[] };
     this.providers = data.providers;
+  }
+
+  async pickRomFolder(): Promise<void> {
+    if (this.running || this.pickingFolder) return;
+    this.errorMsg = '';
+    this.pickingFolder = true;
+    try {
+      const res = await fetch('/api/pick-folder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initialDir: this.romDir.trim() || undefined })
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        canceled?: boolean;
+        romDir?: string;
+        autoResolved?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        this.errorMsg = data.error ?? 'Nao foi possivel abrir o seletor de pasta. Digite ou cole o caminho manualmente.';
+        return;
+      }
+      if (data.canceled || !data.romDir) return;
+      this.romDir = data.romDir;
+      await this.scan();
+    } catch {
+      this.errorMsg = 'Falha ao abrir o seletor de pasta. Digite ou cole o caminho manualmente.';
+    } finally {
+      this.pickingFolder = false;
+    }
   }
 
   async scan(): Promise<void> {

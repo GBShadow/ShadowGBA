@@ -85,13 +85,33 @@
 
   <section class="controls">
     <div class="row">
-      <input
-        class="path-input"
-        type="text"
-        list="recent-rom-dirs"
-        placeholder="Aponte para ShadowGBA/roms/gba (ex.: E:\PSP\GAME\ShadowGBA\roms\gba)"
-        bind:value={store.romDir}
-      />
+      <div class="path-picker">
+        <input
+          class="path-input path-picker-input"
+          type="text"
+          list="recent-rom-dirs"
+          placeholder="Aponte para ShadowGBA/roms/gba (clique em PASTA ou digite o caminho)"
+          bind:value={store.romDir}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' && !store.running) {
+              e.preventDefault();
+              void store.scan();
+            }
+          }}
+        />
+        <button
+          class="btn path-picker-btn"
+          type="button"
+          title="Abrir seletor de pasta do sistema"
+          disabled={store.running || store.pickingFolder}
+          onclick={() => void store.pickRomFolder()}
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M1 3h4l1 1.5h5v5.5H1z" fill="none" stroke="currentColor" stroke-width="1.3" />
+          </svg>
+          {store.pickingFolder ? 'ABRINDO...' : 'PASTA'}
+        </button>
+      </div>
       <datalist id="recent-rom-dirs">
         {#each store.recentDirs as dir (dir)}
           <option value={dir}></option>
@@ -257,10 +277,11 @@
           {store.selectedItem.metadata?.title ?? store.selectedItem.basename}
         </h2>
 
-        <label class="field search-name-field">
-          <span>Nome de pesquisa (não altera o arquivo da ROM)</span>
+        <div class="field search-name-field">
+          <label for="search-name-input">Nome de pesquisa (não altera o arquivo da ROM)</label>
           <div class="row search-name-row">
             <input
+              id="search-name-input"
               class="path-input search-name-input"
               type="text"
               value={store.getSearchName(store.selectedItem)}
@@ -289,7 +310,7 @@
               </button>
             {/if}
           </div>
-        </label>
+        </div>
 
         <div class="row">
           <button class="btn btn-primary" type="button" disabled={store.running || store.itemBusy} onclick={() => void store.rescrapeSelected()}>

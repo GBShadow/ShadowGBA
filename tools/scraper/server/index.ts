@@ -14,6 +14,7 @@ import type { ProviderId, RegionCode, ScraperProvider } from './providers/base.j
 import { TheGamesDbProvider } from './providers/thegamesdb.js';
 import { LibretroThumbnailsProvider } from './providers/libretro.js';
 import { runScrapeBatch, runScrapeSingle, type ScrapeSummary } from './runner.js';
+import { pickFolderNative } from './pickFolder.js';
 import { resolveRomDirectory, scanRomDirectory } from './scanner.js';
 import { parseMetadataTxt, renderCoverPng, writeFileAtomic } from './writer.js';
 
@@ -35,6 +36,7 @@ export interface ScraperServerOptions {
   fetchImpl?: typeof fetch;
   providerFactory?: (id: ProviderId, creds: ScraperCredentials) => ScraperProvider;
   openFolder?: (targetDir: string) => Promise<void> | void;
+  pickFolder?: (initialDir?: string) => Promise<string | null>;
 }
 
 function defaultOpenFolder(targetDir: string): Promise<void> {
@@ -114,6 +116,7 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
   let creds = opts.creds ?? loadCredentials(appRoot);
   const fetchFn = opts.fetchImpl ?? fetch;
   const openFolderFn = opts.openFolder ?? defaultOpenFolder;
+  const pickFolderFn = opts.pickFolder ?? ((initialDir?: string) => pickFolderNative({ initialDir }));
 
   const buildConfigPayload = () => {
     const cs = summarizeCredentials(creds);
@@ -211,6 +214,27 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
 
       if (pathname === '/api/status' && req.method === 'GET') {
         sendJson(res, 200, currentSummary);
+        return;
+      }
+
+      if (pathname === '/api/pick-folder' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const initialDir = typeof body.initialDir === 'string' ? body.initialDir.trim() : '';
+        let picked: string | null;
+        try {
+          picked = await pickFolderFn(initialDir || undefined);
+        } catch (err) {
+          sendJson(res, 500, {
+            error: `Nao foi possivel abrir o seletor de pastas: ${err instanceof Error ? err.message : String(err)}`
+          });
+          return;
+        }
+        if (!picked) {
+          sendJson(res, 200, { ok: true, canceled: true });
+          return;
+        }
+        const { romDir: resolved, autoResolved } = await resolveRomDirectory(picked);
+        sendJson(res, 200, { ok: true, canceled: false, romDir: resolved, autoResolved });
         return;
       }
 
