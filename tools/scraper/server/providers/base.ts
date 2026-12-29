@@ -1,7 +1,7 @@
 import type { ScannedRom } from '../scanner.js';
 import type { GameMetadata } from '../writer.js';
 
-export type ProviderId = 'screenscraper' | 'thegamesdb' | 'libretro';
+export type ProviderId = 'thegamesdb' | 'libretro';
 export type RegionCode = 'us' | 'eu' | 'jp' | 'br';
 
 export interface ScrapeResult {

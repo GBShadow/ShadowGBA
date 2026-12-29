@@ -2,7 +2,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCredentials } from './env.js';
 import type { ProviderId, RegionCode, ScraperProvider } from './providers/base.js';
-import { ScreenScraperProvider } from './providers/screenscraper.js';
 import { TheGamesDbProvider } from './providers/thegamesdb.js';
 import { LibretroThumbnailsProvider } from './providers/libretro.js';
 import { runScrapeBatch } from './runner.js';
@@ -16,11 +15,11 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const romDir = getArg(args, '--dir');
   if (!romDir) {
-    console.error('Uso: node dist-server/server/cli.js --dir <pasta_roms> [--sources screenscraper,thegamesdb,libretro] [--region us|eu|jp|br] [--overwrite] [--export-xml]');
+    console.error('Uso: node dist-server/server/cli.js --dir <pasta_roms> [--sources thegamesdb,libretro] [--region us|eu|jp|br] [--overwrite] [--export-xml]');
     process.exit(1);
   }
 
-  const sourcesArg = getArg(args, '--sources') ?? 'screenscraper,thegamesdb,libretro';
+  const sourcesArg = getArg(args, '--sources') ?? 'thegamesdb,libretro';
   const region = ((getArg(args, '--region') ?? 'us').toLowerCase() as RegionCode);
   const overwrite = args.includes('--overwrite');
   const exportXml = args.includes('--export-xml');
@@ -31,17 +30,16 @@ async function main(): Promise<void> {
   const selected = sourcesArg
     .split(',')
     .map((s) => s.trim().toLowerCase())
-    .filter((s): s is ProviderId => s === 'screenscraper' || s === 'thegamesdb' || s === 'libretro');
+    .filter((s): s is ProviderId => s === 'thegamesdb' || s === 'libretro');
 
   const providers: ScraperProvider[] = [];
   for (const id of selected) {
-    if (id === 'screenscraper') providers.push(new ScreenScraperProvider(creds));
     if (id === 'thegamesdb') providers.push(new TheGamesDbProvider(creds));
     if (id === 'libretro') providers.push(new LibretroThumbnailsProvider());
   }
 
   if (providers.length === 0) {
-    console.error('Nenhuma fonte valida selecionada (use screenscraper,thegamesdb,libretro).');
+    console.error('Nenhuma fonte valida selecionada (use thegamesdb,libretro).');
     process.exit(1);
   }
 

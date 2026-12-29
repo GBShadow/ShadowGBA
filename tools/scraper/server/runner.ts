@@ -15,6 +15,7 @@ export type ItemStatus = 'pending' | 'running' | 'downloaded' | 'skipped' | 'mis
 export interface ScrapeItemReport {
   filename: string;
   basename: string;
+  cleanName?: string;
   crc32: string;
   status: ItemStatus;
   provider?: ProviderId;
@@ -72,6 +73,7 @@ export function createInitialSummary(romDir: string, roms: ScannedRom[]): Scrape
     items: roms.map((r) => ({
       filename: r.filename,
       basename: r.basename,
+      cleanName: r.cleanName,
       crc32: r.crc32,
       status: 'pending',
       hasCover: r.hasCover,
@@ -224,6 +226,7 @@ export async function runScrapeBatch(opts: RunScrapeOptions): Promise<ScrapeSumm
 export interface RunScrapeSingleOptions {
   romDir: string;
   basename: string;
+  query?: string;
   providers: ScraperProvider[];
   region: RegionCode;
   fetchImpl?: typeof fetch;
@@ -239,9 +242,15 @@ export async function runScrapeSingle(opts: RunScrapeSingleOptions): Promise<Scr
   const rom = roms.find((r) => r.basename === opts.basename);
   if (!rom) return null;
 
+  const customQuery = opts.query?.trim() ?? '';
+  const lookupRom: ScannedRom = customQuery
+    ? { ...rom, basename: customQuery, cleanName: customQuery }
+    : rom;
+
   const item: ScrapeItemReport = {
     filename: rom.filename,
     basename: rom.basename,
+    cleanName: rom.cleanName,
     crc32: rom.crc32,
     status: 'running',
     hasCover: rom.hasCover,
@@ -252,7 +261,7 @@ export async function runScrapeSingle(opts: RunScrapeSingleOptions): Promise<Scr
   const errors: string[] = [];
   for (const provider of opts.providers) {
     try {
-      const res = await provider.lookup(rom, {
+      const res = await provider.lookup(lookupRom, {
         region: opts.region,
         fetchImpl: opts.fetchImpl,
         timeoutMs: opts.timeoutMs,

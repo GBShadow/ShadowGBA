@@ -21,37 +21,15 @@
     if (file) await store.uploadCoverForSelected(file);
   }
 
-  let ssUser = $state('');
-  let ssPass = $state('');
-  let ssDevId = $state('');
-  let ssDevPass = $state('');
   let tgdbKey = $state('');
 
-  let ssProvider = $derived(store.providers.find((p) => p.id === 'screenscraper') ?? null);
   let tgdbProvider = $derived(store.providers.find((p) => p.id === 'thegamesdb') ?? null);
 
   async function openAuth() {
     store.authMessage = '';
     store.authError = '';
-    ssUser = ssProvider?.username ?? '';
-    ssPass = '';
-    ssDevPass = '';
     tgdbKey = '';
     store.authOpen = true;
-  }
-
-  async function submitScreenScraper(e: SubmitEvent) {
-    e.preventDefault();
-    const ok = await store.loginScreenScraper({
-      user: ssUser,
-      pass: ssPass,
-      devId: ssDevId,
-      devPass: ssDevPass
-    });
-    if (ok) {
-      ssPass = '';
-      ssDevPass = '';
-    }
   }
 
   async function submitTgdb(e: SubmitEvent) {
@@ -221,21 +199,36 @@
         </div>
       {:else}
         {#each store.filteredItems as item (item.basename)}
-          <button
-            class={['rom-row', store.selectedItem?.basename === item.basename && 'selected']}
-            onclick={() => void store.selectItem(item.basename)}
-          >
-            <span
-              class={[
-                'badge',
-                item.status === 'downloaded' && 'ok',
-                item.status === 'error' && 'err'
-              ]}
+          <div class={['rom-row', store.selectedItem?.basename === item.basename && 'selected']}>
+            <button
+              type="button"
+              class="rom-row-main"
+              onclick={() => void store.selectItem(item.basename)}
             >
-              {badgeLabel(item.status)}
-            </span>
-            <span class="rom-title">{item.filename}</span>
-          </button>
+              <span
+                class={[
+                  'badge',
+                  item.status === 'downloaded' && 'ok',
+                  item.status === 'error' && 'err'
+                ]}
+              >
+                {badgeLabel(store.busyBasename === item.basename ? 'running' : item.status)}
+              </span>
+              <span class="rom-title">{item.filename}</span>
+            </button>
+            <button
+              type="button"
+              class={[
+                'row-search-btn',
+                (item.status === 'error' || item.status === 'missing') && 'visible'
+              ]}
+              title="Buscar este jogo individualmente"
+              disabled={store.running || store.itemBusy}
+              onclick={() => void store.rescrapeItem(item.basename)}
+            >
+              {store.busyBasename === item.basename ? '...' : '↻'}
+            </button>
+          </div>
         {/each}
       {/if}
     </section>
@@ -264,9 +257,43 @@
           {store.selectedItem.metadata?.title ?? store.selectedItem.basename}
         </h2>
 
+        <label class="field search-name-field">
+          <span>Nome de pesquisa (não altera o arquivo da ROM)</span>
+          <div class="row search-name-row">
+            <input
+              class="path-input search-name-input"
+              type="text"
+              value={store.getSearchName(store.selectedItem)}
+              oninput={(e) =>
+                store.selectedItem &&
+                store.setSearchName(
+                  store.selectedItem.basename,
+                  (e.currentTarget as HTMLInputElement).value
+                )}
+              onkeydown={(e) => {
+                if (e.key === 'Enter' && !store.running && !store.itemBusy) {
+                  e.preventDefault();
+                  void store.rescrapeSelected();
+                }
+              }}
+              placeholder="Ex.: Pokemon - Emerald Version"
+            />
+            {#if store.searchNames[store.selectedItem.basename] !== undefined}
+              <button
+                class="btn"
+                type="button"
+                title="Restaurar nome limpo da ROM"
+                onclick={() => store.selectedItem && store.resetSearchName(store.selectedItem)}
+              >
+                RESET
+              </button>
+            {/if}
+          </div>
+        </label>
+
         <div class="row">
-          <button class="btn" type="button" disabled={store.running || store.itemBusy} onclick={() => void store.rescrapeSelected()}>
-            REFAZER SCRAPE
+          <button class="btn btn-primary" type="button" disabled={store.running || store.itemBusy} onclick={() => void store.rescrapeSelected()}>
+            {store.busyBasename === store.selectedItem.basename ? 'BUSCANDO...' : 'BUSCAR ESTE JOGO'}
           </button>
           <button class="btn" type="button" disabled={store.running || store.itemBusy} onclick={() => coverFileInput?.click()}>
             ENVIAR CAPA
@@ -353,38 +380,6 @@
       {/if}
 
       <div class="auth-grid">
-        <form class="auth-box" onsubmit={submitScreenScraper}>
-          <div class="auth-title">
-            <span>ScreenScraper</span>
-            <span class={['cred-dot', ssProvider?.configured && 'ok']}></span>
-          </div>
-          <p class="auth-note">
-            Conta gratuita em screenscraper.fr. A API também requer <code>devId</code> / <code>devPassword</code> do app.
-          </p>
-          <label class="field">
-            <span>Usuário (opcional)</span>
-            <input class="path-input" type="text" bind:value={ssUser} autocomplete="username" />
-          </label>
-          <label class="field">
-            <span>Senha (opcional)</span>
-            <input class="path-input" type="password" bind:value={ssPass} autocomplete="current-password" />
-          </label>
-          <label class="field">
-            <span>Dev ID (API)</span>
-            <input class="path-input" type="text" bind:value={ssDevId} />
-          </label>
-          <label class="field">
-            <span>Dev Password (API)</span>
-            <input class="path-input" type="password" bind:value={ssDevPass} />
-          </label>
-          <div class="row">
-            <button class="btn btn-primary" type="submit" disabled={store.authBusy}>SALVAR / ENTRAR</button>
-            {#if ssProvider?.configured || ssProvider?.hasAccount}
-              <button class="btn" type="button" disabled={store.authBusy} onclick={() => store.logoutProvider('screenscraper')}>SAIR</button>
-            {/if}
-          </div>
-        </form>
-
         <form class="auth-box" onsubmit={submitTgdb}>
           <div class="auth-title">
             <span>TheGamesDB</span>

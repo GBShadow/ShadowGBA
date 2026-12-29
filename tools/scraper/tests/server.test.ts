@@ -19,18 +19,14 @@ test('HTTP server binds 127.0.0.1, rejects path traversal, scans and scrapes via
   const server = createScraperServer({
     distDir: dir,
     creds: {
-      screenscraperDevId: 'x',
-      screenscraperDevPass: 'y',
-      screenscraperUser: '',
-      screenscraperPass: '',
-      thegamesdbApiKey: ''
+      thegamesdbApiKey: 'key123'
     },
     providerFactory: () => ({
-      id: 'screenscraper',
-      label: 'ScreenScraper',
+      id: 'thegamesdb',
+      label: 'TheGamesDB',
       async lookup() {
         return {
-          provider: 'screenscraper',
+          provider: 'thegamesdb',
           metadata: {
             title: 'Castlevania',
             year: '2001',
@@ -55,9 +51,10 @@ test('HTTP server binds 127.0.0.1, rejects path traversal, scans and scrapes via
     const cfgRes = await fetch(`${base}/api/config`);
     assert.equal(cfgRes.status, 200);
     const cfgJson = (await cfgRes.json()) as { providers: Array<{ id: string; configured: boolean }> };
+    assert.deepEqual(cfgJson.providers.map((p) => p.id), ['thegamesdb', 'libretro']);
     assert.equal(cfgJson.providers[0].configured, true);
-    assert.equal(cfgJson.providers[1].configured, false);
-    assert.ok(!JSON.stringify(cfgJson).includes('devpass'));
+    assert.equal(cfgJson.providers[1].configured, true);
+    assert.ok(!JSON.stringify(cfgJson).includes('key123'));
 
     // Reject path traversal on /api/cover
     const travRes = await fetch(`${base}/api/cover?romDir=${encodeURIComponent(dir)}&basename=${encodeURIComponent('../secret')}`);
@@ -75,7 +72,7 @@ test('HTTP server binds 127.0.0.1, rejects path traversal, scans and scrapes via
     const scrapeRes = await fetch(`${base}/api/scrape`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ romDir: dir, sources: ['screenscraper'], region: 'us', overwrite: false, exportXml: true })
+      body: JSON.stringify({ romDir: dir, sources: ['thegamesdb'], region: 'us', overwrite: false, exportXml: true })
     });
     assert.equal(scrapeRes.status, 202);
 
@@ -107,10 +104,6 @@ test('auth login/logout validates against provider, persists .env.local, and nev
     appRoot: dir,
     distDir: dir,
     creds: {
-      screenscraperDevId: '',
-      screenscraperDevPass: '',
-      screenscraperUser: '',
-      screenscraperPass: '',
       thegamesdbApiKey: ''
     },
     fetchImpl: async (input) => {
@@ -120,9 +113,6 @@ test('auth login/logout validates against provider, persists .env.local, and nev
       }
       if (u.includes('api.thegamesdb.net')) {
         return new Response('unauthorized', { status: 401 });
-      }
-      if (u.includes('ssuserInfos.php')) {
-        return new Response('{"response":{}}', { status: 200 });
       }
       return new Response('not found', { status: 404 });
     }
@@ -154,28 +144,13 @@ test('auth login/logout validates against provider, persists .env.local, and nev
     const okJson = JSON.parse(okBody) as { providers: Array<{ id: string; configured: boolean }> };
     assert.equal(okJson.providers.find((p) => p.id === 'thegamesdb')?.configured, true);
 
-    // ScreenScraper user-only saves with honest warning
-    const ssWarn = await fetch(`${base}/api/auth/login`, {
+    // Removed ScreenScraper login is rejected cleanly
+    const ssRejected = await fetch(`${base}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ provider: 'screenscraper', user: 'gshadow', pass: 'topsecret' })
     });
-    assert.equal(ssWarn.status, 200);
-    const ssWarnText = await ssWarn.text();
-    assert.ok(!ssWarnText.includes('topsecret'));
-    const ssWarnJson = JSON.parse(ssWarnText) as { warning?: boolean };
-    assert.equal(ssWarnJson.warning, true);
-
-    // ScreenScraper full login validates via ssuserInfos.php
-    const ssFull = await fetch(`${base}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider: 'screenscraper', user: 'gshadow', pass: 'topsecret', devId: 'mydev', devPass: 'mydevpass' })
-    });
-    assert.equal(ssFull.status, 200);
-    const ssFullText = await ssFull.text();
-    assert.ok(!ssFullText.includes('mydevpass'));
-    assert.ok(!ssFullText.includes('topsecret'));
+    assert.equal(ssRejected.status, 400);
 
     // Logout clears credentials
     const out = await fetch(`${base}/api/auth/logout`, {
@@ -207,19 +182,17 @@ test('metadata read, single-ROM rescrape, and manual cover upload work safely', 
 
   let batchGate: Promise<void> | null = null;
   let releaseBatch: () => void = () => {};
+  let lastLookupName = '';
   const server = createScraperServer({
     distDir: dir,
     creds: {
-      screenscraperDevId: 'x',
-      screenscraperDevPass: 'y',
-      screenscraperUser: '',
-      screenscraperPass: '',
       thegamesdbApiKey: ''
     },
     providerFactory: () => ({
       id: 'thegamesdb',
       label: 'TheGamesDB',
-      async lookup() {
+      async lookup(rom) {
+        lastLookupName = rom.cleanName;
         if (batchGate) {
           const gate = batchGate;
           batchGate = null;
@@ -262,13 +235,20 @@ test('metadata read, single-ROM rescrape, and manual cover upload work safely', 
     assert.equal((await fetch(`${base}/api/metadata?romDir=${encodeURIComponent(dir)}&basename=../bad`)).status, 400);
     assert.equal((await fetch(`${base}/api/metadata?romDir=${encodeURIComponent(dir)}&basename=${encodeURIComponent('..\\bad')}`)).status, 400);
 
-    // POST /api/scrape-one overwrites existing .txt and writes 124x84 .png
+    // POST /api/scrape-one accepts custom query and overwrites existing .txt + writes 124x84 .png
     const oneRes = await fetch(`${base}/api/scrape-one`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ romDir: dir, basename: 'Metroid Fusion', sources: ['thegamesdb'], region: 'us' })
+      body: JSON.stringify({
+        romDir: dir,
+        basename: 'Metroid Fusion',
+        query: 'Metroid 4 Fusion',
+        sources: ['thegamesdb'],
+        region: 'us'
+      })
     });
     assert.equal(oneRes.status, 200);
+    assert.equal(lastLookupName, 'Metroid 4 Fusion');
     const oneJson = (await oneRes.json()) as { ok: boolean; item: { status: string; hasCover: boolean; provider: string } };
     assert.equal(oneJson.ok, true);
     assert.equal(oneJson.item.status, 'downloaded');

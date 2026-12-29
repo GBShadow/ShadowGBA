@@ -19,10 +19,9 @@ import {
   writeFileAtomic
 } from '../server/writer.js';
 import { fetchWithRetry } from '../server/providers/base.js';
-import { ScreenScraperProvider } from '../server/providers/screenscraper.js';
 import { TheGamesDbProvider } from '../server/providers/thegamesdb.js';
 import { LibretroThumbnailsProvider, sanitizeLibretroName } from '../server/providers/libretro.js';
-import { runScrapeBatch } from '../server/runner.js';
+import { runScrapeBatch, runScrapeSingle } from '../server/runner.js';
 
 function makeTinyPng(w: number, h: number): Buffer {
   const png = new PNG({ width: w, height: h });
@@ -144,7 +143,7 @@ test('writer renders 124x84 PNG, sanitizes ASCII metadata, writes atomically, an
 
 test('fetchWithRetry retries on 429 and returns 404 without retrying', async () => {
   let calls = 0;
-  const res = await fetchWithRetry('screenscraper', 'https://example.test/api', {
+  const res = await fetchWithRetry('libretro', 'https://example.test/api', {
     region: 'us',
     maxRetries: 2,
     retryDelayMs: 5,
@@ -171,32 +170,18 @@ test('fetchWithRetry retries on 429 and returns 404 without retrying', async () 
   assert.equal(notFoundCalls, 1);
 });
 
-test('runner falls back from ScreenScraper to TheGamesDB, skips existing files, and exports gamelist.xml', async () => {
+test('runner scrapes via TheGamesDB, skips existing files, and exports gamelist.xml', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sgba-run-'));
   try {
     await fs.writeFile(path.join(dir, 'Golden Sun (USA).gba'), Buffer.from('GSUN'));
     const tinyPng = makeTinyPng(64, 64);
 
-    const ss = new ScreenScraperProvider({
-      screenscraperDevId: 'dev',
-      screenscraperDevPass: 'pass',
-      screenscraperUser: '',
-      screenscraperPass: '',
-      thegamesdbApiKey: 'key'
-    });
     const tgdb = new TheGamesDbProvider({
-      screenscraperDevId: '',
-      screenscraperDevPass: '',
-      screenscraperUser: '',
-      screenscraperPass: '',
       thegamesdbApiKey: 'key'
     });
 
     const mockFetch: typeof fetch = async (input) => {
       const u = String(input);
-      if (u.includes('screenscraper.fr')) {
-        return new Response('not found', { status: 404 });
-      }
       if (u.includes('api.thegamesdb.net')) {
         return new Response(
           JSON.stringify({
@@ -233,7 +218,7 @@ test('runner falls back from ScreenScraper to TheGamesDB, skips existing files, 
 
     const s1 = await runScrapeBatch({
       romDir: dir,
-      providers: [ss, tgdb],
+      providers: [tgdb],
       region: 'us',
       overwrite: false,
       exportXml: true,
@@ -254,7 +239,7 @@ test('runner falls back from ScreenScraper to TheGamesDB, skips existing files, 
     // Second pass without overwrite must skip
     const s2 = await runScrapeBatch({
       romDir: dir,
-      providers: [ss, tgdb],
+      providers: [tgdb],
       region: 'us',
       overwrite: false,
       exportXml: false,
@@ -288,11 +273,11 @@ test('runner fetches missing cover and blank metadata fields from fallback provi
     const tinyPng = makeTinyPng(80, 80);
 
     const primary = {
-      id: 'screenscraper' as const,
-      label: 'ScreenScraper',
+      id: 'thegamesdb' as const,
+      label: 'TheGamesDB',
       async lookup() {
         return {
-          provider: 'screenscraper' as const,
+          provider: 'thegamesdb' as const,
           metadata: {
             title: 'Advance Wars',
             year: '2001',
@@ -308,11 +293,11 @@ test('runner fetches missing cover and blank metadata fields from fallback provi
     };
 
     const fallback = {
-      id: 'thegamesdb' as const,
-      label: 'TheGamesDB',
+      id: 'libretro' as const,
+      label: 'Libretro Thumbnails',
       async lookup() {
         return {
-          provider: 'thegamesdb' as const,
+          provider: 'libretro' as const,
           metadata: {
             title: 'Advance Wars (Alt)',
             year: '2002',
@@ -336,7 +321,7 @@ test('runner fetches missing cover and blank metadata fields from fallback provi
     });
 
     assert.equal(summary.downloaded, 1);
-    assert.equal(summary.items[0].provider, 'screenscraper');
+    assert.equal(summary.items[0].provider, 'thegamesdb');
     assert.equal(summary.items[0].hasCover, true);
     assert.equal(summary.items[0].hasMetadata, true);
     const savedPng = PNG.sync.read(await fs.readFile(path.join(dir, 'covers', 'Advance Wars (USA).png')));
@@ -383,4 +368,52 @@ test('libretro provider sanitizes reserved chars and falls back across region ta
   assert.ok(res && res.coverBuffer && res.coverBuffer.length > 0);
   assert.equal(res.provider, 'libretro');
   assert.ok(seenUrls.length >= 2);
+});
+
+test('runScrapeSingle uses custom query for lookup while preserving original ROM filename for saved files', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sgba-query-'));
+  try {
+    await fs.writeFile(path.join(dir, 'pkmn_fr_hack.gba'), Buffer.from('HACK'));
+    const tinyPng = makeTinyPng(64, 64);
+    let lookedUpName = '';
+
+    const item = await runScrapeSingle({
+      romDir: dir,
+      basename: 'pkmn_fr_hack',
+      query: 'Pokemon - FireRed Version',
+      region: 'us',
+      providers: [
+        {
+          id: 'libretro',
+          label: 'Libretro Thumbnails',
+          async lookup(rom) {
+            lookedUpName = rom.cleanName;
+            return {
+              provider: 'libretro',
+              metadata: {
+                title: rom.cleanName,
+                year: '2004',
+                developer: 'Game Freak',
+                genre: 'RPG',
+                players: '1-4',
+                rating: '9',
+                description: 'Custom search matched.'
+              },
+              coverBuffer: tinyPng
+            };
+          }
+        }
+      ]
+    });
+
+    assert.equal(lookedUpName, 'Pokemon - FireRed Version');
+    assert.ok(item && item.status === 'downloaded');
+    assert.equal(item.basename, 'pkmn_fr_hack');
+    assert.equal(item.hasCover, true);
+    assert.ok((await fs.readFile(path.join(dir, 'covers', 'pkmn_fr_hack.png'))).length > 0);
+    const txt = await fs.readFile(path.join(dir, 'covers', 'pkmn_fr_hack.txt'), 'utf8');
+    assert.match(txt, /^title=Pokemon - FireRed Version$/m);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
 });

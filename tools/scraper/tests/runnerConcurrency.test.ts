@@ -13,19 +13,19 @@ function makePng(): Buffer {
   return PNG.sync.write(p);
 }
 
-function fakeProvider(id: 'libretro' | 'screenscraper', fn: ScraperProvider['lookup']): ScraperProvider {
+function fakeProvider(id: 'libretro' | 'thegamesdb', fn: ScraperProvider['lookup']): ScraperProvider {
   return { id, label: id, lookup: fn };
 }
 
 test('resolveConcurrency defaults to 4 for libretro-only, 1 otherwise, and clamps 1..4', () => {
   const lib = fakeProvider('libretro', async () => null);
-  const ss = fakeProvider('screenscraper', async () => null);
+  const tgdb = fakeProvider('thegamesdb', async () => null);
   assert.equal(resolveConcurrency([lib]), 4);
-  assert.equal(resolveConcurrency([ss]), 1);
-  assert.equal(resolveConcurrency([ss, lib]), 1);
+  assert.equal(resolveConcurrency([tgdb]), 1);
+  assert.equal(resolveConcurrency([tgdb, lib]), 1);
   assert.equal(resolveConcurrency([lib], 0), 1);
   assert.equal(resolveConcurrency([lib], 99), 4);
-  assert.equal(resolveConcurrency([ss], 3), 3);
+  assert.equal(resolveConcurrency([tgdb], 3), 3);
 });
 
 test('runScrapeBatch runs libretro pool concurrently (<=4), preserves order, and isolates errors', async () => {

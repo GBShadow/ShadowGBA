@@ -204,17 +204,70 @@ select.pixel-select {
 
 .rom-row {
   width: 100%;
-  text-align: left;
-  border: 0;
   border-bottom: 1px solid var(--pixel-border);
   background: transparent;
   color: var(--pixel-ink);
-  padding: 10px 14px;
+  padding: 6px 10px 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rom-row-main {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 4px 0;
   display: flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
   font-size: 13px;
+}
+
+.row-search-btn {
+  flex: 0 0 auto;
+  border: 1px solid var(--pixel-border);
+  background: var(--pixel-ground);
+  color: var(--pixel-ink-muted);
+  font-family: var(--font-display);
+  font-size: 10px;
+  padding: 3px 6px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.rom-row:hover .row-search-btn,
+.rom-row.selected .row-search-btn,
+.row-search-btn:focus-visible,
+.row-search-btn.visible {
+  opacity: 1;
+}
+
+.row-search-btn:hover:not(:disabled) {
+  border-color: var(--pixel-accent);
+  color: var(--pixel-accent);
+}
+
+.row-search-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.search-name-field {
+  margin-top: 2px;
+}
+
+.search-name-row {
+  flex-wrap: nowrap;
+}
+
+.search-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .rom-row:hover {

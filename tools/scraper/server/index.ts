@@ -11,7 +11,6 @@ import {
   type ScraperCredentials
 } from './env.js';
 import type { ProviderId, RegionCode, ScraperProvider } from './providers/base.js';
-import { ScreenScraperProvider } from './providers/screenscraper.js';
 import { TheGamesDbProvider } from './providers/thegamesdb.js';
 import { LibretroThumbnailsProvider } from './providers/libretro.js';
 import { runScrapeBatch, runScrapeSingle, type ScrapeSummary } from './runner.js';
@@ -121,14 +120,6 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
     return {
       providers: [
         {
-          id: 'screenscraper',
-          label: 'ScreenScraper',
-          configured: cs.screenscraper,
-          hasAccount: cs.screenscraperAccount,
-          username: cs.screenscraperUsername,
-          hint: 'SCREENSCRAPER_DEV_ID / SCREENSCRAPER_DEV_PASS (+ conta opcional)'
-        },
-        {
           id: 'thegamesdb',
           label: 'TheGamesDB',
           configured: cs.thegamesdb,
@@ -147,7 +138,6 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
   const makeProvider =
     opts.providerFactory ??
     ((id: ProviderId, c: ScraperCredentials) => {
-      if (id === 'screenscraper') return new ScreenScraperProvider(c);
       if (id === 'thegamesdb') return new TheGamesDbProvider(c);
       return new LibretroThumbnailsProvider();
     });
@@ -203,61 +193,6 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
           return;
         }
 
-        if (provider === 'screenscraper') {
-          const user = typeof body.user === 'string' ? body.user.trim() : creds.screenscraperUser;
-          const pass = typeof body.pass === 'string' && body.pass.length > 0 ? body.pass.trim() : creds.screenscraperPass;
-          const devId = typeof body.devId === 'string' && body.devId.length > 0 ? body.devId.trim() : creds.screenscraperDevId;
-          const devPass = typeof body.devPass === 'string' && body.devPass.length > 0 ? body.devPass.trim() : creds.screenscraperDevPass;
-
-          if (!user && !devId) {
-            sendJson(res, 400, { error: 'Informe usuario/senha ou devId/devPass do ScreenScraper.' });
-            return;
-          }
-
-          let warning = '';
-          if (devId && devPass) {
-            try {
-              const params = new URLSearchParams({
-                devid: devId,
-                devpassword: devPass,
-                softname: 'ShadowGBA',
-                output: 'json'
-              });
-              if (user && pass) {
-                params.set('ssid', user);
-                params.set('sspassword', pass);
-              }
-              const vRes = await fetchFn(`https://www.screenscraper.fr/api2/ssuserInfos.php?${params.toString()}`);
-              if (!vRes.ok) {
-                sendJson(res, 401, { error: `ScreenScraper recusou o login (HTTP ${vRes.status}).` });
-                return;
-              }
-            } catch (err) {
-              sendJson(res, 502, {
-                error: `Falha ao validar no ScreenScraper: ${err instanceof Error ? err.message : String(err)}`
-              });
-              return;
-            }
-          } else {
-            warning = 'Conta salva em .env.local. Para consultar a API, informe tambem devId/devPassword de desenvolvedor.';
-          }
-
-          creds = await saveCredentialsToFile(appRoot, {
-            screenscraperUser: user,
-            screenscraperPass: pass,
-            screenscraperDevId: devId,
-            screenscraperDevPass: devPass
-          });
-          sendJson(res, 200, {
-            ok: true,
-            provider,
-            message: warning || 'ScreenScraper conectado e salvo em .env.local.',
-            warning: Boolean(warning),
-            ...buildConfigPayload()
-          });
-          return;
-        }
-
         sendJson(res, 400, { error: 'Provedor invalido para login.' });
         return;
       }
@@ -265,7 +200,7 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
       if (pathname === '/api/auth/logout' && req.method === 'POST') {
         const body = await readJsonBody(req);
         const provider = body.provider;
-        if (provider !== 'screenscraper' && provider !== 'thegamesdb') {
+        if (provider !== 'thegamesdb') {
           sendJson(res, 400, { error: 'Provedor invalido.' });
           return;
         }
@@ -315,9 +250,9 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
           return;
         }
 
-        const rawSources = Array.isArray(body.sources) ? body.sources : ['screenscraper', 'thegamesdb', 'libretro'];
+        const rawSources = Array.isArray(body.sources) ? body.sources : ['thegamesdb', 'libretro'];
         const sourceIds = rawSources.filter(
-          (s): s is ProviderId => s === 'screenscraper' || s === 'thegamesdb' || s === 'libretro'
+          (s): s is ProviderId => s === 'thegamesdb' || s === 'libretro'
         );
         if (sourceIds.length === 0) {
           sendJson(res, 400, { error: 'Selecione ao menos uma fonte.' });
@@ -425,9 +360,9 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
           sendJson(res, 400, { error: 'Pasta de ROMs invalida ou inacessivel.' });
           return;
         }
-        const rawSources = Array.isArray(body.sources) ? body.sources : ['screenscraper', 'thegamesdb', 'libretro'];
+        const rawSources = Array.isArray(body.sources) ? body.sources : ['thegamesdb', 'libretro'];
         const sourceIds = rawSources.filter(
-          (s): s is ProviderId => s === 'screenscraper' || s === 'thegamesdb' || s === 'libretro'
+          (s): s is ProviderId => s === 'thegamesdb' || s === 'libretro'
         );
         if (sourceIds.length === 0) {
           sendJson(res, 400, { error: 'Selecione ao menos uma fonte.' });
@@ -437,10 +372,12 @@ export function createScraperServer(opts: ScraperServerOptions = {}) {
         const region: RegionCode =
           rawRegion === 'eu' || rawRegion === 'jp' || rawRegion === 'br' ? rawRegion : 'us';
 
+        const rawQuery = typeof body.query === 'string' ? body.query.trim().slice(0, 200) : '';
         const providers = sourceIds.map((id) => makeProvider(id, creds));
         const item = await runScrapeSingle({
           romDir: resolved,
           basename,
+          query: rawQuery || undefined,
           providers,
           region
         });

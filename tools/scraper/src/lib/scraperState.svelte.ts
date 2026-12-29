@@ -1,15 +1,14 @@
 export interface ProviderConfig {
-  id: 'screenscraper' | 'thegamesdb' | 'libretro';
+  id: 'thegamesdb' | 'libretro';
   label: string;
   configured: boolean;
-  hasAccount?: boolean;
-  username?: string;
   hint: string;
 }
 
 export interface RomItem {
   filename: string;
   basename: string;
+  cleanName?: string;
   crc32: string;
   status: 'pending' | 'running' | 'downloaded' | 'skipped' | 'missing' | 'error';
   provider?: string;
@@ -60,12 +59,13 @@ export class ScraperStore {
   statusFilter = $state<StatusFilter>('all');
   recentDirs = $state<string[]>(loadRecentDirs());
   itemBusy = $state(false);
+  busyBasename = $state('');
   itemMsg = $state('');
+  searchNames = $state<Record<string, string>>({});
   region = $state<'us' | 'eu' | 'jp' | 'br'>('us');
   overwrite = $state(false);
   exportXml = $state(true);
-  selectedSources = $state<Record<'screenscraper' | 'thegamesdb' | 'libretro', boolean>>({
-    screenscraper: true,
+  selectedSources = $state<Record<'thegamesdb' | 'libretro', boolean>>({
     thegamesdb: true,
     libretro: true
   });
@@ -98,10 +98,24 @@ export class ScraperStore {
   );
 
   activeSources = $derived(
-    (Object.keys(this.selectedSources) as Array<'screenscraper' | 'thegamesdb' | 'libretro'>).filter(
+    (Object.keys(this.selectedSources) as Array<'thegamesdb' | 'libretro'>).filter(
       (k) => this.selectedSources[k]
     )
   );
+
+  getSearchName(item: RomItem): string {
+    return this.searchNames[item.basename] ?? item.cleanName ?? item.basename;
+  }
+
+  setSearchName(basename: string, value: string): void {
+    this.searchNames[basename] = value;
+  }
+
+  resetSearchName(item: RomItem): void {
+    const next = { ...this.searchNames };
+    delete next[item.basename];
+    this.searchNames = next;
+  }
 
   async loadConfig(): Promise<void> {
     const res = await fetch('/api/config');
@@ -127,6 +141,7 @@ export class ScraperStore {
       roms?: Array<{
         filename: string;
         basename: string;
+        cleanName?: string;
         crc32: string;
         hasCover: boolean;
         hasMetadata: boolean;
@@ -188,9 +203,8 @@ export class ScraperStore {
     }
   }
 
-  async rescrapeSelected(): Promise<void> {
-    const item = this.selectedItem;
-    if (!item || !this.romDir.trim()) return;
+  async rescrapeItem(basename: string, customQuery?: string): Promise<void> {
+    if (!basename || !this.romDir.trim() || this.running || this.itemBusy) return;
     if (this.activeSources.length === 0) {
       this.errorMsg = 'Selecione pelo menos uma fonte.';
       return;
@@ -198,20 +212,25 @@ export class ScraperStore {
     this.errorMsg = '';
     this.itemMsg = '';
     this.itemBusy = true;
+    this.busyBasename = basename;
+    this.selectedBasename = basename;
+    const item = this.items.find((i) => i.basename === basename);
+    const queryToSend = (customQuery ?? (item ? this.getSearchName(item) : '')).trim();
     try {
       const res = await fetch('/api/scrape-one', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           romDir: this.romDir.trim(),
-          basename: item.basename,
+          basename,
+          query: queryToSend || undefined,
           sources: this.activeSources,
           region: this.region
         })
       });
       const data = (await res.json()) as { error?: string; item?: RomItem };
       if (!res.ok || !data.item) {
-        this.errorMsg = data.error ?? 'Falha ao refazer scrape deste jogo.';
+        this.errorMsg = data.error ?? 'Falha ao buscar este jogo.';
         return;
       }
       const updated = data.item;
@@ -223,7 +242,14 @@ export class ScraperStore {
           : (updated.reason ?? 'Nao encontrado nas fontes.');
     } finally {
       this.itemBusy = false;
+      this.busyBasename = '';
     }
+  }
+
+  async rescrapeSelected(): Promise<void> {
+    const item = this.selectedItem;
+    if (!item) return;
+    await this.rescrapeItem(item.basename, this.getSearchName(item));
   }
 
   async openCoversFolder(): Promise<void> {
@@ -349,39 +375,6 @@ export class ScraperStore {
     }
   }
 
-  async loginScreenScraper(payload: {
-    user: string;
-    pass: string;
-    devId: string;
-    devPass: string;
-  }): Promise<boolean> {
-    this.authBusy = true;
-    this.authMessage = '';
-    this.authError = '';
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider: 'screenscraper', ...payload })
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        message?: string;
-        providers?: ProviderConfig[];
-      };
-      if (!res.ok) {
-        this.authError = data.error ?? 'Falha ao entrar no ScreenScraper.';
-        return false;
-      }
-      if (data.providers) this.providers = data.providers;
-      this.authMessage = data.message ?? 'ScreenScraper salvo.';
-      return true;
-    } finally {
-      this.authBusy = false;
-    }
-  }
-
   async loginTheGamesDb(apiKey: string): Promise<boolean> {
     this.authBusy = true;
     this.authMessage = '';
@@ -410,7 +403,7 @@ export class ScraperStore {
     }
   }
 
-  async logoutProvider(provider: 'screenscraper' | 'thegamesdb'): Promise<void> {
+  async logoutProvider(provider: 'thegamesdb'): Promise<void> {
     this.authBusy = true;
     this.authMessage = '';
     this.authError = '';
