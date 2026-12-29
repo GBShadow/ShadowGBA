@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+    tags:
+      - stable
+      - "v*"
   pull_request:
     branches:
       - main
@@ -143,6 +146,36 @@ jobs:
             2. Aponte a busca para **`ShadowGBA/roms/gba/`** (se apontar para a raiz `ShadowGBA/`, ele redireciona automaticamente para `roms/gba/`).
             3. **Libretro Thumbnails** já baixa capas oficiais sem login. Para metadados completos, use o botão **`CONTA / LOGIN`** (**ScreenScraper** / **TheGamesDB**).
             4. Veja detalhes em `ShadowGBA-Scraper/README.md`.
+
+            *(Este pacote não inclui BIOS nem ROMs.)*
+          files: ShadowGBA-PSP.zip
+
+      - name: Publish stable release on GitHub
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && github.ref_name != 'nightly'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ShadowGBA Stable (${{ github.ref_name }})
+          prerelease: false
+          make_latest: "true"
+          generate_release_notes: true
+          body: |
+            Release estável do **ShadowGBA** (${{ github.ref_name }}, commit `${{ github.sha }}`).
+
+            ### Instalação no PSP
+            1. Baixe e extraia **`ShadowGBA-PSP.zip`**.
+            2. Copie a pasta **`ShadowGBA/`** para **`ms0:/PSP/GAME/`**.
+            3. Coloque suas ROMs em `ShadowGBA/roms/gba/` (capas e metadados em `covers/<rom>.png` + `.txt`, patches `.bps/.ups/.ips` em `patches/`).
+            4. *(Opcional)* Copie `gba_bios.bin` (`16384` bytes) para dentro de `ShadowGBA/` para máxima compatibilidade.
+
+            ### ShadowGBA-Scraper (Windows, Linux e macOS)
+            Extraído junto na pasta **`ShadowGBA-Scraper/`** (requer apenas Node.js 18+):
+            1. Execute com duplo clique:
+               - **Windows:** `ShadowGBA-Scraper/start-scraper.bat`
+               - **macOS:** `ShadowGBA-Scraper/ShadowGBA-Scraper.command`
+               - **Linux:** `./ShadowGBA-Scraper/start-scraper.sh`
+            2. Aponte a busca para **`ShadowGBA/roms/gba/`**.
+            3. **Libretro Thumbnails** já baixa capas oficiais sem login. Para metadados completos, use o botão **`CONTA / LOGIN`** (**ScreenScraper** / **TheGamesDB**).
 
             *(Este pacote não inclui BIOS nem ROMs.)*
           files: ShadowGBA-PSP.zip
