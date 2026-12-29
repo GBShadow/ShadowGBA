@@ -89,6 +89,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
       - name: Download built EBOOT.PBP
         uses: actions/download-artifact@v4
         with:
@@ -144,7 +149,7 @@ jobs:
                - **macOS:** `ShadowGBA-Scraper/ShadowGBA-Scraper.command`
                - **Linux:** `./ShadowGBA-Scraper/start-scraper.sh`
             2. Aponte a busca para **`ShadowGBA/roms/gba/`** (se apontar para a raiz `ShadowGBA/`, ele redireciona automaticamente para `roms/gba/`).
-            3. **Libretro Thumbnails** já baixa capas oficiais sem login. Para metadados completos, use o botão **`CONTA / LOGIN`** (**ScreenScraper** / **TheGamesDB**).
+            3. **Libretro Thumbnails** já baixa capas oficiais sem login. Para metadados completos, use o botão **`CONTA / LOGIN`** (**TheGamesDB**).
             4. Veja detalhes em `ShadowGBA-Scraper/README.md`.
 
             *(Este pacote não inclui BIOS nem ROMs.)*
@@ -175,7 +180,39 @@ jobs:
                - **macOS:** `ShadowGBA-Scraper/ShadowGBA-Scraper.command`
                - **Linux:** `./ShadowGBA-Scraper/start-scraper.sh`
             2. Aponte a busca para **`ShadowGBA/roms/gba/`**.
-            3. **Libretro Thumbnails** já baixa capas oficiais sem login. Para metadados completos, use o botão **`CONTA / LOGIN`** (**ScreenScraper** / **TheGamesDB**).
+            3. **Libretro Thumbnails** já baixa capas oficiais sem login. Para metadados completos, use o botão **`CONTA / LOGIN`** (**TheGamesDB**).
 
             *(Este pacote não inclui BIOS nem ROMs.)*
+          files: ShadowGBA-PSP.zip
+
+      - name: Create and push automatic tag on main
+        id: auto_tag
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} ja existe no remoto; pulando criacao."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+            git tag -a "${TAG}" -m "ShadowGBA ${TAG} (${SHORT_SHA})"
+            git push origin "${TAG}"
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish versioned release for automatic tag
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.auto_tag.outputs.created == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.auto_tag.outputs.tag }}
+          name: ShadowGBA ${{ steps.auto_tag.outputs.tag }}
+          prerelease: true
+          make_latest: "false"
+          generate_release_notes: true
+          body: |
+            Build automático gerado a partir de `main` (${{ github.sha }}).
+            A tag `stable` permanece apontando para a última versão estável promovida manualmente.
           files: ShadowGBA-PSP.zip
